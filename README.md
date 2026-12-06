@@ -16,7 +16,7 @@ A calm, finite home for the content you follow: a unified subscription reader, p
 
 Vite + React SPA with React Router, Tailwind v4 (`@theme` tokens) and shadcn/ui, TanStack Query over a feature repository, Zod at every trust boundary. Tests: Vitest, Testing Library, Playwright, axe. Hosted on Netlify.
 
-Planned, added per milestone: Supabase (per-user data, magic-link auth), Hono on Netlify functions (server-side feed fetching), an RSS/Atom parser, and Netlify scheduled functions. See ADRs 0001, 0003 and 0004.
+Planned, added per milestone: Supabase (per-user data, password and Google auth), Hono on Netlify functions (server-side feed fetching), an RSS/Atom parser, and Netlify scheduled functions. See ADRs 0001, 0003, 0008 and 0010.
 
 ## Getting started
 
