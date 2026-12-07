@@ -68,7 +68,7 @@ export function LoginPage() {
       </section>
 
       <section className="w-full max-w-sm space-y-8">
-        <h1 className="text-2xl font-normal tracking-tight">Sign in</h1>
+        <h1 className="text-2xl font-normal tracking-tight">Welcome back</h1>
 
         <form
           noValidate
