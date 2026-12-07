@@ -5,7 +5,7 @@ export function RecentlyDeletedPage() {
   usePageTitle("Recently Deleted");
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
+      <h1 className="font-heading text-title-sm md:text-title font-extrabold">
         Recently Deleted
       </h1>
       <div className="border-border rounded-2xl border border-dashed px-6 py-12 text-center">
