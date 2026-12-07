@@ -8,7 +8,7 @@ import { NotesRepositoryContext } from "@/features/notes/use-notes";
 import { createInMemoryNotesRepository } from "@/features/notes/notes-repository";
 import type { NotesRepository } from "@/features/notes/notes-repository";
 
-// Placeholder account until Supabase Auth replaces the in-memory repository (ADR 0005).
+// Placeholder account until Supabase Auth replaces the in-memory repository (ADR 0003).
 const DEMO_ACCOUNTS = [
   { email: "reader@commons.example", password: "commons-demo" },
 ];

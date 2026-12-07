@@ -8,7 +8,7 @@ Status: approved · 2026-11-25 · Issue #6 · Size: small feature
 - Providers inject repositories by context in `src/app/providers.tsx`; routes live in `src/app/App.tsx`.
 - UI primitives: `components/ui/{button,input,label}.tsx`. Page titles: `lib/use-page-title.ts`.
 - Geist is the only installed font. No auth code or Supabase wiring exists.
-- ADR 0004 said magic link only; superseded by [ADR 0005](../../adr/0005-auth-methods.md).
+- The earlier data-model ADR said magic link only (since removed); replaced by [ADR 0003](../../adr/0003-auth-methods.md).
 
 ## Intent
 
