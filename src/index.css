@@ -6,8 +6,23 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", sans-serif;
+  /* The design's faces are not bundled yet; Geist stands in until they are. */
+  --font-heading: "Bricolage Grotesque", "Geist Variable", sans-serif;
+  --font-sans: "Atkinson Hyperlegible", "Geist Variable", sans-serif;
+  --color-frame: var(--frame);
+  --color-frame-foreground: var(--frame-foreground);
+  --color-frame-muted-foreground: var(--frame-muted-foreground);
+  --color-frame-green: var(--frame-green);
+  /* Space colours: a space's dot in the nav, and the frame while inside it (SPC-1). */
+  --color-space-green: oklch(0.85 0.078 152);
+  --color-space-blue: oklch(0.821 0.081 269);
+  --color-space-yellow: oklch(0.867 0.108 87);
+  --color-space-purple: oklch(0.822 0.088 318);
+  --radius-sheet: 2.125rem;
+  --radius-sheet-compact: 1.875rem;
+  --radius-popover: 1.375rem;
+  --radius-join: 1.375rem;
+  --radius-tab: 1.5rem;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -85,11 +100,16 @@
   --sidebar-accent-foreground: var(--link);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+  /* The frame around the page sheet: ink outside a space, the space's colour inside one. */
+  --frame: oklch(0.233 0.036 286);
+  --frame-foreground: oklch(1 0 0);
+  --frame-muted-foreground: oklch(1 0 0 / 0.86);
+  --frame-green: oklch(0.392 0.063 160);
 }
 
 .dark {
   /* The same warm paper and clay palette, inverted for low light. */
-  --background: oklch(0.17 0.008 70);
+  --background: oklch(0.227 0.006 135);
   --foreground: oklch(0.94 0.008 85);
   --card: oklch(0.21 0.008 70);
   --card-foreground: oklch(0.94 0.008 85);
@@ -113,7 +133,76 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+  --frame: oklch(0.198 0.022 288);
+  --frame-green: oklch(0.352 0.056 159);
   color-scheme: dark;
+}
+
+/* Fine white noise over the frame colour. */
+@utility frame-grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/*
+ * The active nav item is cut from the page sheet. These concave corners join it onto
+ * the sheet: on its right edge in the sidebar, on its top edge in the phone tab bar.
+ */
+@utility join-sheet-x {
+  position: relative;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    width: var(--radius-join);
+    height: var(--radius-join);
+    pointer-events: none;
+  }
+  &::before {
+    top: calc(var(--radius-join) * -1);
+    background: radial-gradient(
+      circle at 0 0,
+      transparent calc(var(--radius-join) - 0.5px),
+      var(--background) var(--radius-join)
+    );
+  }
+  &::after {
+    bottom: calc(var(--radius-join) * -1);
+    background: radial-gradient(
+      circle at 0 100%,
+      transparent calc(var(--radius-join) - 0.5px),
+      var(--background) var(--radius-join)
+    );
+  }
+}
+
+@utility join-sheet-y {
+  position: relative;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: var(--radius-join);
+    height: var(--radius-join);
+    pointer-events: none;
+  }
+  &::before {
+    left: calc(var(--radius-join) * -1);
+    background: radial-gradient(
+      circle at 0 100%,
+      transparent calc(var(--radius-join) - 0.5px),
+      var(--background) var(--radius-join)
+    );
+  }
+  &::after {
+    right: calc(var(--radius-join) * -1);
+    background: radial-gradient(
+      circle at 100% 100%,
+      transparent calc(var(--radius-join) - 0.5px),
+      var(--background) var(--radius-join)
+    );
+  }
 }
 
 @layer base {

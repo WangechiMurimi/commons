@@ -19,6 +19,16 @@ function mainNavs() {
   return screen.getAllByRole("navigation", { name: "Main" });
 }
 
+// The sidebar says "All spaces"; the narrower tab bar says "Spaces".
+function zipLabels(navs: HTMLElement[]) {
+  const [sidebar, tabBar] = navs;
+  if (!sidebar || !tabBar) throw new Error("Expected two main navigations");
+  return [
+    [sidebar, "All spaces"],
+    [tabBar, "Spaces"],
+  ] as const;
+}
+
 async function openAccountMenu() {
   const user = userEvent.setup();
   const [trigger] = screen.getAllByRole("button", { name: "Account" });
@@ -33,13 +43,13 @@ afterEach(() => {
 });
 
 describe("AppShell", () => {
-  it("links each main navigation to Spaces, Add to Commons and Recently Deleted", () => {
+  it("links each main navigation to the spaces overview, Add to Commons and Recently Deleted", () => {
     renderAt("/");
     const navs = mainNavs();
     expect(navs).toHaveLength(2);
-    for (const nav of navs) {
+    for (const [nav, spacesLabel] of zipLabels(navs)) {
       const links = within(nav);
-      expect(links.getByRole("link", { name: "Spaces" })).toHaveAttribute(
+      expect(links.getByRole("link", { name: spacesLabel })).toHaveAttribute(
         "href",
         "/",
       );
@@ -54,14 +64,22 @@ describe("AppShell", () => {
 
   it("marks the current section", () => {
     renderAt("/");
-    for (const nav of mainNavs()) {
-      expect(within(nav).getByRole("link", { name: "Spaces" })).toHaveAttribute(
-        "aria-current",
-        "page",
-      );
+    for (const [nav, spacesLabel] of zipLabels(mainNavs())) {
+      expect(
+        within(nav).getByRole("link", { name: spacesLabel }),
+      ).toHaveAttribute("aria-current", "page");
       expect(
         within(nav).getByRole("link", { name: "Recently Deleted" }),
       ).not.toHaveAttribute("aria-current");
+    }
+  });
+
+  it("links the commons wordmark home on every breakpoint", () => {
+    renderAt("/");
+    const wordmarks = screen.getAllByRole("link", { name: "commons" });
+    expect(wordmarks).toHaveLength(2);
+    for (const wordmark of wordmarks) {
+      expect(wordmark).toHaveAttribute("href", "/");
     }
   });
 

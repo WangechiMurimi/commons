@@ -22,10 +22,9 @@ test("shows the sidebar on desktop and moves between sections", async ({
   await page.goto("/");
   const nav = mainNav(page);
   await expect(nav).toHaveCount(1);
-  await expect(nav.getByRole("link", { name: "Spaces" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(
+    nav.getByRole("link", { name: "All spaces", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
   await nav.getByRole("link", { name: "Recently Deleted" }).click();
   await expect(page).toHaveURL("/deleted");
   await expect(
