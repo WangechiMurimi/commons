@@ -29,7 +29,7 @@ describe("App routes", () => {
   it("renders the sign-in page at /login", () => {
     renderAt("/login");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Sign in" }),
+      screen.getByRole("heading", { level: 1, name: "Welcome back" }),
     ).toBeInTheDocument();
   });
 
