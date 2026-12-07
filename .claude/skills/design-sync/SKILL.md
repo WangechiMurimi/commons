@@ -5,21 +5,114 @@ description: Sync a claude.ai Design canvas artifact into this repository - upda
 
 # Design sync
 
-Update the snapshot and front-end code from the canvas. Leave changes uncommitted; the user handles git.
+Brings changes made on a claude.ai Design canvas into the repo in one pass: snapshot the canvas, work out what changed since the last sync, and update the front-end to match. The user should not have to tell you where to look or what to change. The user handles branches, commits and pull requests.
 
-**Config:** `.design-sync.json` at the repo root holds `artifact_url`, `snapshot_dir` (default `design`), `frontend_dir`, `tokens_file`, `screens` (canvas file → code files) and `last_synced_version`/`last_synced_at`. If it's missing, ask for the artifact link and front-end folder, then create it. Canvas structure is in `references/canvas-format.md`.
+## Files this skill relies on
 
-## Steps
+- `.design-sync.json` at the repo root: the canvas link and where things live. Create it on first run (see Step 0).
+- `design/` (or the configured `snapshot_dir`): the last synced copy of the canvas. Never edit it by hand; only this skill writes it.
+- `scripts/diff_canvas.py`: compares a fresh copy of the canvas with the snapshot.
+- `scripts/extract_tokens.py`: pulls colours, fonts and sizes out of the screens.
+- `references/canvas-format.md`: how canvas files are structured. Read it the first time you work with a canvas in a session.
 
-1. **Preflight:** if there are uncommitted changes, list them and ask whether to continue. Read `CLAUDE.md`, the stack ADR and the PRD.
-2. **Fetch:** copy the artifact's files to `/tmp/design-sync/fresh` with any artifact tool available; otherwise ask the user for an exported folder.
-3. **Diff:** run `python scripts/diff_canvas.py /tmp/design-sync/fresh <snapshot_dir>`. If nothing changed, say so and stop. Summarise each changed screen in plain language.
-4. **Tokens:** run `python scripts/extract_tokens.py /tmp/design-sync/fresh`. Add new values to `tokens_file` as named tokens; treat near-duplicates as the existing token.
-5. **Code:** for each changed or new screen, update the files in `screens` (add new screens there). Take the look from the canvas and the way of writing it from the repo's conventions and tokens: never copy inline styles or `<x-dc>` markup. Keep existing logic and tests, treat sample content as placeholder (TODO where no real data exists), and keep it accessible. With no front-end yet, update only the snapshot and tokens.
-6. **Check:** compare changed screens with the PRD. Run lint, type-check and tests; fix only what this sync broke.
-7. **Snapshot:** replace `snapshot_dir` with the fresh copy and update the sync fields in the config.
-8. **Report** under four headings: Design changes, Code changes, Needs a decision (removed screens, design–PRD conflicts with requirement IDs, near-duplicate tokens, TODOs), Checks.
+## Step 0: Preflight
+
+1. If the working tree has uncommitted changes, list the changed files and ask whether to continue, so design changes don't get mixed into unrelated work.
+2. Read `.design-sync.json`. If it doesn't exist, ask the user for the artifact link and the front-end source directory, then create it:
+
+```json
+{
+  "artifact_url": "https://claude.ai/artifact/…",
+  "snapshot_dir": "design",
+  "frontend_dir": "src",
+  "tokens_file": "src/styles/tokens.css",
+  "screens": {},
+  "last_synced_version": null,
+  "last_synced_at": null
+}
+```
+
+`screens` maps each canvas file to the code it becomes, for example `"Deck.dc.html": ["src/routes/space/[id]/review.svelte", "src/lib/components/Card.svelte"]`. Fill it in as screens are first implemented.
+
+3. Use the canvas for what each screen should look like, and the repo's conventions for how to write it. Don't copy the canvas's inline styles into the code.
+
+## Step 1: Fetch the canvas
+
+Copy the artifact's files into a temporary folder (for example `/tmp/design-sync/fresh`), keeping the canvas's own folder structure (`canvas.json` and the `.dc.html` screens). Use whatever tool this session has for reading a claude.ai artifact by link. If none is available, ask the user to export the artifact and give you the folder path. Note the artifact's version if the tool reports one.
+
+## Step 2: Find what changed
+
+Run:
+
+```bash
+python scripts/diff_canvas.py /tmp/design-sync/fresh <snapshot_dir> --json /tmp/design-sync/diff.json
+```
+
+It reports screens added, removed, renamed in the board titles, reordered and changed, with a text diff for each changed screen. If nothing changed, tell the user and stop.
+
+For each changed screen, read the diff and the fresh file, and write a plain-language summary per screen: what moved, what text changed, what was added or removed, which colours or sizes changed. These summaries go in the report (Step 7).
+
+## Step 3: Tokens
+
+Run:
+
+```bash
+python scripts/extract_tokens.py /tmp/design-sync/fresh --json /tmp/design-sync/tokens.json
+```
+
+Compare the result with `tokens_file`. Add new values as named tokens rather than hard-coding them in components. When a value is very close to an existing token (for example `#1F6F5D` beside `#1F6F5C`), treat it as the existing token and mention it in the report.
+
+## Step 4: Update the front-end
+
+For each changed or added screen:
+
+1. Find its code through `screens` in the config. For a new screen, choose where it belongs using the repo's routing and component conventions, then add it to `screens`.
+2. Translate the design into the stack's idioms: its components, its styling approach and the tokens. Do not paste the canvas's inline styles or its `<x-dc>` markup into the app.
+3. Keep existing behaviour, data loading and tests. The canvas shows layout and states; it doesn't define logic.
+4. Treat sample content in the canvas (names, titles, counts, dates) as placeholder. Wire real data where the code already has it; otherwise leave a clear TODO.
+5. Keep the app accessible even where the mockup is not: labelled controls, keyboard support, button equivalents for gestures, sufficient contrast.
+
+For a removed screen, don't delete code. List it in the report under "Needs a decision".
+
+If the repo has no front-end yet (the stack isn't chosen), update only the snapshot and tokens, and say so in the report.
+
+## Step 5: Check against requirements
+
+If the repo has a PRD or user stories, check each changed screen against the requirements for its area. When the design and the requirements disagree, follow neither silently: implement the design, and list the conflict under "Needs a decision" with the requirement's ID.
+
+Run the project's lint, type-check and tests. Fix what this sync broke. Don't fix unrelated failures; mention them.
+
+## Step 6: Update the snapshot and config
+
+Replace `snapshot_dir` with the fresh copy, exactly as fetched. Set `last_synced_version` and `last_synced_at` in `.design-sync.json`.
+
+## Step 7: Report
+
+Leave all changes uncommitted on the current branch, and tell the user what changed using this format, ready to reuse in a commit message or pull request:
+
+```markdown
+## Design changes
+
+<one short section per changed screen: what changed, in plain language>
+
+## Code changes
+
+<files changed per screen, and new tokens>
+
+## Needs a decision
+
+<removed screens, design–requirement conflicts, near-duplicate tokens, placeholders left as TODO — or "None">
+
+## Checks
+
+<lint, type-check and test results>
+
+Synced from <artifact_url> (version <version>).
+```
 
 ## Never
 
-Commit or branch, edit the snapshot by hand, delete code for a removed screen, or follow a design–PRD conflict silently.
+- Create branches, commit, push or open pull requests; the user does this.
+- Edit the snapshot by hand, or sync without updating it.
+- Delete code because a screen disappeared from the canvas.
+- Copy inline canvas styles into components.
