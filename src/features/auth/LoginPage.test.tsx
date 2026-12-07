@@ -36,7 +36,7 @@ describe("LoginPage content", () => {
     renderLogin();
     expect(screen.getByText("Commons")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 1, name: "Sign in" }),
+      screen.getByRole("heading", { level: 1, name: "Welcome back" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/finite, curated reading/i)).toBeInTheDocument();
   });
