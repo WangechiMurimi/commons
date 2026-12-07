@@ -30,7 +30,7 @@ export function NotesPage() {
     (addNote.isError ? "Could not save your note. Please try again." : null);
 
   return (
-    <main className="mx-auto max-w-xl space-y-6 p-6">
+    <div className="mx-auto max-w-xl space-y-6">
       <h1 className="text-2xl font-semibold">Notes</h1>
       <form onSubmit={handleSubmit} className="space-y-2" noValidate>
         <Label htmlFor="note-title">Title</Label>
@@ -70,6 +70,6 @@ export function NotesPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

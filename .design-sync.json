@@ -1,0 +1,20 @@
+{
+  "snapshot_dir": "design",
+  "frontend_dir": "src",
+  "tokens_file": "src/index.css",
+  "screens": {
+    "ShellDesktopLight.dc.html": [
+      "src/features/shell/AppShell.tsx",
+      "src/features/shell/AccountMenu.tsx"
+    ],
+    "ShellDesktopDark.dc.html": [
+      "src/features/shell/AppShell.tsx",
+      "src/features/shell/AccountMenu.tsx",
+      "src/index.css"
+    ],
+    "ShellPhoneLight.dc.html": ["src/features/shell/AppShell.tsx"],
+    "ShellPhoneDark.dc.html": ["src/features/shell/AppShell.tsx"]
+  },
+  "last_synced_version": "1796603607-5c2f",
+  "last_synced_at": "2026-12-06T23:45:00Z"
+}
