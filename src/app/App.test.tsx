@@ -38,6 +38,23 @@ describe("App routes", () => {
     expect(document.title).toBe("Sign in");
   });
 
+  it("renders Recently Deleted with an empty state at /deleted", () => {
+    renderAt("/deleted");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Recently Deleted" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Nothing here")).toBeInTheDocument();
+    expect(document.title).toBe("Recently Deleted");
+  });
+
+  it("renders Add to Commons at /add", () => {
+    renderAt("/add");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Add to Commons" }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Add to Commons");
+  });
+
   it("sets the document title to Page not found for unknown routes", () => {
     renderAt("/does-not-exist");
     expect(document.title).toBe("Page not found");
