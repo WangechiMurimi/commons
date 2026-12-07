@@ -15,7 +15,10 @@ function renderAt(path: string) {
   );
 }
 
-// The desktop sidebar and the phone tab bar are both in the DOM; CSS shows one per breakpoint.
+// The desktop side column and the phone tab bar are both in the DOM; CSS shows one per breakpoint.
+// The side column says "All spaces" and the tab bar "Spaces" for the same destination.
+const SPACES_LINK = /^(All spaces|Spaces)$/;
+
 function mainNavs() {
   return screen.getAllByRole("navigation", { name: "Main" });
 }
@@ -56,7 +59,7 @@ describe("AppShell", () => {
     expect(navs).toHaveLength(2);
     for (const nav of navs) {
       const links = within(nav);
-      expect(links.getByRole("link", { name: "Spaces" })).toHaveAttribute(
+      expect(links.getByRole("link", { name: SPACES_LINK })).toHaveAttribute(
         "href",
         "/",
       );
@@ -76,8 +79,25 @@ describe("AppShell", () => {
         within(nav).getByRole("link", { name: "Recently Deleted" }),
       ).toHaveAttribute("aria-current", "page");
       expect(
-        within(nav).getByRole("link", { name: "Spaces" }),
+        within(nav).getByRole("link", { name: SPACES_LINK }),
       ).not.toHaveAttribute("aria-current");
+    }
+  });
+
+  it("labels the desktop link All spaces and the phone tab Spaces", () => {
+    renderAt("/");
+    const names = mainNavs().map(
+      (nav) => within(nav).getByRole("link", { name: SPACES_LINK }).textContent,
+    );
+    expect(names).toEqual(["All spaces", "Spaces"]);
+  });
+
+  it("links the commons wordmark home on every layout", () => {
+    renderAt("/deleted");
+    const wordmarks = screen.getAllByRole("link", { name: "commons" });
+    expect(wordmarks).toHaveLength(2);
+    for (const wordmark of wordmarks) {
+      expect(wordmark).toHaveAttribute("href", "/");
     }
   });
 
@@ -92,6 +112,17 @@ describe("AppShell", () => {
   it("shows an empty state when the account has no spaces", () => {
     renderAt("/");
     expect(screen.getByText("No spaces yet")).toBeInTheDocument();
+  });
+
+  it("groups the theme choices under a Theme label in the account menu", async () => {
+    renderAt("/");
+    const { menu } = await openAccountMenu();
+    const themes = within(menu).getByRole("group", { name: "Theme" });
+    expect(
+      within(themes)
+        .getAllByRole("menuitemradio")
+        .map((item) => item.textContent),
+    ).toEqual(["Light", "Dark", "System"]);
   });
 
   it("offers profile, settings, theme and sign out in the account menu", async () => {
