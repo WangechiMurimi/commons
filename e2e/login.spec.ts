@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Demo account from AppProviders (in-memory until Supabase Auth lands, ADR 0005).
+// Demo account from AppProviders (in-memory until Supabase Auth lands, ADR 0003).
 const EMAIL = "reader@commons.example";
 const PASSWORD = "commons-demo";
 
