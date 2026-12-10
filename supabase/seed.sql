@@ -1,7 +1,8 @@
 -- Local development data, loaded by `supabase db reset`. Never run this
 -- against a hosted project: the passwords below are public.
 --
--- Sign in as alice@example.test or bob@example.test with password123.
+-- Sign in as alice@example.com or bob@example.com with password123. IDs start
+-- with 5eed and emails use example.com so they never clash with the test data.
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -15,8 +16,8 @@ select
   '{"provider": "email", "providers": ["email"]}'::jsonb, jsonb_build_object('display_name', display_name),
   now(), now(), '', '', '', ''
 from (values
-  ('11111111-1111-1111-1111-111111111111'::uuid, 'alice@example.test', 'Alice'),
-  ('22222222-2222-2222-2222-222222222222'::uuid, 'bob@example.test', 'Bob')
+  ('5eed0000-0000-0000-0000-00000000000a'::uuid, 'alice@example.com', 'Alice'),
+  ('5eed0000-0000-0000-0000-00000000000b'::uuid, 'bob@example.com', 'Bob')
 ) as seed_user (id, email, display_name);
 
 insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
@@ -25,38 +26,38 @@ select
   jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true),
   'email', now(), now(), now()
 from auth.users
-where email in ('alice@example.test', 'bob@example.test');
+where email in ('alice@example.com', 'bob@example.com');
 
 -- Spaces: one personal space each, and Furniture shared by both.
 insert into public.spaces (id, kind, name) values
-  ('a0000000-0000-0000-0000-000000000001', 'personal', 'Animals'),
-  ('b0000000-0000-0000-0000-000000000001', 'personal', 'Recipes'),
-  ('f0000000-0000-0000-0000-000000000001', 'shared', 'Furniture');
+  ('5eed0000-0000-0000-0001-000000000001', 'personal', 'Animals'),
+  ('5eed0000-0000-0000-0001-000000000002', 'personal', 'Recipes'),
+  ('5eed0000-0000-0000-0001-000000000003', 'shared', 'Furniture');
 
 insert into public.space_members (space_id, user_id, role) values
-  ('a0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'owner'),
-  ('b0000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'owner'),
-  ('f0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'owner'),
-  ('f0000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'member');
+  ('5eed0000-0000-0000-0001-000000000001', '5eed0000-0000-0000-0000-00000000000a', 'owner'),
+  ('5eed0000-0000-0000-0001-000000000002', '5eed0000-0000-0000-0000-00000000000b', 'owner'),
+  ('5eed0000-0000-0000-0001-000000000003', '5eed0000-0000-0000-0000-00000000000a', 'owner'),
+  ('5eed0000-0000-0000-0001-000000000003', '5eed0000-0000-0000-0000-00000000000b', 'member');
 
 insert into public.items (id, space_id, url, normalized_url, title, source, added_by) values
-  ('c0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001',
+  ('5eed0000-0000-0000-0002-000000000001', '5eed0000-0000-0000-0001-000000000001',
    'https://example.com/otters', 'https://example.com/otters', 'Otters holding hands', 'example.com',
-   '11111111-1111-1111-1111-111111111111'),
-  ('c0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001',
+   '5eed0000-0000-0000-0000-00000000000a'),
+  ('5eed0000-0000-0000-0002-000000000002', '5eed0000-0000-0000-0001-000000000002',
    'https://example.com/bread', 'https://example.com/bread', 'No-knead bread', 'example.com',
-   '22222222-2222-2222-2222-222222222222'),
-  ('c0000000-0000-0000-0000-000000000003', 'f0000000-0000-0000-0000-000000000001',
+   '5eed0000-0000-0000-0000-00000000000b'),
+  ('5eed0000-0000-0000-0002-000000000003', '5eed0000-0000-0000-0001-000000000003',
    'https://example.com/chair', 'https://example.com/chair', 'Restoring a mid-century chair', 'example.com',
-   '11111111-1111-1111-1111-111111111111'),
-  ('c0000000-0000-0000-0000-000000000004', 'f0000000-0000-0000-0000-000000000001',
+   '5eed0000-0000-0000-0000-00000000000a'),
+  ('5eed0000-0000-0000-0002-000000000004', '5eed0000-0000-0000-0001-000000000003',
    'https://example.com/shelves', 'https://example.com/shelves', 'Floating shelves', 'example.com',
-   '22222222-2222-2222-2222-222222222222');
+   '5eed0000-0000-0000-0000-00000000000b');
 
 -- alice has opened one Furniture item; bob hasn't seen the chair yet, so he
 -- has no row for it (ADR 0015: rows start on first view).
 insert into public.member_item_state (item_id, user_id, status, note, expires_at, opened_at) values
-  ('c0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'unopened', 'For the weekend', now() + interval '3 months', null),
-  ('c0000000-0000-0000-0000-000000000002', '22222222-2222-2222-2222-222222222222', 'unopened', null, now() + interval '3 months', null),
-  ('c0000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'in_progress', 'Stopped at sanding', now() + interval '4 months', now()),
-  ('c0000000-0000-0000-0000-000000000004', '22222222-2222-2222-2222-222222222222', 'unopened', null, now() + interval '3 months', null);
+  ('5eed0000-0000-0000-0002-000000000001', '5eed0000-0000-0000-0000-00000000000a', 'unopened', 'For the weekend', now() + interval '3 months', null),
+  ('5eed0000-0000-0000-0002-000000000002', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, now() + interval '3 months', null),
+  ('5eed0000-0000-0000-0002-000000000003', '5eed0000-0000-0000-0000-00000000000a', 'in_progress', 'Stopped at sanding', now() + interval '4 months', now()),
+  ('5eed0000-0000-0000-0002-000000000004', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, now() + interval '3 months', null);
