@@ -135,7 +135,7 @@ It addresses one problem: saved content is scattered across each platform's own 
 - [ ] What happens when an in-progress item is marked not finished again after its extra month.
 - [ ] Shared spaces: who can release items, whether there is view-only access, and whether finished items still count toward capacity.
 - [ ] Which events send notifications, and how often.
-- [ ] Storage model and shared-space sync approach: see ADR 0011 and ADR 0012 (proposed).
+- [ ] Shared-space sync approach: see ADR 0012 (proposed). Storage is server-first (ADR 0011).
 
 ## User stories
 
