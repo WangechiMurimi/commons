@@ -3,16 +3,13 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import type { AuthRepository } from "@/features/auth/auth-repository";
-import { createInMemoryCaptureRepository } from "@/features/capture/capture-repository";
-import type { CaptureRepository } from "@/features/capture/capture-repository";
-import { CaptureRepositoryContext } from "@/features/capture/use-save-item";
 import { AuthRepositoryContext } from "@/features/auth/use-auth";
-import { createInMemoryItemsRepository } from "@/features/items/items-repository";
-import type { ItemsRepository } from "@/features/items/items-repository";
-import { ItemsRepositoryContext } from "@/features/items/use-item-note";
 import { NotesRepositoryContext } from "@/features/notes/use-notes";
 import { createInMemoryNotesRepository } from "@/features/notes/notes-repository";
 import type { NotesRepository } from "@/features/notes/notes-repository";
+import { createInMemorySpacesRepository } from "@/features/spaces/spaces-repository";
+import type { SpacesRepository } from "@/features/spaces/spaces-repository";
+import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
 
 // Placeholder account until Supabase Auth replaces the in-memory repository (ADR 0003).
 const DEMO_ACCOUNTS = [
@@ -22,24 +19,19 @@ const DEMO_ACCOUNTS = [
 export function AppProviders({
   children,
   authRepository,
-  captureRepository,
-  itemsRepository,
   notesRepository,
+  spacesRepository,
   queryClient,
 }: {
   children: ReactNode;
   authRepository?: AuthRepository;
-  captureRepository?: CaptureRepository;
-  itemsRepository?: ItemsRepository;
   notesRepository?: NotesRepository;
+  spacesRepository?: SpacesRepository;
   queryClient?: QueryClient;
 }) {
   const [defaultClient] = useState(() => new QueryClient());
   const [defaultNotes] = useState(() => createInMemoryNotesRepository());
-  // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
-  const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
-  // No items until the deck (#43) and Supabase Auth (#24) supply them.
-  const [defaultItems] = useState(() => createInMemoryItemsRepository());
+  const [defaultSpaces] = useState(() => createInMemorySpacesRepository());
   const [defaultAuth] = useState(() =>
     createInMemoryAuthRepository({ accounts: DEMO_ACCOUNTS }),
   );
@@ -47,19 +39,15 @@ export function AppProviders({
   return (
     <QueryClientProvider client={queryClient ?? defaultClient}>
       <AuthRepositoryContext.Provider value={authRepository ?? defaultAuth}>
-        <CaptureRepositoryContext.Provider
-          value={captureRepository ?? defaultCapture}
+        <NotesRepositoryContext.Provider
+          value={notesRepository ?? defaultNotes}
         >
-          <ItemsRepositoryContext.Provider
-            value={itemsRepository ?? defaultItems}
+          <SpacesRepositoryContext.Provider
+            value={spacesRepository ?? defaultSpaces}
           >
-            <NotesRepositoryContext.Provider
-              value={notesRepository ?? defaultNotes}
-            >
-              {children}
-            </NotesRepositoryContext.Provider>
-          </ItemsRepositoryContext.Provider>
-        </CaptureRepositoryContext.Provider>
+            {children}
+          </SpacesRepositoryContext.Provider>
+        </NotesRepositoryContext.Provider>
       </AuthRepositoryContext.Provider>
     </QueryClientProvider>
   );

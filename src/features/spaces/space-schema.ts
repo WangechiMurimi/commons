@@ -12,6 +12,18 @@ export const SPACE_COLOURS = [
 
 export const SpaceColourSchema = z.enum(SPACE_COLOURS);
 
+export const SPACE_COLOUR_LABEL: Record<
+  (typeof SPACE_COLOURS)[number],
+  string
+> = {
+  sage: "Sage",
+  sand: "Sand",
+  mist: "Mist",
+  heather: "Heather",
+  clay: "Clay",
+  straw: "Straw",
+};
+
 export const SpaceNameSchema = z
   .string()
   .trim()
