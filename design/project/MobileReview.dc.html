@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Commons mobile — Review a space</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#344b3a}a:hover{color:#29372e}
+button{font:inherit;cursor:pointer;color:#29372e}
+input{font:inherit;color:#29372e}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #e8ebe2; color: #29372e; font: 14px/1.5 system-ui, -apple-system, sans-serif; padding: 24px 20px 0">
+<a href="MobileHome.dc.html" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; min-height: 32px">← Spaces</a>
+<div style="text-align: center">
+<h1 style="font: 400 32px/1.15 Georgia, serif; margin: 4px 0 10px">Design</h1>
+<div style="display: flex; justify-content: center; gap: 8px">
+<button type="button" style="border: 0; border-radius: 30px; background: #fffefa; padding: 8px 14px; min-height: 40px">Space notes</button>
+<a href="MobileInProgress.dc.html" aria-label="{{shelfAria}}" style="border-radius: 30px; background: #fffefa; padding: 8px 14px; text-decoration: none; color: #29372e; display: flex; align-items: center; gap: 8px">In progress <span aria-hidden="true" style="display: flex; gap: 3px"><sc-for list="{{pips}}" as="p" hint-placeholder-count="8"><span style="{{p.style}}"></span></sc-for></span></a>
+</div>
+</div>
+
+<sc-if value="{{reviewing}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{hasCard}}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; margin: 26px 4px 0; padding-top: 24px; isolation: isolate">
+<sc-if value="{{layer2}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 0 22px 16px; border-radius: 19px; background: #c9d2c1; z-index: -2"></div></sc-if>
+<sc-if value="{{layer1}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 11px 10px 8px; border-radius: 19px; background: #e2e7dc; border: 1px solid #d0d9c8; z-index: -1"></div></sc-if>
+<article style="background: #fffefa; border: 1px solid #e2e5dc; border-radius: 20px; padding: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><b>{{card.source}}</b><span style="{{card.daysStyle}}">{{card.daysLabel}}</span></div>
+<div aria-hidden="true" style="{{card.media}}"><span style="background: #fffefa; border-radius: 50%; width: 38px; height: 38px; display: grid; place-items: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="#29372e"><path d="M7 4l13 8-13 8z"></path></svg></span></div>
+<h2 style="font: 400 22px/1.2 Georgia, serif; margin: 6px 0 2px">{{card.title}}</h2>
+<small style="color: #626e60; font-size: 13px">{{card.meta}}</small>
+<sc-if value="{{card.hasNote}}" hint-placeholder-val="{{ true }}"><div style="background: #f3f1e9; border-radius: 9px; padding: 8px 10px; margin-top: 8px; font-size: 13px">{{card.note}}</div></sc-if>
+</article>
+</div>
+</sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 60px; text-align: center"><h2 style="font: 400 24px Georgia, serif; margin: 0 0 6px">Nothing waiting here.</h2><a href="MobileHome.dc.html">Back to spaces</a></div></sc-if>
+
+<sc-if value="{{hasUndo}}" hint-placeholder-val="{{ false }}"><div role="status" style="position: absolute; left: 20px; right: 20px; bottom: 104px; background: #29372e; color: #fffefa; border-radius: 30px; padding: 6px 6px 6px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{undoLabel}}</span><button type="button" onClick="{{undo}}" style="border: 0; border-radius: 30px; background: #fffefa; padding: 8px 14px; min-height: 36px">Undo</button></div></sc-if>
+
+<sc-if value="{{hasCard}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 20px; right: 20px; bottom: 32px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<button type="button" onClick="{{release}}" aria-label="Release" style="border: 0; border-radius: 30px; background: #fffefa; width: 64px; height: 56px; font-size: 18px">←</button>
+<sc-if value="{{canOpen}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{open}}" style="border: 0; border-radius: 30px; background: #344b3a; color: #fffefa; height: 56px; padding: 0 28px; flex: 1">Open now</button></sc-if>
+<sc-if value="{{full}}" hint-placeholder-val="{{ false }}"><a href="MobileInProgress.dc.html" aria-label="In progress is full. Swap an item out." style="border-radius: 30px; background: #8a5a2b; color: #fffefa; height: 56px; flex: 1; display: grid; place-items: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h13l-3-3M20 16H7l3 3"></path></svg></a></sc-if>
+<button type="button" onClick="{{later}}" aria-label="Later" style="border: 0; border-radius: 30px; background: #fffefa; width: 64px; height: 56px; font-size: 18px">→</button>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{opened}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 22px; background: #fffefa; border-radius: 20px; padding: 16px">
+<div aria-hidden="true" style="height: 210px; border-radius: 14px; background: linear-gradient(155deg, #d6dfcd 40%, #9aaa90 41%, #86977c 75%); display: grid; place-items: center"><span style="background: #fffefa; border-radius: 50%; width: 52px; height: 52px; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="#29372e"><path d="M7 4l13 8-13 8z"></path></svg></span></div>
+<h2 style="font: 400 22px/1.2 Georgia, serif; margin: 12px 0 2px">{{openTitle}}</h2>
+<small style="color: #626e60; font-size: 13px">{{openMeta}}</small>
+</div>
+<sc-if value="{{askStop}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 12px; background: #fffefa; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<label for="m-stop" style="font-weight: 600">Where did you stop?</label>
+<input id="m-stop" value="{{stop}}" onChange="{{onStop}}" placeholder="e.g. 08:21" style="border: 1px solid #e2e5dc; background: #f3f1e9; border-radius: 10px; padding: 10px 12px">
+</div>
+</sc-if>
+<div style="position: absolute; left: 20px; right: 20px; bottom: 32px; display: flex; gap: 10px">
+<sc-if value="{{askChoice}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{notFinished}}" style="flex: 1; border: 1px solid #a2af98; border-radius: 30px; background: #fffefa; height: 56px">Not finished</button><button type="button" onClick="{{finished}}" style="flex: 1; border: 0; border-radius: 30px; background: #344b3a; color: #fffefa; height: 56px">Finished</button></sc-if>
+<sc-if value="{{askStop}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{keep}}" style="flex: 1; border: 0; border-radius: 30px; background: #344b3a; color: #fffefa; height: 56px">Keep it in progress</button></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const ITEMS = {
+  d5: { source: 'TikTok', title: 'Paper prototyping in 60 seconds', meta: 'Video · 1 min', days: 3 },
+  d6: { source: 'RSS', title: 'Defaults are decisions', meta: 'Article · 6 min read', days: 6 },
+  d3: { source: 'RSS', title: 'Designing for finite feeds', meta: 'Article · 8 min read', days: 11, note: 'Compare with the card deck idea.' },
+  d2: { source: 'Instagram', title: 'Type pairings for quiet interfaces', meta: 'Visual · 9 slides', days: 18 },
+  d1: { source: 'YouTube', title: 'The art of slowing down', meta: 'Video · 12 min', days: 24, note: 'Revisit the idea of intentional design.' },
+  d4: { source: 'Podcast', title: 'Calm technology, revisited', meta: 'Audio · 41 min', days: 27 }
+};
+const SIZE = 8;
+
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { order: ['d5', 'd6', 'd3', 'd2', 'd1', 'd4'], shelf: 7, view: 'review', openId: null, phase: 'choice', stop: '', undo: null }; }
+  renderVals() {
+    const st = this.state; const id = st.order[0]; const it = id ? ITEMS[id] : null; const full = st.shelf >= SIZE; const soon = it && it.days <= 7;
+    const pips = []; for (let i = 0; i < SIZE; i++) pips.push({ style: 'width:7px;height:7px;border-radius:50%;' + (i < st.shelf ? 'background:' + (full ? '#8a5a2b' : '#86977c') : 'border:1.5px solid #a2af98;box-sizing:border-box') });
+    const oi = st.openId ? ITEMS[st.openId] : null;
+    return {
+      pips, shelfAria: 'In progress, ' + st.shelf + ' of ' + SIZE,
+      reviewing: st.view === 'review', opened: st.view === 'open', hasCard: !!it, empty: !it,
+      layer1: st.order.length > 1, layer2: st.order.length > 3,
+      card: it ? { source: it.source, title: it.title, meta: it.meta, note: it.note, hasNote: !!it.note,
+        daysLabel: soon ? 'Expiring soon · ' + it.days + 'd' : it.days + ' days left',
+        daysStyle: soon ? 'font-size:12px;border-radius:20px;padding:3px 10px;background:#f4e3d3;color:#6e3f16' : 'font-size:13px;color:#626e60',
+        media: 'height:170px;border-radius:12px;margin:10px 0;display:grid;place-items:center;background:linear-gradient(155deg,#e6ebdf 40%,#a2af98 41%,#86977c 78%)' } : {},
+      canOpen: !full, full,
+      release: () => id && this.setState({ order: st.order.slice(1), undo: id }),
+      later: () => id && this.setState({ order: st.order.slice(1).concat([id]), undo: null }),
+      open: () => id && this.setState({ view: 'open', openId: id, order: st.order.slice(1), phase: 'choice', stop: '', undo: null }),
+      hasUndo: !!st.undo, undoLabel: st.undo ? 'Released “' + ITEMS[st.undo].title + '”' : '',
+      undo: () => this.setState({ order: [st.undo].concat(st.order), undo: null }),
+      openTitle: oi ? oi.title : '', openMeta: oi ? oi.meta : '',
+      askChoice: st.phase === 'choice', askStop: st.phase === 'stop',
+      finished: () => this.setState({ view: 'review', openId: null }),
+      notFinished: () => this.setState({ phase: 'stop' }),
+      stop: st.stop, onStop: (e) => this.setState({ stop: e.target.value }),
+      keep: () => this.setState({ view: 'review', openId: null, shelf: Math.min(SIZE, st.shelf + 1) })
+    };
+  }
+}
+</script>
+</body>
+</html>

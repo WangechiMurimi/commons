@@ -2,124 +2,394 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Commons — Your spaces</title>
+<title>Commons — Space workspace</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0}
-a{color:#1F6F5C}a:hover{color:#17574A}
+body{margin:0;background:#e8e8e3}
+a{color:#344b3a}a:hover{color:#29372e}
+button{font:inherit;cursor:pointer;color:#29372e}
+button:disabled{cursor:not-allowed;opacity:.45}
+input,textarea{font:inherit;color:#29372e}
+.c-sr{position:absolute;left:-9999px}
+.c-deck:focus-visible{outline:2px solid #344b3a;outline-offset:6px;border-radius:20px}
+@media(max-width:820px){.c-rail{flex-direction:row!important;width:100%!important;border-radius:20px!important;padding:10px 16px!important;justify-content:space-between}.c-rail .c-bottom{margin-top:0!important}}
+.c-shell>aside,.c-shell>main,.c-shell>section{overflow-y:auto;max-height:100%}
+@media(max-width:1100px){.c-page{height:auto!important;min-height:100vh}.c-shell{height:auto!important}.c-shell>aside,.c-shell>main,.c-shell>section{overflow-y:visible;max-height:none}}
 </style>
 </helmet>
-<div style="min-height: 1000px; box-sizing: border-box; background: #F4F5F2; font-family: Inter, system-ui, sans-serif; color: #17201C; display: flex; flex-wrap: wrap; align-items: stretch">
-<nav aria-label="Main" style="flex: 1 1 240px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #DDE2DE; padding: 24px 16px; display: flex; flex-direction: column; gap: 22px">
-  <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
-    <span style="width: 30px; height: 30px; border-radius: 9px; background: #17201C; display: flex; align-items: center; justify-content: center">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"></path></svg>
-    </span>
-    <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 20px; font-weight: 600; letter-spacing: -0.3px">Commons</span>
-  </div>
-  <a href="Add.dc.html" style="text-decoration: none; height: 44px; border-radius: 12px; background: #17201C; color: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add to Commons</a>
-  <div style="display: flex; flex-direction: column; gap: 2px">
-    <a href="Main.dc.html" style="text-decoration: none; color: #17574A; background: #E3EFEA; border-radius: 10px; padding: 0 12px; height: 40px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#17574A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"></path><path d="M10 20v-5h4v5"></path></svg><span style="flex-grow: 1">Spaces</span></a>
-    <a href="Deleted.dc.html" style="text-decoration: none; color: #17201C; background: transparent; border-radius: 10px; padding: 0 12px; height: 40px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#17201C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg><span style="flex-grow: 1">Recently Deleted</span><span style="font-size: 13px; color: #4F5B55">4</span></a>
-  </div>
-  <div style="display: flex; flex-direction: column; gap: 2px">
-    <p style="margin: 0 0 6px; padding: 0 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: #4F5B55">Your spaces</p>
-    <a href="Space.dc.html" style="text-decoration: none; color: #17201C; background: transparent; border-radius: 10px; padding: 0 12px; height: 40px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500"><span style="flex-grow: 1"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #1F6F5C; flex-shrink: 0"></span>Animals</span></span><span style="font-size: 13px; color: #4F5B55">8</span></a>
-<a href="Main.dc.html" style="text-decoration: none; color: #17201C; background: transparent; border-radius: 10px; padding: 0 12px; height: 40px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500"><span style="flex-grow: 1"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #2F4F8A; flex-shrink: 0"></span>Aerospace engineering</span></span><span style="font-size: 13px; color: #4F5B55">14</span></a>
-<a href="Main.dc.html" style="text-decoration: none; color: #17201C; background: transparent; border-radius: 10px; padding: 0 12px; height: 40px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500"><span style="flex-grow: 1"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #9A5212; flex-shrink: 0"></span>Furniture</span></span><span style="font-size: 13px; color: #4F5B55">12</span></a>
-  </div>
-  <div style="display: flex; flex-direction: column; gap: 2px">
-    <p style="margin: 0 0 6px; padding: 0 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: #4F5B55">Shared with you</p>
-    <a href="Shared.dc.html" style="text-decoration: none; color: #17201C; background: transparent; border-radius: 10px; padding: 0 12px; height: 40px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500"><span style="flex-grow: 1"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #6B4F8A; flex-shrink: 0"></span>Films to watch</span></span><span style="font-size: 13px; color: #4F5B55">6 / 20</span></a>
-  </div>
-  <div style="flex-grow: 1"></div>
-  <div style="background: #F4F5F2; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
-    <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 600">Personal slots</span><span style="color: #4F5B55">34 of 50</span></div>
-    <div style="height: 6px; border-radius: 3px; background: #DDE2DE; overflow: hidden"><div style="width: 68%; height: 6px; background: #1F6F5C"></div></div>
-  </div>
-  <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
-    <span style="width: 32px; height: 32px; border-radius: 16px; background: #1F6F5C; color: #FFFFFF; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">W</span>
-    <span style="font-size: 14px; font-weight: 500">Wangechi</span>
-  </div>
+<div class="c-page" style="box-sizing: border-box; height: 100vh; padding: 20px; font: 14px/1.55 system-ui, -apple-system, sans-serif; color: #29372e">
+<div style="max-width: 1440px; margin: 0 auto; background: #f5f4ef; border-radius: 24px; padding: 20px; display: flex; flex-wrap: wrap; gap: 16px; height: 100%; box-sizing: border-box" class="c-shell">
+
+<nav class="c-rail" aria-label="Main" style="width: 64px; flex: 0 0 auto; border-radius: 28px; background: #29372e; color: #fffefa; display: flex; flex-direction: column; align-items: center; gap: 30px; padding: 16px 0; box-sizing: border-box">
+<span style="font: 26px Georgia, serif">c.</span>
+<a href="Main.dc.html" aria-label="Spaces" aria-current="page" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa; background: #fffefa26"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></a>
+<a href="SaveSheet.dc.html" aria-label="Save a link" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg></a>
+<a href="ManageSpaces.dc.html" aria-label="Manage spaces" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg></a>
+<a href="Settings.dc.html" class="c-bottom" aria-label="Profile and settings" style="margin-top: auto; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></a>
 </nav>
-<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 40px 48px 48px">
-<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
 
-<header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
-  <div style="display: flex; flex-direction: column; gap: 6px">
-    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 36px; font-weight: 600; letter-spacing: -0.6px">Your spaces</h1>
-    <p style="margin: 0; font-size: 15px; color: #4F5B55">34 of 50 personal slots used · 10 cards waiting across your spaces</p>
-  </div>
-  <button style="height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid #DDE2DE; background: #FFFFFF; color: #17201C; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17201C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New space</button>
-</header>
-<section aria-label="Your spaces" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
-  <a href="Space.dc.html" style="text-decoration: none; color: #17201C; background: #FFFFFF; border: 1px solid #DDE2DE; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
-  <div style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #1F6F5C; flex-shrink: 0"></span><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 20px; font-weight: 600; flex-grow: 1">Animals</span><span style="font-size: 13px; color: #4F5B55">8 items</span></div>
-  <div style="display: flex; gap: 8px; flex-wrap: wrap; min-height: 24px"><span style="font-size: 12px; font-weight: 600; color: #FFFFFF; background: #1F6F5C; border-radius: 10px; padding: 4px 10px; white-space: nowrap">6 to review</span><span style="font-size: 12px; font-weight: 600; color: #17574A; background: #E3EFEA; border-radius: 10px; padding: 4px 10px; white-space: nowrap">2 in progress</span><span style="font-size: 12px; font-weight: 600; color: #8A4910; background: #F8EBDD; border-radius: 10px; padding: 4px 10px; white-space: nowrap">1 expiring soon</span></div>
-  <div style="border-top: 1px solid #EEF0ED; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 14px"><span style="color: #4F5B55">Last reviewed 2 days ago</span><span style="font-weight: 600; color: #1F6F5C">Open space</span></div>
-</a>
-  <div style="text-decoration: none; color: #17201C; background: #FFFFFF; border: 1px solid #DDE2DE; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
-  <div style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #2F4F8A; flex-shrink: 0"></span><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 20px; font-weight: 600; flex-grow: 1">Aerospace engineering</span><span style="font-size: 13px; color: #4F5B55">14 items</span></div>
-  <div style="display: flex; gap: 8px; flex-wrap: wrap; min-height: 24px"><span style="font-size: 12px; font-weight: 600; color: #4F5B55; background: #EEF0ED; border-radius: 10px; padding: 4px 10px; white-space: nowrap">RSS · 2 feeds</span><span style="font-size: 12px; font-weight: 600; color: #FFFFFF; background: #1F6F5C; border-radius: 10px; padding: 4px 10px; white-space: nowrap">4 to review</span></div>
-  <div style="border-top: 1px solid #EEF0ED; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 14px"><span style="color: #4F5B55">Last reviewed 5 days ago</span><span style="font-weight: 600; color: #1F6F5C">Open space</span></div>
+<aside aria-label="My spaces" style="flex: 1 1 220px; min-width: 0; background: #fffefa; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; box-sizing: border-box">
+<h2 style="font: 400 26px/1.15 Georgia, serif; margin: 0 0 12px">My spaces</h2>
+<label for="space-search" class="c-sr">Search spaces</label>
+<input id="space-search" type="search" placeholder="Search spaces…" value="{{search}}" onChange="{{onSearch}}" style="background: #f3f1e9; border: 1px solid #e2e5dc; border-radius: 9px; padding: 10px 12px">
+<p style="letter-spacing: 2px; text-transform: uppercase; font-size: 12px; font-weight: 700; margin: 18px 0 4px">Personal</p>
+<sc-for list="{{personal}}" as="s" hint-placeholder-count="4">
+<button type="button" onClick="{{s.pick}}" aria-pressed="{{s.active}}" style="{{s.rowStyle}}"><span style="display: flex; align-items: center; gap: 10px"><span style="{{s.swatch}}"></span>{{s.name}}</span><span>{{s.count}}</span></button>
+</sc-for>
+<p style="letter-spacing: 2px; text-transform: uppercase; font-size: 12px; font-weight: 700; margin: 18px 0 4px">Shared</p>
+<sc-for list="{{shared}}" as="s" hint-placeholder-count="1">
+<button type="button" onClick="{{s.pick}}" aria-pressed="{{s.active}}" style="{{s.rowStyle}}"><span style="display: flex; align-items: center; gap: 10px"><span style="{{s.swatch}}"></span>{{s.name}}</span><span>{{s.count}}</span></button>
+</sc-for>
+<sc-if value="{{noMatch}}" hint-placeholder-val="{{ false }}"><p style="color: #626e60; font-size: 13px">No spaces match.</p></sc-if>
+<a href="ManageSpaces.dc.html" style="padding: 10px 8px; text-decoration: none">+ New space</a>
+<div style="margin-top: auto; border-top: 1px solid #d6dfcd; padding-top: 12px; display: flex; flex-direction: column; gap: 10px">
+<button type="button" onClick="{{showLetGo}}" style="{{letGoStyle}}"><span style="display: flex; align-items: center; gap: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21c-4-3-7-6-7-10a7 7 0 0 1 14 0c0 4-3 7-7 10z"></path><path d="M12 8v6"></path></svg>Let go</span><span>{{letGoCount}}</span></button>
+<div>
+<small style="color: #626e60; font-size: 13px">Personal capacity · {{capLabel}}</small>
+<div role="progressbar" aria-label="Personal capacity" aria-valuemin="0" aria-valuemax="{{capMax}}" aria-valuenow="{{capUsed}}" style="height: 8px; background: #e6ebdf; border-radius: 8px; margin-top: 6px; overflow: hidden"><div style="{{capBar}}"></div></div>
 </div>
-  <div style="text-decoration: none; color: #17201C; background: #FFFFFF; border: 1px solid #DDE2DE; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
-  <div style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #9A5212; flex-shrink: 0"></span><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 20px; font-weight: 600; flex-grow: 1">Furniture</span><span style="font-size: 13px; color: #4F5B55">12 items</span></div>
-  <div style="display: flex; gap: 8px; flex-wrap: wrap; min-height: 24px"><span style="font-size: 12px; font-weight: 600; color: #8A4910; background: #F8EBDD; border-radius: 10px; padding: 4px 10px; white-space: nowrap">3 expiring soon</span></div>
-  <div style="border-top: 1px solid #EEF0ED; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 14px"><span style="color: #4F5B55">Last reviewed 3 weeks ago</span><span style="font-weight: 600; color: #1F6F5C">Open space</span></div>
 </div>
+</aside>
+
+<section aria-label="Workspace" style="flex: 999 1 440px; min-width: 0; display: flex; flex-direction: column; padding: 16px; box-sizing: border-box">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
+<h1 style="font: 400 29px/1.15 Georgia, serif; margin: 0">{{heading}}</h1>
+<div style="display: flex; gap: 8px; align-items: center">
+<sc-if value="{{showToggle}}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="View" style="display: flex; background: #e6ebdf; border-radius: 30px; padding: 3px">
+<button type="button" onClick="{{toDeck}}" aria-label="Deck view" aria-pressed="{{deckPressed}}" style="{{deckBtnStyle}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="7" width="12" height="14" rx="2"></rect><path d="M8 4h8"></path></svg></button>
+<button type="button" onClick="{{toList}}" aria-label="List view" aria-pressed="{{listPressed}}" style="{{listBtnStyle}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h12M8 12h12M8 18h12"></path><circle cx="4" cy="6" r="1"></circle><circle cx="4" cy="12" r="1"></circle><circle cx="4" cy="18" r="1"></circle></svg></button>
+</div>
+</sc-if>
+<a href="SaveSheet.dc.html" style="border-radius: 30px; background: #344b3a; color: #fffefa; padding: 10px 17px; font-size: 13px; text-decoration: none">+ Save</a>
+</div>
+</div>
+
+<sc-if value="{{isDeck}}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center">
+<sc-if value="{{hasCard}}" hint-placeholder-val="{{ true }}">
+<div class="c-deck" tabIndex="0" onKeyDown="{{onDeckKey}}" aria-label="Card deck. Left arrow releases, right arrow keeps for later, Enter opens." style="position: relative; width: 100%; max-width: 440px; margin: 12px 0 16px; padding-top: 30px; isolation: isolate">
+<sc-if value="{{layer3}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 0 30px 24px; border-radius: 19px; background: #bcc7b3; z-index: -3"></div></sc-if>
+<sc-if value="{{layer2}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 10px 18px 16px; border-radius: 19px; background: #c9d2c1; z-index: -2"></div></sc-if>
+<sc-if value="{{layer1}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 20px 8px 8px; border-radius: 19px; background: #e2e7dc; border: 1px solid #d0d9c8; z-index: -1"></div></sc-if>
+<sc-if value="{{showLoop}}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="You have seen every card once" title="You've been round once" style="position: absolute; top: -8px; right: -8px; width: 34px; height: 34px; border-radius: 50%; background: #344b3a; color: #fffefa; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v5h-5"></path></svg></span></sc-if>
+<article style="background: #fffefa; border: 1px solid #e2e5dc; border-radius: 20px; padding: 18px; box-shadow: 0 4px 12px #29372e0b">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><b>{{card.source}}</b><span style="{{card.daysStyle}}">{{card.daysLabel}}</span></div>
+<sc-if value="{{card.isVideo}}" hint-placeholder-val="{{ true }}">
+<div aria-hidden="true" style="{{card.media}}"><div style="position: absolute; bottom: 0; width: 65px; height: 85px; border: 12px solid #e9e1d3; border-bottom: 0; border-radius: 50px 50px 0 0"></div><span style="position: relative; background: #fffefa; border-radius: 50%; width: 40px; height: 40px; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="#29372e"><path d="M7 4l13 8-13 8z"></path></svg></span></div>
+</sc-if>
+<sc-if value="{{card.isVisual}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="height: clamp(120px, min(24vw, 28vh), 300px); border-radius: 12px; margin: 10px 0; background: linear-gradient(135deg, #e2d2dc, #c9a3b3); position: relative"><div style="position: absolute; bottom: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 5px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #fffefa"></span><span style="width: 7px; height: 7px; border-radius: 50%; background: #fffefa99"></span><span style="width: 7px; height: 7px; border-radius: 50%; background: #fffefa99"></span></div></div>
+</sc-if>
+<sc-if value="{{card.isAudio}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="display: flex; align-items: center; gap: 12px; background: #f3f1e9; border-radius: 12px; padding: 18px 14px; margin: 10px 0"><span style="background: #344b3a; border-radius: 50%; width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fffefa"><path d="M7 4l13 8-13 8z"></path></svg></span><div style="display: flex; align-items: center; gap: 3px; height: 40px; flex: 1; overflow: hidden"><sc-for list="{{bars}}" as="b" hint-placeholder-count="20"><span style="{{b.style}}"></span></sc-for></div></div>
+</sc-if>
+<h3 style="font: 400 26px/1.15 Georgia, serif; margin: 12px 0 4px">{{card.title}}</h3>
+<sc-if value="{{card.isArticle}}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 0 10px; color: #4a5649">{{card.excerpt}}</p><div aria-hidden="true" style="height: 6px; border-radius: 6px; background: #ded5c3; width: 40%"></div></sc-if>
+<small style="color: #626e60; font-size: 13px">{{card.meta}}</small>
+<sc-if value="{{card.hasNote}}" hint-placeholder-val="{{ true }}"><div style="background: #f3f1e9; border-radius: 9px; padding: 9px; margin-top: 10px"><small style="color: #626e60; font-size: 12px; letter-spacing: 1px">MY NOTE</small><br>{{card.note}}</div></sc-if>
+</article>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 10px; width: 100%; max-width: 440px">
+<button type="button" onClick="{{release}}" style="border: 0; border-radius: 30px; background: #e6ebdf; padding: 12px 17px; font-size: 13px; min-height: 44px">← Release</button>
+<sc-if value="{{canOpen}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{openNow}}" style="border: 0; border-radius: 30px; background: #344b3a; color: #fffefa; padding: 12px 20px; font-size: 13px; min-height: 44px">Open now</button></sc-if>
+<sc-if value="{{shelfFull}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{startSwap}}" aria-label="In progress is full. Swap an item out to open this one." style="border: 0; border-radius: 30px; background: #8a5a2b; color: #fffefa; padding: 10px 18px; min-height: 44px; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h13l-3-3M20 16H7l3 3"></path></svg><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14l-5-5M19 12l-5 5"></path></svg></button></sc-if>
+<button type="button" onClick="{{later}}" style="border: 0; border-radius: 30px; background: #e6ebdf; padding: 12px 17px; font-size: 13px; min-height: 44px">Later →</button>
+</div>
+</sc-if>
+<sc-if value="{{deckEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="width: 100%; max-width: 440px; border: 1px dashed #a2af98; border-radius: 20px; padding: 40px 24px; text-align: center; box-sizing: border-box"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#86977c" stroke-width="1.5"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 12l2 2 4-4"></path></svg><h3 style="font: 400 24px/1.2 Georgia, serif; margin: 10px 0 4px">Nothing waiting here.</h3><p style="color: #626e60; margin: 0">Save something new, or pick up what’s in progress.</p></div>
+</sc-if>
+<sc-if value="{{hasUndo}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 16px; background: #29372e; color: #fffefa; border-radius: 30px; padding: 6px 6px 6px 16px; display: flex; align-items: center; gap: 12px"><span>{{undoLabel}}</span><button type="button" onClick="{{undo}}" style="border: 0; border-radius: 30px; background: #fffefa; padding: 8px 14px; font-size: 13px; min-height: 36px">Undo</button></div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
+<ul aria-label="Items" style="list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<li style="background: #fffefa; border: 1px solid #e2e5dc; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<span aria-hidden="true" style="{{r.chip}}">{{r.kindLabel}}</span>
+<span style="flex: 1 1 200px; min-width: 0"><b style="font-weight: 600">{{r.title}}</b><br><small style="color: #626e60; font-size: 13px">{{r.source}} · {{r.meta}}</small></span>
+<span style="{{r.daysStyle}}">{{r.daysLabel}}</span>
+<button type="button" onClick="{{r.release}}" aria-label="{{r.releaseLabel}}" style="border: 0; border-radius: 30px; background: #e6ebdf; padding: 8px 12px; font-size: 13px; min-height: 40px">Release</button>
+<button type="button" onClick="{{r.open}}" aria-label="{{r.openLabel}}" style="border: 0; border-radius: 30px; background: #344b3a; color: #fffefa; padding: 8px 14px; font-size: 13px; min-height: 40px">Open</button>
+</li>
+</sc-for>
+</ul>
+<sc-if value="{{deckEmpty}}" hint-placeholder-val="{{ false }}"><p style="color: #626e60; text-align: center; margin-top: 40px">Nothing waiting here.</p></sc-if>
+<sc-if value="{{hasUndo}}" hint-placeholder-val="{{ false }}"><div role="status" style="align-self: center; margin-top: 16px; background: #29372e; color: #fffefa; border-radius: 30px; padding: 6px 6px 6px 16px; display: flex; align-items: center; gap: 12px"><span>{{undoLabel}}</span><button type="button" onClick="{{undo}}" style="border: 0; border-radius: 30px; background: #fffefa; padding: 8px 14px; font-size: 13px; min-height: 36px">Undo</button></div></sc-if>
+</sc-if>
+
+<sc-if value="{{isOpen}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 16px; display: flex; flex-direction: column; gap: 14px">
+<button type="button" onClick="{{backFromOpen}}" style="align-self: flex-start; background: none; border: 0; padding: 6px 0; color: #344b3a">← Back to the deck</button>
+<div style="background: #fffefa; border: 1px solid #e2e5dc; border-radius: 20px; padding: 20px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><b>{{opened.source}}</b><span style="{{opened.daysStyle}}">{{opened.daysLabel}}</span></div>
+<div style="{{opened.stage}}">
+<sc-if value="{{opened.isEmbed}}" hint-placeholder-val="{{ true }}"><span style="background: #fffefa; border-radius: 50%; width: 56px; height: 56px; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#29372e"><path d="M7 4l13 8-13 8z"></path></svg></span><small style="color: #29372e; background: #fffefacc; border-radius: 20px; padding: 4px 10px">Plays here through the official {{opened.source}} player</small></sc-if>
+<sc-if value="{{opened.isArticle}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; max-width: 460px; text-align: left">{{opened.excerpt}}</p><a href="#" style="border-radius: 30px; background: #344b3a; color: #fffefa; padding: 10px 16px; text-decoration: none">Read on the source ↗</a></sc-if>
+</div>
+<h2 style="font: 400 30px/1.15 Georgia, serif; margin: 6px 0 4px">{{opened.title}}</h2>
+<small style="color: #626e60; font-size: 13px">{{opened.meta}}</small>
+<sc-if value="{{opened.hasStop}}" hint-placeholder-val="{{ false }}"><div style="background: #f3f1e9; border-radius: 9px; padding: 9px; margin-top: 10px"><small style="color: #626e60; font-size: 12px; letter-spacing: 1px">WHERE I STOPPED</small><br>{{opened.stop}}</div></sc-if>
+</div>
+<sc-if value="{{askChoice}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<button type="button" onClick="{{markFinished}}" style="border: 0; border-radius: 30px; background: #344b3a; color: #fffefa; padding: 12px 20px; min-height: 44px">Finished</button>
+<button type="button" onClick="{{markUnfinished}}" style="border: 1px solid #a2af98; border-radius: 30px; background: #fffefa; padding: 12px 20px; min-height: 44px">Not finished</button>
+</div>
+</sc-if>
+<sc-if value="{{askStop}}" hint-placeholder-val="{{ false }}">
+<div style="background: #fffefa; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<label for="stop" style="font-weight: 600">Where did you stop?</label>
+<input id="stop" value="{{stopDraft}}" onChange="{{onStop}}" placeholder="e.g. 08:21, or the second section" style="border: 1px solid #e2e5dc; background: #f3f1e9; border-radius: 9px; padding: 10px 12px">
+<button type="button" onClick="{{saveStop}}" style="align-self: flex-start; border: 0; border-radius: 30px; background: #344b3a; color: #fffefa; padding: 10px 18px; min-height: 44px">Keep it in progress</button>
+</div>
+</sc-if>
+<sc-if value="{{askNote}}" hint-placeholder-val="{{ false }}">
+<div style="background: #fffefa; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<label for="finish-note" style="font-weight: 600">Anything to add to the {{spaceName}} note?</label>
+<textarea id="finish-note" rows="3" value="{{noteDraft}}" onChange="{{onNoteDraft}}" style="border: 1px solid #e2e5dc; background: #f3f1e9; border-radius: 9px; padding: 10px 12px; resize: vertical"></textarea>
+<div style="display: flex; gap: 10px"><button type="button" onClick="{{saveFinishNote}}" style="border: 0; border-radius: 30px; background: #344b3a; color: #fffefa; padding: 10px 18px; min-height: 44px">Add to note</button><button type="button" onClick="{{skipFinishNote}}" style="border: 0; border-radius: 30px; background: #e6ebdf; padding: 10px 18px; min-height: 44px">Skip</button></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isLetGo}}" hint-placeholder-val="{{ false }}">
+<p style="color: #626e60; margin: 6px 0 16px">Released, finished and expired items rest here for 30 days.</p>
+<ul aria-label="Let go" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{letGoRows}}" as="g" hint-placeholder-count="2">
+<li style="background: #fffefa; border: 1px solid #e2e5dc; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<span style="flex: 1 1 200px; min-width: 0"><b style="font-weight: 600">{{g.title}}</b><br><small style="color: #626e60; font-size: 13px">{{g.space}} · {{g.reason}}</small></span>
+<small style="color: #626e60; font-size: 13px">30 days left</small>
+<button type="button" onClick="{{g.restore}}" aria-label="{{g.restoreLabel}}" style="border: 1px solid #a2af98; border-radius: 30px; background: #fffefa; padding: 8px 14px; font-size: 13px; min-height: 40px">Restore</button>
+</li>
+</sc-for>
+</ul>
+<sc-if value="{{letGoEmpty}}" hint-placeholder-val="{{ false }}"><p style="color: #626e60; text-align: center; margin-top: 40px">Nothing here.</p></sc-if>
+</sc-if>
 </section>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
-  <section style="background: #FFFFFF; border: 1px solid #DDE2DE; border-radius: 16px; padding: 20px 24px; display: flex; flex-direction: column">
-    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 6px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600">Expiring soon</h2><span style="font-size: 13px; color: #4F5B55">Unopened items move to Recently Deleted</span></div>
-    <div style="display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid #EEF0ED">
-  <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-size: 15px; font-weight: 500">Inside the long migration of the Arctic tern</span><span style="font-size: 13px; color: #4F5B55">Animals · Article · 14 min read</span></div>
-  <span style="font-size: 12px; font-weight: 600; color: #8A4910; background: #F8EBDD; border-radius: 10px; padding: 4px 10px; white-space: nowrap">2 days left</span>
+
+<aside aria-label="Space notes and in progress" style="flex: 1 1 260px; min-width: 0; background: #fffefa; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; box-sizing: border-box">
+<h2 style="font: 400 26px/1.15 Georgia, serif; margin: 0">Space notes</h2>
+<small style="color: #626e60; font-size: 13px">A place to put things together.</small>
+<hr style="border: 0; border-top: 1px solid #d6dfcd; width: 100%; margin: 12px 0">
+<sc-for list="{{notes}}" as="n" hint-placeholder-count="2"><p style="margin: 0 0 12px">{{n.text}}</p></sc-for>
+<sc-if value="{{hasAudio}}" hint-placeholder-val="{{ true }}"><div style="background: #f3f1e9; border-radius: 9px; padding: 9px 12px; display: flex; align-items: center; gap: 10px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="#29372e"><path d="M7 4l13 8-13 8z"></path></svg><span aria-hidden="true" style="letter-spacing: 1px">▂▅▇▃▆▂▅▇▃</span><small>0:42</small></div></sc-if>
+<label for="thought" class="c-sr">Add a thought</label>
+<textarea id="thought" rows="2" value="{{draft}}" onChange="{{onDraft}}" placeholder="Add a thought…" style="margin-top: 12px; border: 1px solid #e2e5dc; background: #f3f1e9; border-radius: 9px; padding: 8px 10px; resize: vertical"></textarea>
+<button type="button" onClick="{{addNote}}" style="align-self: flex-start; background: none; border: 0; padding: 10px 0; color: #344b3a">+ Record thought</button>
+
+<div style="{{shelfBox}}">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<h3 style="font: 400 22px/1.2 Georgia, serif; margin: 8px 0">In progress</h3>
+<div role="img" aria-label="{{shelfAria}}" style="display: flex; gap: 4px"><sc-for list="{{pips}}" as="p" hint-placeholder-count="8"><span style="{{p.style}}"></span></sc-for></div>
 </div>
-    <div style="display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid #EEF0ED">
-  <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-size: 15px; font-weight: 500">Mid-century dresser refinishing, start to finish</span><span style="font-size: 13px; color: #4F5B55">Furniture · YouTube · 22:10</span></div>
-  <span style="font-size: 12px; font-weight: 600; color: #8A4910; background: #F8EBDD; border-radius: 10px; padding: 4px 10px; white-space: nowrap">3 days left</span>
+<sc-if value="{{swapping}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; color: #8a5a2b"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h13l-3-3M20 16H7l3 3"></path></svg><small style="font-size: 13px">Pick one to set back in the deck</small><button type="button" onClick="{{cancelSwap}}" aria-label="Cancel swap" style="margin-left: auto; border: 0; background: none; padding: 6px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></sc-if>
+<sc-for list="{{shelf}}" as="p" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eef0ea">
+<p style="margin: 0; min-width: 0">{{p.title}}<br><small style="color: #626e60; font-size: 13px">{{p.stop}}</small></p>
+<sc-if value="{{p.normal}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{p.resume}}" aria-label="{{p.resumeLabel}}" style="border: 1px solid #d6dfcd; background: #fffefa; border-radius: 20px; padding: 6px 12px; font-size: 12px; min-height: 36px; flex: 0 0 auto">Resume</button></sc-if>
+<sc-if value="{{p.swappable}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{p.swap}}" aria-label="{{p.swapLabel}}" style="border: 0; background: #8a5a2b; color: #fffefa; border-radius: 20px; width: 40px; height: 36px; display: grid; place-items: center; flex: 0 0 auto"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h13l-3-3M20 16H7l3 3"></path></svg></button></sc-if>
 </div>
-    <div style="display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid #EEF0ED">
-  <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-size: 15px; font-weight: 500">Joinery for beginners: the half-lap</span><span style="font-size: 13px; color: #4F5B55">Furniture · Instagram reel · 0:48</span></div>
-  <span style="font-size: 12px; font-weight: 600; color: #8A4910; background: #F8EBDD; border-radius: 10px; padding: 4px 10px; white-space: nowrap">5 days left</span>
+</sc-for>
+<sc-if value="{{shelfEmpty}}" hint-placeholder-val="{{ false }}"><p style="color: #626e60; font-size: 13px; margin: 4px 0">Nothing in progress in this space.</p></sc-if>
 </div>
-    <div style="display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid #EEF0ED">
-  <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-size: 15px; font-weight: 500">Caning a chair seat by hand</span><span style="font-size: 13px; color: #4F5B55">Furniture · TikTok · 1:12</span></div>
-  <span style="font-size: 12px; font-weight: 600; color: #8A4910; background: #F8EBDD; border-radius: 10px; padding: 4px 10px; white-space: nowrap">6 days left</span>
-</div>
-  </section>
-  <section style="background: #FFFFFF; border: 1px solid #DDE2DE; border-radius: 16px; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
-    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600">Shared with you</h2><span style="font-size: 13px; color: #4F5B55">Each shared space has its own slots</span></div>
-    <a href="Shared.dc.html" style="text-decoration: none; color: #17201C; border: 1px solid #DDE2DE; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
-      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #6B4F8A; flex-shrink: 0"></span><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 600; flex-grow: 1">Films to watch</span><span style="font-size: 13px; color: #4F5B55">6 of 20</span></div>
-      <div style="display: flex; align-items: center; justify-content: space-between">
-        <div style="display: flex; align-items: center; gap: 8px">
-          <span style="width: 28px; height: 28px; border-radius: 14px; background: #1F6F5C; color: #FFFFFF; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF">W</span>
-          <span style="width: 28px; height: 28px; border-radius: 14px; background: #2F4F8A; color: #FFFFFF; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF; margin-left: -14px">J</span>
-          <span style="font-size: 13px; color: #4F5B55">You and Joy</span>
-        </div>
-        <span style="font-size: 12px; font-weight: 600; color: #FFFFFF; background: #1F6F5C; border-radius: 10px; padding: 4px 10px; white-space: nowrap">2 new</span>
-      </div>
-    </a>
-    <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #4F5B55">Only the people you invite can see a shared space.</p>
-  </section>
-</div>
+</aside>
 
 </div>
-</main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"showLoopMarker":{"editor":"boolean","default":true,"section":"Behaviour"},"shelfSize":{"editor":"int","default":8,"min":3,"max":12,"section":"Behaviour"},"$preview":{"width":1440,"height":860}}'>
+const TINTS = { design: '#a2af98', read: '#d8c5b4', world: '#b8c7ce', joys: '#d5bfd0', travels: '#c9b9a4' };
+const KIND = { video: 'Video', article: 'Article', audio: 'Audio', visual: 'Visual' };
+const ITEMS = {
+  d1: { source: 'YouTube', kind: 'video', title: 'The art of slowing down', meta: '12 min', days: 24, note: 'Revisit the idea of intentional design.' },
+  d2: { source: 'Instagram', kind: 'visual', title: 'Type pairings for quiet interfaces', meta: '9 slides', days: 18 },
+  d3: { source: 'RSS', kind: 'article', title: 'Designing for finite feeds', meta: '8 min read', days: 11, note: 'Compare with the card deck idea.', excerpt: 'What changes when a feed has a last item, and the person can see it coming?' },
+  d4: { source: 'Podcast', kind: 'audio', title: 'Calm technology, revisited', meta: '41 min', days: 27 },
+  d5: { source: 'TikTok', kind: 'video', title: 'Paper prototyping in 60 seconds', meta: '1 min', days: 3 },
+  d6: { source: 'RSS', kind: 'article', title: 'Defaults are decisions', meta: '6 min read', days: 6, excerpt: 'Every default in an interface is a choice someone made on your behalf.' },
+  x1: { source: 'YouTube', kind: 'video', title: 'Designing for attention', meta: '32 min', days: 40 },
+  x2: { source: 'RSS', kind: 'article', title: 'A quieter internet', meta: '14 min read', days: 35, excerpt: 'Notes on building tools that ask less of us.' },
+  x3: { source: 'Podcast', kind: 'audio', title: 'The things we pay attention to', meta: '42 min', days: 30 },
+  x4: { source: 'RSS', kind: 'article', title: 'On unfinished things', meta: '10 min read', days: 33, excerpt: 'Why the open loop stays with us.' },
+  x5: { source: 'YouTube', kind: 'video', title: 'A tour of a type foundry', meta: '24 min', days: 28 },
+  x6: { source: 'Instagram', kind: 'visual', title: 'Grids from old newspapers', meta: '6 slides', days: 31 },
+  x7: { source: 'RSS', kind: 'article', title: 'Interfaces that end', meta: '9 min read', days: 38, excerpt: 'A short history of the last page.' },
+  r1: { source: 'RSS', kind: 'article', title: 'Notes on attention as a commons', meta: '15 min read', days: 20, excerpt: 'Attention behaves less like a resource and more like a shared space.' },
+  r2: { source: 'RSS', kind: 'article', title: 'Why we save things we never read', meta: '7 min read', days: 9, note: 'Read-later guilt — thesis?', excerpt: 'Saving feels like progress, which is exactly the problem.' },
+  r3: { source: 'RSS', kind: 'article', title: 'The case for small software', meta: '12 min read', days: 26, excerpt: 'Small tools can be finished, understood and trusted.' },
+  r4: { source: 'Podcast', kind: 'audio', title: 'Algorithms and everyday agency', meta: '38 min', days: 14 },
+  w1: { source: 'YouTube', kind: 'video', title: 'Night markets of Taipei', meta: '18 min', days: 21 },
+  w2: { source: 'Instagram', kind: 'visual', title: 'A walk through Lamu old town', meta: 'Reel · 2 min', days: 5 },
+  w3: { source: 'Podcast', kind: 'audio', title: 'Slow trains across Europe', meta: '35 min', days: 29 },
+  j1: { source: 'TikTok', kind: 'video', title: 'Sourdough scoring patterns', meta: '1 min', days: 6 },
+  j2: { source: 'Instagram', kind: 'visual', title: 'A tiny garden on a fire escape', meta: '4 slides', days: 17 },
+  j3: { source: 'Podcast', kind: 'audio', title: 'Birdsong field recording', meta: '22 min', days: 25 },
+  t1: { source: 'YouTube', kind: 'video', title: 'Packing light for two weeks', meta: '14 min', days: 19 },
+  t2: { source: 'RSS', kind: 'article', title: 'Ferry routes on the Kenyan coast', meta: '6 min read', days: 8, note: 'For the April trip.', excerpt: 'Timetables change with the tides, so plan a day either side.' }
+};
+const SPACES = [
+  { id: 'design', name: 'Design', shared: false, audio: true, items: ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'], shelf: [{ id: 'x1', stop: 'Stopped at 08:21' }, { id: 'x2', stop: 'Halfway through' }, { id: 'x3', stop: 'Stopped at 19:05' }, { id: 'x4', stop: 'Second section' }, { id: 'x5', stop: 'Stopped at 03:40' }, { id: 'x6', stop: 'Slide 4' }, { id: 'x7', stop: 'Just the intro' }], notes: ['What makes an interface feel deliberate rather than restrictive?', 'Thinking about the relationship between space and attention.'] },
+  { id: 'read', name: 'Things to read', shared: false, items: ['r1', 'r2', 'r3', 'r4'], shelf: [], notes: ['Saving is not the same as reading.'] },
+  { id: 'world', name: 'Around the world', shared: false, items: ['w1', 'w2', 'w3'], shelf: [], notes: ['Places to learn about, not just look at.'] },
+  { id: 'joys', name: 'Little joys', shared: false, items: ['j1', 'j2', 'j3'], shelf: [], notes: ['Things that made today lighter.'] },
+  { id: 'travels', name: 'Our travels', shared: true, items: ['t1', 't2'], shelf: [], notes: ['Shared space. Designed later.'] }
+];
+const CAP = 30; const SOON = 7; const SWAP_BONUS = 15;
+const BARS = [10, 22, 34, 18, 28, 40, 24, 14, 30, 36, 20, 12, 26, 38, 22, 16, 32, 18, 28, 12];
+
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const order = {}, shelf = {}, notes = {};
+    SPACES.forEach((s) => { order[s.id] = s.items.slice(); shelf[s.id] = s.shelf.slice(); notes[s.id] = s.notes.slice(); });
+    this.state = { active: 'design', order, shelf, notes, extra: {}, bonusUsed: {}, letGo: [], view: 'deck', listMode: false,
+      openId: null, openFrom: null, phase: 'choice', swapping: false, pendingId: null, laterSeen: [], looped: false, undo: null,
+      search: '', draft: '', stopDraft: '', noteDraft: '' };
+    this.state.order.design = this.byUrgency(this.state.order.design, {});
+  }
+  days(id, extra) { return ITEMS[id].days + ((extra || this.state.extra)[id] || 0); }
+  byUrgency(ids, extra) { return ids.slice().sort((a, b) => this.days(a, extra) - this.days(b, extra)); }
+  insertByUrgency(ids, id, extra) {
+    const d = this.days(id, extra); const out = ids.slice(); let i = out.findIndex((x) => this.days(x, extra) > d);
+    if (i < 0) i = out.length; out.splice(i, 0, id); return out;
+  }
+  size() { return this.props.shelfSize ?? 8; }
+  openSpace(id) {
+    const st = this.state;
+    this.setState({ active: id, order: Object.assign({}, st.order, { [id]: this.byUrgency(st.order[id], st.extra) }), view: st.listMode ? 'list' : 'deck',
+      laterSeen: [], looped: false, undo: null, swapping: false, pendingId: null, draft: '' });
+  }
+  setOrder(list, extraState) { const st = this.state; return Object.assign({ order: Object.assign({}, st.order, { [st.active]: list }) }, extraState || {}); }
+  later() {
+    const st = this.state; const o = st.order[st.active]; if (!o.length) return;
+    const id = o[0]; const next = o.slice(1).concat([id]); const seen = st.laterSeen.concat([id]);
+    this.setState(this.setOrder(next, { laterSeen: seen, looped: st.looped || seen.indexOf(next[0]) >= 0 && next.length > 0, undo: null }));
+  }
+  release(id) {
+    const st = this.state; const o = st.order[st.active]; const idx = o.indexOf(id); if (idx < 0) return;
+    this.setState(this.setOrder(o.filter((x) => x !== id), { letGo: [{ id, sid: st.active, reason: 'Released' }].concat(st.letGo), undo: { id, sid: st.active, idx } }));
+  }
+  undoRelease() {
+    const st = this.state; const u = st.undo; if (!u) return; const o = st.order[u.sid].slice(); o.splice(u.idx, 0, u.id);
+    this.setState({ order: Object.assign({}, st.order, { [u.sid]: o }), letGo: st.letGo.filter((g) => g.id !== u.id), undo: null });
+  }
+  openItem(id) {
+    const st = this.state;
+    if (st.shelf[st.active].length >= this.size()) { this.setState({ swapping: true, pendingId: id, undo: null }); return; }
+    this.setState(this.setOrder(st.order[st.active].filter((x) => x !== id), { view: 'open', openId: id, openFrom: 'deck', phase: 'choice', undo: null, stopDraft: '' }));
+  }
+  swapOut(outId) {
+    const st = this.state; const pending = st.pendingId; if (!pending) return;
+    const extra = Object.assign({}, st.extra); const bonus = Object.assign({}, st.bonusUsed);
+    if (!bonus[outId]) { extra[outId] = (extra[outId] || 0) + SWAP_BONUS; bonus[outId] = true; }
+    const rest = st.order[st.active].filter((x) => x !== pending);
+    const order = this.insertByUrgency(rest, outId, extra);
+    this.setState({ extra, bonusUsed: bonus, order: Object.assign({}, st.order, { [st.active]: order }),
+      shelf: Object.assign({}, st.shelf, { [st.active]: st.shelf[st.active].filter((p) => p.id !== outId) }),
+      swapping: false, pendingId: null, view: 'open', openId: pending, openFrom: 'deck', phase: 'choice', stopDraft: '' });
+  }
+  backFromOpen() {
+    const st = this.state; const ret = st.listMode ? 'list' : 'deck';
+    if (st.openFrom === 'deck') { this.setState(this.setOrder([st.openId].concat(st.order[st.active]), { view: ret, openId: null })); }
+    else this.setState({ view: ret, openId: null });
+  }
+  finish() {
+    const st = this.state; const id = st.openId;
+    this.setState({ shelf: Object.assign({}, st.shelf, { [st.active]: st.shelf[st.active].filter((p) => p.id !== id) }),
+      letGo: [{ id, sid: st.active, reason: 'Finished' }].concat(st.letGo), phase: 'note', noteDraft: '' });
+  }
+  saveStop() {
+    const st = this.state; const id = st.openId; const stop = st.stopDraft.trim() || 'Partway through';
+    const others = st.shelf[st.active].filter((p) => p.id !== id);
+    this.setState({ shelf: Object.assign({}, st.shelf, { [st.active]: [{ id, stop }].concat(others) }), view: st.listMode ? 'list' : 'deck', openId: null });
+  }
+  closeNote(save) {
+    const st = this.state; const d = st.noteDraft.trim(); const patch = { view: st.listMode ? 'list' : 'deck', openId: null };
+    if (save && d) patch.notes = Object.assign({}, st.notes, { [st.active]: st.notes[st.active].concat([d]) });
+    this.setState(patch);
+  }
+  restore(id) {
+    const st = this.state; const g = st.letGo.find((x) => x.id === id); if (!g) return;
+    this.setState({ letGo: st.letGo.filter((x) => x.id !== id), order: Object.assign({}, st.order, { [g.sid]: this.insertByUrgency(st.order[g.sid], id, st.extra) }) });
+  }
+  daysBits(id) {
+    const d = this.days(id); const soon = d <= SOON;
+    return { daysLabel: soon ? 'Expiring soon · ' + d + 'd' : d + ' days left',
+      daysStyle: soon ? 'font-size:12px;border-radius:20px;padding:3px 10px;background:#f4e3d3;color:#6e3f16;white-space:nowrap' : 'font-size:13px;color:#626e60;white-space:nowrap' };
+  }
   renderVals() {
-    return {};
+    const st = this.state; const q = st.search.trim().toLowerCase(); const size = this.size();
+    const space = SPACES.find((s) => s.id === st.active); const o = st.order[st.active]; const sh = st.shelf[st.active];
+    const row = (s) => { const active = s.id === st.active && st.view !== 'letgo';
+      return { name: s.name, count: st.order[s.id].length + st.shelf[s.id].length, active: active ? 'true' : 'false', pick: () => this.openSpace(s.id),
+        swatch: 'display:inline-block;width:22px;height:22px;border-radius:5px;background:' + TINTS[s.id],
+        rowStyle: 'display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border:0;border-radius:9px;padding:12px 8px;margin:3px 0;text-align:left;min-height:44px;background:' + (active ? '#e6ebdf' : 'transparent') }; };
+    const vis = SPACES.filter((s) => !q || s.name.toLowerCase().includes(q));
+    const used = SPACES.filter((s) => !s.shared).reduce((n, s) => n + st.order[s.id].length + st.shelf[s.id].length, 0);
+    const curId = o[0]; const it = curId ? ITEMS[curId] : null;
+    const card = it ? Object.assign({ source: it.source, title: it.title, meta: KIND[it.kind] + ' · ' + it.meta, note: it.note, hasNote: !!it.note, excerpt: it.excerpt,
+      isVideo: it.kind === 'video', isVisual: it.kind === 'visual', isAudio: it.kind === 'audio', isArticle: it.kind === 'article',
+      media: 'height:clamp(120px,min(22vw,26vh),280px);border-radius:12px;margin:10px 0;position:relative;display:grid;place-items:center;overflow:hidden;background:linear-gradient(155deg,#e6ebdf 40%,' + TINTS[st.active] + ' 41%,#86977c 78%)' }, this.daysBits(curId)) : {};
+    const rem = o.length; const full = sh.length >= size;
+    const oi = st.openId ? ITEMS[st.openId] : null; const shelfEntry = oi ? sh.find((p) => p.id === st.openId) : null;
+    const opened = oi ? Object.assign({ source: oi.source, title: oi.title, meta: KIND[oi.kind] + ' · ' + oi.meta, excerpt: oi.excerpt,
+      isEmbed: oi.kind !== 'article', isArticle: oi.kind === 'article', hasStop: !!shelfEntry, stop: shelfEntry ? shelfEntry.stop : '',
+      stage: 'margin:12px 0;border-radius:14px;min-height:' + (oi.kind === 'article' ? '120px' : '300px') + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;box-sizing:border-box;background:' + (oi.kind === 'article' ? '#f3f1e9' : oi.kind === 'visual' ? 'linear-gradient(135deg,#e2d2dc,#c9a3b3)' : oi.kind === 'audio' ? '#e6ebdf' : 'linear-gradient(155deg,#d6dfcd 40%,#9aaa90 41%,#86977c 75%)') }, this.daysBits(st.openId)) : {};
+    const seg = (on) => 'border:0;border-radius:30px;width:40px;height:34px;display:grid;place-items:center;background:' + (on ? '#fffefa' : 'transparent');
+    const pips = []; for (let i = 0; i < size; i++) pips.push({ style: 'width:10px;height:10px;border-radius:50%;' + (i < sh.length ? 'background:' + (full ? '#8a5a2b' : '#86977c') : 'border:1.5px solid #a2af98;box-sizing:border-box') });
+    const u = st.undo ? ITEMS[st.undo.id] : null;
+    return {
+      search: st.search, onSearch: (e) => this.setState({ search: e.target.value }),
+      personal: vis.filter((s) => !s.shared).map(row), shared: vis.filter((s) => s.shared).map(row), noMatch: vis.length === 0,
+      capLabel: used + ' / ' + CAP, capUsed: used, capMax: CAP,
+      capBar: 'height:100%;border-radius:8px;background:#86977c;width:' + Math.min(100, Math.round(used / CAP * 100)) + '%',
+      showLetGo: () => this.setState({ view: 'letgo', swapping: false, undo: null }), letGoCount: st.letGo.length,
+      letGoStyle: 'display:flex;justify-content:space-between;align-items:center;border:0;border-radius:9px;padding:10px 8px;min-height:44px;text-align:left;background:' + (st.view === 'letgo' ? '#e6ebdf' : 'transparent'),
+      heading: st.view === 'letgo' ? 'Let go' : space.name, spaceName: space.name,
+      showToggle: st.view === 'deck' || st.view === 'list',
+      toDeck: () => this.setState({ listMode: false, view: 'deck' }), toList: () => this.setState({ listMode: true, view: 'list' }),
+      deckPressed: st.view === 'deck' ? 'true' : 'false', listPressed: st.view === 'list' ? 'true' : 'false',
+      deckBtnStyle: seg(st.view === 'deck'), listBtnStyle: seg(st.view === 'list'),
+      isDeck: st.view === 'deck', isList: st.view === 'list', isOpen: st.view === 'open', isLetGo: st.view === 'letgo',
+      hasCard: !!it, deckEmpty: rem === 0, card, bars: BARS.map((h) => ({ style: 'width:4px;border-radius:2px;background:#86977c;height:' + h + 'px' })),
+      layer1: rem > 1, layer2: rem > 3, layer3: rem > 5, showLoop: st.looped && (this.props.showLoopMarker ?? true),
+      canOpen: !full, shelfFull: full,
+      release: () => curId && this.release(curId), later: () => this.later(),
+      openNow: () => curId && this.openItem(curId), startSwap: () => curId && this.openItem(curId),
+      onDeckKey: (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); curId && this.release(curId); } else if (e.key === 'ArrowRight') { e.preventDefault(); this.later(); } else if (e.key === 'Enter') { e.preventDefault(); curId && this.openItem(curId); } },
+      hasUndo: !!u, undoLabel: u ? 'Released “' + u.title + '”' : '', undo: () => this.undoRelease(),
+      rows: o.map((id) => { const x = ITEMS[id]; return Object.assign({ title: x.title, source: x.source, meta: x.meta, kindLabel: KIND[x.kind],
+        chip: 'font-size:11px;letter-spacing:1px;text-transform:uppercase;border-radius:20px;padding:3px 9px;background:#e6ebdf;flex:0 0 auto',
+        release: () => this.release(id), open: () => this.openItem(id), releaseLabel: 'Release ' + x.title, openLabel: 'Open ' + x.title }, this.daysBits(id)); }),
+      opened, askChoice: st.view === 'open' && st.phase === 'choice', askStop: st.phase === 'stop', askNote: st.phase === 'note',
+      backFromOpen: () => this.backFromOpen(), markFinished: () => this.finish(),
+      markUnfinished: () => this.setState({ phase: 'stop', stopDraft: shelfEntry ? shelfEntry.stop : '' }),
+      stopDraft: st.stopDraft, onStop: (e) => this.setState({ stopDraft: e.target.value }), saveStop: () => this.saveStop(),
+      noteDraft: st.noteDraft, onNoteDraft: (e) => this.setState({ noteDraft: e.target.value }),
+      saveFinishNote: () => this.closeNote(true), skipFinishNote: () => this.closeNote(false),
+      letGoRows: st.letGo.map((g) => ({ title: ITEMS[g.id].title, space: SPACES.find((s) => s.id === g.sid).name, reason: g.reason, restore: () => this.restore(g.id), restoreLabel: 'Restore ' + ITEMS[g.id].title })),
+      letGoEmpty: st.letGo.length === 0,
+      notes: st.notes[st.active].map((text) => ({ text })), hasAudio: !!space.audio,
+      draft: st.draft, onDraft: (e) => this.setState({ draft: e.target.value }),
+      addNote: () => { const d = st.draft.trim(); if (!d) return; this.setState({ draft: '', notes: Object.assign({}, st.notes, { [st.active]: st.notes[st.active].concat([d]) }) }); },
+      swapping: st.swapping, cancelSwap: () => this.setState({ swapping: false, pendingId: null }),
+      shelfBox: 'margin-top:auto;border-radius:14px;padding:10px 12px;' + (st.swapping ? 'background:#faf1e7;border:2px solid #8a5a2b' : 'border-top:1px solid #d6dfcd'),
+      pips, shelfAria: sh.length + ' of ' + size + ' in progress',
+      shelf: sh.map((p) => ({ title: ITEMS[p.id].title, stop: p.stop + (st.bonusUsed[p.id] ? '' : ''), normal: !st.swapping, swappable: st.swapping,
+        resume: () => this.setState({ view: 'open', openId: p.id, openFrom: 'shelf', phase: 'choice', undo: null }), resumeLabel: 'Resume ' + ITEMS[p.id].title,
+        swap: () => this.swapOut(p.id), swapLabel: 'Set ' + ITEMS[p.id].title + ' back in the deck' })),
+      shelfEmpty: sh.length === 0
+    };
   }
 }
 </script>

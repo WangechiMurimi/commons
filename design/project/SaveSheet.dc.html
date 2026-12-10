@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Commons — Save a link</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#e8e8e3}
+a{color:#344b3a}a:hover{color:#29372e}
+button{font:inherit;cursor:pointer;color:#29372e}
+button:disabled{cursor:not-allowed;opacity:.45}
+input,textarea{font:inherit;color:#29372e}
+@media(max-width:820px){.c-rail{flex-direction:row!important;width:100%!important;border-radius:20px!important;padding:10px 16px!important;justify-content:space-between}.c-rail .c-bottom{margin-top:0!important}}
+.c-shell>aside,.c-shell>main,.c-shell>section{overflow-y:auto;max-height:100%}
+@media(max-width:1100px){.c-page{height:auto!important;min-height:100vh}.c-shell{height:auto!important}.c-shell>aside,.c-shell>main,.c-shell>section{overflow-y:visible;max-height:none}}
+</style>
+</helmet>
+<div class="c-page" style="box-sizing: border-box; height: 100vh; padding: 20px; font: 14px/1.55 system-ui, -apple-system, sans-serif; color: #29372e">
+<div style="max-width: 1440px; margin: 0 auto; background: #f5f4ef; border-radius: 24px; padding: 20px; display: flex; flex-wrap: wrap; gap: 16px; height: 100%; box-sizing: border-box" class="c-shell">
+
+<nav class="c-rail" aria-label="Main" style="width: 64px; flex: 0 0 auto; border-radius: 28px; background: #29372e; color: #fffefa; display: flex; flex-direction: column; align-items: center; gap: 30px; padding: 16px 0; box-sizing: border-box">
+<span style="font: 26px Georgia, serif">c.</span>
+<a href="Main.dc.html" aria-label="Spaces" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></a>
+<a href="SaveSheet.dc.html" aria-label="Save a link" aria-current="page" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa; background: #fffefa26"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg></a>
+<a href="ManageSpaces.dc.html" aria-label="Manage spaces" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg></a>
+<a href="Settings.dc.html" class="c-bottom" aria-label="Profile and settings" style="margin-top: auto; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; justify-content: center; align-items: flex-start; padding: 24px 12px">
+<section aria-labelledby="save-h" style="width: 100%; max-width: 620px; background: #fffefa; border-radius: 24px; padding: 28px; box-shadow: 0 10px 30px #29372e14; box-sizing: border-box">
+
+<sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h1 id="save-h" style="font: 400 30px/1.15 Georgia, serif; margin: 0">Save to Commons</h1>
+<a href="Main.dc.html" aria-label="Close" style="width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #f3f1e9"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+</div>
+
+<label for="url" style="display: block; font-weight: 600; margin: 22px 0 6px">Link</label>
+<input id="url" value="{{url}}" onChange="{{onUrl}}" placeholder="Paste a link from any platform" style="width: 100%; box-sizing: border-box; border: 1px solid #d6dfcd; background: #f3f1e9; border-radius: 12px; padding: 12px 14px">
+
+<sc-if value="{{hasPreview}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 14px; align-items: center; margin-top: 12px; border: 1px solid #e2e5dc; border-radius: 14px; padding: 12px">
+<div aria-hidden="true" style="{{preview.thumb}}"></div>
+<div style="min-width: 0"><b>{{preview.title}}</b><br><small style="color: #626e60; font-size: 13px">{{preview.source}} · {{preview.kind}}</small></div>
+</div>
+</sc-if>
+
+<h2 style="font-size: 14px; font-weight: 600; margin: 22px 0 4px">Space</h2>
+<p style="margin: 0 0 8px; color: #626e60; font-size: 13px">{{poolLabel}}</p>
+<div role="radiogroup" aria-label="Space" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{spaces}}" as="s" hint-placeholder-count="5">
+<button type="button" role="radio" aria-checked="{{s.checked}}" onClick="{{s.pick}}" disabled="{{s.blocked}}" style="{{s.style}}"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="{{s.swatch}}"></span><span>{{s.name}}</span></span><small style="font-size: 12px; color: #626e60; white-space: nowrap">{{s.slots}}</small></button>
+</sc-for>
+</div>
+<sc-if value="{{showFull}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 10px; background: #f4e3d3; color: #6e3f16; border-radius: 12px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap"><span>Your personal spaces are full.</span><a href="Main.dc.html" style="color: #6e3f16; font-weight: 600">Review a space →</a></div>
+</sc-if>
+<sc-if value="{{isDuplicate}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 10px; background: #e6ebdf; border-radius: 12px; padding: 10px 14px">This link is already in {{spaceName}}.</div>
+</sc-if>
+
+<label for="note" style="display: block; font-weight: 600; margin: 22px 0 6px">Note <span style="font-weight: 400; color: #626e60">· optional</span></label>
+<textarea id="note" rows="2" value="{{note}}" onChange="{{onNote}}" placeholder="Why are you saving this?" style="width: 100%; box-sizing: border-box; border: 1px solid #d6dfcd; background: #f3f1e9; border-radius: 12px; padding: 12px 14px; resize: vertical"></textarea>
+
+<div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px">
+<a href="Main.dc.html" style="border-radius: 30px; background: #e6ebdf; padding: 12px 20px; text-decoration: none; color: #29372e">Cancel</a>
+<button type="button" onClick="{{save}}" disabled="{{cantSave}}" style="border: 0; border-radius: 30px; background: #344b3a; color: #fffefa; padding: 12px 24px; min-height: 44px">Save</button>
+</div>
+
+<div style="margin-top: 26px; border-top: 1px solid #e2e5dc; padding-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<span style="border: 1px dashed #a2af98; border-radius: 30px; padding: 8px 14px; background: #f5f4ef">+ Send to Commons</span>
+<small style="color: #626e60; font-size: 13px; flex: 1 1 220px">Drag this to your bookmarks bar to save any page you’re on.</small>
+</div>
+</sc-if>
+
+<sc-if value="{{saved}}" hint-placeholder-val="{{ false }}">
+<div style="text-align: center; padding: 24px 0">
+<span aria-hidden="true" style="display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #e6ebdf"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#344b3a" stroke-width="2"><path d="M5 12l5 5 9-10"></path></svg></span>
+<h1 style="font: 400 30px/1.15 Georgia, serif; margin: 14px 0 6px">Saved to {{spaceName}}</h1>
+<p style="color: #626e60; margin: 0 0 22px">{{savedDays}}</p>
+<div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap">
+<button type="button" onClick="{{again}}" style="border: 0; border-radius: 30px; background: #e6ebdf; padding: 12px 20px; min-height: 44px">Save another</button>
+<a href="Main.dc.html" style="border-radius: 30px; background: #344b3a; color: #fffefa; padding: 12px 20px; text-decoration: none">Go to {{spaceName}}</a>
+</div>
+</div>
+</sc-if>
+
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"personalFull":{"editor":"boolean","default":false,"section":"States"},"$preview":{"width":1440,"height":860}}'>
+const SPACES = [
+  { id: 'design', name: 'Design', tint: '#a2af98', shared: false },
+  { id: 'read', name: 'Things to read', tint: '#d8c5b4', shared: false },
+  { id: 'world', name: 'Around the world', tint: '#b8c7ce', shared: false },
+  { id: 'joys', name: 'Little joys', tint: '#d5bfd0', shared: false },
+  { id: 'travels', name: 'Our travels', tint: '#c9b9a4', shared: true, used: 2, cap: 10 }
+];
+const CAP = 30; const USED = 23; const TIMER = 90;
+const SOURCES = [['youtube', 'YouTube', 'Video'], ['youtu.be', 'YouTube', 'Video'], ['instagram', 'Instagram', 'Visual'], ['tiktok', 'TikTok', 'Video'], ['spotify', 'Podcast', 'Audio'], ['podcast', 'Podcast', 'Audio']];
+
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { url: 'https://www.youtube.com/watch?v=slow-design', space: 'design', note: '', saved: false }; }
+  detect(url) {
+    const u = url.toLowerCase(); const hit = SOURCES.find((s) => u.includes(s[0]));
+    if (hit) return { source: hit[1], kind: hit[2] };
+    let host = 'Web'; try { host = new URL(url).hostname.replace('www.', ''); } catch (e) {}
+    return { source: host, kind: 'Article' };
+  }
+  renderVals() {
+    const st = this.state; const full = this.props.personalFull ?? false;
+    const left = full ? 0 : CAP - USED; const url = st.url.trim(); const det = url ? this.detect(url) : null;
+    const thumbBg = det && det.kind === 'Article' ? '#f3f1e9' : det && det.kind === 'Audio' ? '#e6ebdf' : det && det.kind === 'Visual' ? 'linear-gradient(135deg,#e2d2dc,#c9a3b3)' : 'linear-gradient(155deg,#d6dfcd 40%,#9aaa90 41%,#86977c 75%)';
+    const blockedOf = (s) => s.shared ? s.used >= s.cap : left <= 0;
+    const cur = SPACES.find((s) => s.id === st.space);
+    const dup = url.includes('slow-design') && st.space === 'design';
+    return {
+      editing: !st.saved, saved: st.saved,
+      url: st.url, onUrl: (e) => this.setState({ url: e.target.value }),
+      hasPreview: !!det, preview: det ? { title: det.kind === 'Article' ? 'Page title fetched from the link' : 'The art of slowing down', source: det.source, kind: det.kind,
+        thumb: 'width:72px;height:56px;border-radius:10px;flex:0 0 auto;background:' + thumbBg } : {},
+      poolLabel: left + ' of ' + CAP + ' personal slots free',
+      spaces: SPACES.map((s) => { const on = s.id === st.space; const blocked = blockedOf(s);
+        return { name: s.name, checked: on ? 'true' : 'false', blocked, pick: () => this.setState({ space: s.id }),
+          slots: s.shared ? (s.cap - s.used) + ' free · shared' : (blocked ? 'Full' : 'Shared pool'),
+          swatch: 'display:inline-block;width:18px;height:18px;border-radius:5px;flex:0 0 auto;background:' + s.tint,
+          style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:48px;padding:10px 12px;border-radius:12px;background:' + (on ? '#e6ebdf' : '#fffefa') + ';border:' + (on ? '2px solid #344b3a' : '1px solid #d6dfcd') }; }),
+      showFull: full, isDuplicate: dup, spaceName: cur.name,
+      cantSave: !url || blockedOf(cur) || dup,
+      note: st.note, onNote: (e) => this.setState({ note: e.target.value }),
+      save: () => this.setState({ saved: true }),
+      savedDays: 'You have ' + TIMER + ' days to get to it.',
+      again: () => this.setState({ saved: false, url: '', note: '' })
+    };
+  }
+}
+</script>
+</body>
+</html>
