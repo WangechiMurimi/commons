@@ -32,7 +32,9 @@ test.describe("desktop", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Add to Commons" }),
     ).toBeVisible();
-    await mainNav(page).getByRole("link", { name: "Spaces" }).click();
+    await mainNav(page)
+      .getByRole("link", { name: "All spaces", exact: true })
+      .click();
     await expect(page.getByRole("heading", { name: "Notes" })).toBeVisible();
   });
 
