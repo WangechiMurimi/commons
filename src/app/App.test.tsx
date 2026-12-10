@@ -47,6 +47,14 @@ describe("App routes", () => {
     expect(document.title).toBe("Let go");
   });
 
+  it("renders Manage spaces at /spaces", () => {
+    renderAt("/spaces");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Your spaces" }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Manage spaces");
+  });
+
   it("renders Add to Commons at /add", () => {
     renderAt("/add");
     expect(

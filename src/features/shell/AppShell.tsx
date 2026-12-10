@@ -1,4 +1,4 @@
-import { LayoutGrid, Plus, Trash2 } from "lucide-react";
+import { LayoutGrid, LayoutList, Plus, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,11 @@ const RECENTLY_DELETED: Destination = {
   to: "/deleted",
   label: "Let go",
   icon: Trash2,
+};
+const MANAGE_SPACES: Destination = {
+  to: "/spaces",
+  label: "Manage spaces",
+  icon: LayoutList,
 };
 const ADD_PATH = "/add";
 const ADD_LABEL = "Add to Commons";
@@ -54,6 +59,7 @@ export function AppShell() {
           {ADD_LABEL}
         </NavLink>
         <ColumnLink to={SPACES_PATH} label="All spaces" icon={LayoutGrid} />
+        <ColumnLink {...MANAGE_SPACES} />
 
         <section aria-labelledby="your-spaces-heading" className="space-y-1">
           <h2
@@ -110,6 +116,7 @@ export function AppShell() {
             <Plus aria-hidden="true" strokeWidth={2.4} className="size-6.5" />
           </span>
         </NavLink>
+        <TabLink {...MANAGE_SPACES} />
         <TabLink {...RECENTLY_DELETED} />
       </nav>
     </div>

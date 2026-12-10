@@ -73,6 +73,15 @@ describe("AppShell", () => {
     }
   });
 
+  it("links to Manage spaces in every main navigation", () => {
+    renderAt("/");
+    for (const nav of mainNavs()) {
+      expect(
+        within(nav).getByRole("link", { name: "Manage spaces" }),
+      ).toHaveAttribute("href", "/spaces");
+    }
+  });
+
   it("marks the current page in the navigation", () => {
     renderAt("/deleted");
     for (const nav of mainNavs()) {
