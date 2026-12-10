@@ -1,0 +1,33 @@
+import { z } from "zod";
+
+// Names, not hex values, so the palette can be retuned without migrating data (ADR 0016).
+export const SPACE_COLOURS = [
+  "sage",
+  "sand",
+  "mist",
+  "heather",
+  "clay",
+  "straw",
+] as const;
+
+export const SpaceColourSchema = z.enum(SPACE_COLOURS);
+
+export const SpaceNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Give the space a name")
+  .max(40, "Keep the name to 40 characters or fewer");
+
+export const NewSpaceSchema = z.object({
+  name: SpaceNameSchema,
+  colour: SpaceColourSchema,
+});
+
+export const SpaceSchema = NewSpaceSchema.extend({
+  id: z.uuid(),
+  createdAt: z.iso.datetime(),
+});
+
+export type SpaceColour = z.infer<typeof SpaceColourSchema>;
+export type NewSpace = z.infer<typeof NewSpaceSchema>;
+export type Space = z.infer<typeof SpaceSchema>;
