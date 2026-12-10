@@ -10,7 +10,7 @@ type Destination = { to: string; label: string; icon: LucideIcon };
 const SPACES_PATH = "/";
 const RECENTLY_DELETED: Destination = {
   to: "/deleted",
-  label: "Recently Deleted",
+  label: "Let go",
   icon: Trash2,
 };
 const ADD_PATH = "/add";

@@ -53,7 +53,7 @@ describe("AppShell", () => {
     document.documentElement.classList.remove("dark");
   });
 
-  it("links to Spaces, Add to Commons and Recently Deleted in every main navigation", () => {
+  it("links to Spaces, Add to Commons and Let go in every main navigation", () => {
     renderAt("/");
     const navs = mainNavs();
     expect(navs).toHaveLength(2);
@@ -66,18 +66,20 @@ describe("AppShell", () => {
       expect(
         links.getByRole("link", { name: "Add to Commons" }),
       ).toHaveAttribute("href", "/add");
-      expect(
-        links.getByRole("link", { name: "Recently Deleted" }),
-      ).toHaveAttribute("href", "/deleted");
+      expect(links.getByRole("link", { name: "Let go" })).toHaveAttribute(
+        "href",
+        "/deleted",
+      );
     }
   });
 
   it("marks the current page in the navigation", () => {
     renderAt("/deleted");
     for (const nav of mainNavs()) {
-      expect(
-        within(nav).getByRole("link", { name: "Recently Deleted" }),
-      ).toHaveAttribute("aria-current", "page");
+      expect(within(nav).getByRole("link", { name: "Let go" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
       expect(
         within(nav).getByRole("link", { name: SPACES_LINK }),
       ).not.toHaveAttribute("aria-current");

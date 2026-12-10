@@ -24,9 +24,9 @@ function mainNav(page: Page) {
 test.describe("desktop", () => {
   test("moves between sections from the sidebar", async ({ page }) => {
     await page.goto("/");
-    await mainNav(page).getByRole("link", { name: "Recently Deleted" }).click();
+    await mainNav(page).getByRole("link", { name: "Let go" }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Recently Deleted" }),
+      page.getByRole("heading", { level: 1, name: "Let go" }),
     ).toBeVisible();
     await mainNav(page).getByRole("link", { name: "Add to Commons" }).click();
     await expect(
@@ -69,12 +69,12 @@ test.describe("phone", () => {
   test("uses a bottom tab bar instead of the sidebar", async ({ page }) => {
     await page.goto("/");
     await expect(mainNav(page)).toHaveCount(1);
-    await mainNav(page).getByRole("link", { name: "Recently Deleted" }).click();
+    await mainNav(page).getByRole("link", { name: "Let go" }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Recently Deleted" }),
+      page.getByRole("heading", { level: 1, name: "Let go" }),
     ).toBeVisible();
     await expect(
-      mainNav(page).getByRole("link", { name: "Recently Deleted" }),
+      mainNav(page).getByRole("link", { name: "Let go" }),
     ).toHaveAttribute("aria-current", "page");
   });
 
