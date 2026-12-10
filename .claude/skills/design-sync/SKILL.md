@@ -9,8 +9,9 @@ Brings changes made on a claude.ai Design canvas into the repo in one pass: snap
 
 ## Files this skill relies on
 
-- `.design-sync.json` at the repo root: the canvas link and where things live. Create it on first run (see Step 0).
-- `design/` (or the configured `snapshot_dir`): the last synced copy of the canvas. Never edit it by hand; only this skill writes it.
+- `.design-sync.json` at the repo root (tracked): where things live and what was last synced. It never holds the canvas link.
+- `.design-sync.local` at the repo root (untracked, ignored by the `*.local` rule): the canvas link, as `{"artifact_url": "…"}`. The link carries a share key, so it must never reach git, issues, pull requests or reports.
+- `design/` (or the configured `snapshot_dir`): the internal copy of the wireframes, taken at the last sync. Never edit it by hand; only this skill writes it.
 - `scripts/diff_canvas.py`: compares a fresh copy of the canvas with the snapshot.
 - `scripts/extract_tokens.py`: pulls colours, fonts and sizes out of the screens.
 - `references/canvas-format.md`: how canvas files are structured. Read it the first time you work with a canvas in a session.
@@ -18,11 +19,11 @@ Brings changes made on a claude.ai Design canvas into the repo in one pass: snap
 ## Step 0: Preflight
 
 1. If the working tree has uncommitted changes, list the changed files and ask whether to continue, so design changes don't get mixed into unrelated work.
-2. Read `.design-sync.json`. If it doesn't exist, ask the user for the artifact link and the front-end source directory, then create it:
+2. Read `.design-sync.local` for the canvas link. If it doesn't exist, ask the user for the link and create it. Confirm it is ignored with `git check-ignore .design-sync.local`; if it isn't, stop and tell the user. If `.design-sync.json` still has an `artifact_url` key, move the value into `.design-sync.local` and delete the key.
+3. Read `.design-sync.json`. If it doesn't exist, ask for the front-end source directory, then create it:
 
 ```json
 {
-  "artifact_url": "https://claude.ai/artifact/…",
   "snapshot_dir": "design",
   "frontend_dir": "src",
   "tokens_file": "src/styles/tokens.css",
@@ -34,11 +35,20 @@ Brings changes made on a claude.ai Design canvas into the repo in one pass: snap
 
 `screens` maps each canvas file to the code it becomes, for example `"Deck.dc.html": ["src/routes/space/[id]/review.svelte", "src/lib/components/Card.svelte"]`. Fill it in as screens are first implemented.
 
-3. Use the canvas for what each screen should look like, and the repo's conventions for how to write it. Don't copy the canvas's inline styles into the code.
+4. Use the canvas for what each screen should look like, and the repo's conventions for how to write it. Don't copy the canvas's inline styles into the code.
 
 ## Step 1: Fetch the canvas
 
 Copy the artifact's files into a temporary folder (for example `/tmp/design-sync/fresh`), keeping the canvas's own folder structure (`canvas.json` and the `.dc.html` screens). Use whatever tool this session has for reading a claude.ai artifact by link. If none is available, ask the user to export the artifact and give you the folder path. Note the artifact's version if the tool reports one.
+
+## Step 1b: Baseline (first sync, or a new canvas)
+
+Take a baseline when `snapshot_dir` is empty, or when the link in `.design-sync.local` points at a different canvas from the one the snapshot was taken from (the user says so, or `canvas.json` shares no screens with the snapshot):
+
+1. Replace `snapshot_dir` with the fresh copy: this is the internal copy of the wireframes that later syncs compare against.
+2. Treat every screen as added, and go to Step 3. Screens only in the old snapshot count as removed (see Step 4).
+
+Otherwise continue with Step 2, so that only what changed since the internal copy gets built.
 
 ## Step 2: Find what changed
 
@@ -107,12 +117,15 @@ Leave all changes uncommitted on the current branch, and tell the user what chan
 
 <lint, type-check and test results>
 
-Synced from <artifact_url> (version <version>).
+Synced from the design canvas (version <version>).
 ```
+
+Name screens by file (for example `Main.dc.html`); never include the canvas link.
 
 ## Never
 
 - Create branches, commit, push or open pull requests; the user does this.
+- Put the canvas link in a tracked file, commit message, pull request, issue or report.
 - Edit the snapshot by hand, or sync without updating it.
 - Delete code because a screen disappeared from the canvas.
 - Copy inline canvas styles into components.
