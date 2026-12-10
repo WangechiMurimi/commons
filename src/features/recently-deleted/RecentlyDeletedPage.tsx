@@ -5,7 +5,7 @@ export function RecentlyDeletedPage() {
   usePageTitle("Let go");
   return (
     <div className="space-y-6">
-      <h1 className="font-heading text-title-sm md:text-title font-extrabold">
+      <h1 className="font-heading text-title-sm md:text-title font-normal">
         Let go
       </h1>
       <div className="border-border rounded-2xl border border-dashed px-6 py-12 text-center">

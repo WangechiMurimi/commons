@@ -5,7 +5,7 @@ export function AddPage() {
   usePageTitle("Add to Commons");
   return (
     <div className="space-y-6">
-      <h1 className="font-heading text-title-sm md:text-title font-extrabold">
+      <h1 className="font-heading text-title-sm md:text-title font-normal">
         Add to Commons
       </h1>
       <p className="text-muted-foreground max-w-prose">

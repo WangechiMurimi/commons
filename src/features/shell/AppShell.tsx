@@ -121,7 +121,7 @@ function Wordmark({ className }: { className?: string }) {
     <Link
       to={SPACES_PATH}
       className={cn(
-        "font-heading text-frame-foreground rounded-md font-extrabold",
+        "font-heading text-frame-foreground rounded-md font-normal",
         FRAME_FOCUS_RING,
         className,
       )}
