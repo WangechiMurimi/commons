@@ -20,3 +20,4 @@ Each file records one decision: context, decision and consequences. New decision
 | [0014](0014-server-side-runtime.md)                   | Server-side runtime for endpoints, fetching and jobs                | Accepted           |
 | [0015](0015-data-model.md)                            | Data model: shared items, per-member state                          | Proposed           |
 | [0016](0016-capacity-counts-in-progress-items.md)     | Count in-progress items toward capacity                             | Accepted           |
+| [0017](0017-space-colours.md)                         | Give each space a colour from a fixed palette                       | Accepted           |
