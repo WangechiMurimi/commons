@@ -42,8 +42,9 @@ A Vite + React SPA for curated, finite content consumption: a unified reader, in
 | Build                  | `pnpm build`                                                    |
 | Local Supabase         | `supabase start` · `supabase stop` (needs Docker)               |
 | Reset DB + seed        | `supabase db reset`                                             |
+| Database tests         | `supabase test db` (local Supabase must be running)             |
 
-**Done means** `pnpm typecheck && pnpm lint && pnpm test` passes, plus `pnpm e2e` when routes or pages change. CI runs all of these on every PR. Lefthook runs Prettier and ESLint on staged files at commit time.
+**Done means** `pnpm typecheck && pnpm lint && pnpm test` passes, plus `pnpm e2e` when routes or pages change, and `supabase test db` when `supabase/` changes. CI runs all of these on every PR. Lefthook runs Prettier and ESLint on staged files at commit time.
 
 ## Stack
 
@@ -101,12 +102,13 @@ docs/adr/           architecture decisions
 
 ## Testing
 
-| Layer          | Tool                     | Covers                                             | Location                       |
-| -------------- | ------------------------ | -------------------------------------------------- | ------------------------------ |
-| Schema / logic | Vitest                   | Zod parse/reject cases, repository contract        | `*.test.ts` beside the source  |
-| Components     | Vitest + Testing Library | Rendering, user events, loading/error/empty states | `*.test.tsx` beside the source |
-| Journeys       | Playwright               | One happy path per PRD user story                  | `e2e/`                         |
-| Accessibility  | `@axe-core/playwright`   | Every page in each state (empty, filled, error)    | `e2e/`                         |
+| Layer          | Tool                       | Covers                                             | Location                       |
+| -------------- | -------------------------- | -------------------------------------------------- | ------------------------------ |
+| Schema / logic | Vitest                     | Zod parse/reject cases, repository contract        | `*.test.ts` beside the source  |
+| Components     | Vitest + Testing Library   | Rendering, user events, loading/error/empty states | `*.test.tsx` beside the source |
+| Journeys       | Playwright                 | One happy path per PRD user story                  | `e2e/`                         |
+| Accessibility  | `@axe-core/playwright`     | Every page in each state (empty, filled, error)    | `e2e/`                         |
+| Database       | pgTAP (`supabase test db`) | Access policies, constraints, triggers, functions  | `supabase/tests/database/`     |
 
 - Write tests first. Every feature ships with tests.
 - Query by role, label, or text. Use a test-id only when an element has no accessible name.
