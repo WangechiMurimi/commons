@@ -13,12 +13,15 @@ The team agreed on these points on 2026-12-10:
 - Item notes are personal.
 - When an account is deleted, items that user added to shared spaces stay and show as added by a deleted user.
 - Feeds are owned by the user who adds them.
+- Invites are by link only, single use, expire after 7 days, and only the space owner can create them. Email invites are deferred.
 
 ## Options considered
 
 - **Timer and deletion on the item, or on the member's state.** On the item, one member's choices would remove the item for everyone, which breaks SHR-3. Chosen: on the member's state.
 - **A separate `item_notes` table, or a column.** LIFE-3 saves the stop point as the item note, so they are one field. Chosen: one `note` column on the member's state.
 - **A placeholder "deleted user" account, or a null `added_by`.** A placeholder needs a fake row in `auth.users`. Chosen: `added_by` becomes null, and the UI shows "Deleted user".
+- **Invites by link, by email, or both (SHR-1).** Email needs a sending provider and a server function (ADR 0014). Chosen: links only for now.
+- **Single-use or reusable invite links.** A reusable link lets anyone it is forwarded to join. Chosen: single use, so each person gets their own link.
 
 ## Decision
 
@@ -26,17 +29,18 @@ The shared part of an item, its link and metadata, lives in `items`. Everything 
 
 ### Tables
 
-| Table               | Holds                                | Key columns                                                                                                                            | Access (RLS)                                                      |
-| ------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `profiles`          | Per-user settings                    | `id` (= `auth.users.id`), `display_name`, `time_zone`                                                                                  | Read: self and co-members. Write: self                            |
-| `spaces`            | Spaces                               | `id`, `owner_id`, `name`, `created_at`                                                                                                 | Read: members. Create: any user. Rename, delete: owner            |
-| `space_members`     | Who belongs to a space               | `space_id`, `user_id`, `role` (owner, member), `joined_at`, `last_opened_at`                                                           | Read: co-members. Leave: self. Remove: owner                      |
-| `items`             | A link saved to a space              | `id`, `space_id`, `url`, `normalized_url`, `title`, `thumbnail_url`, `source`, `added_by` (null when deleted), `created_at`, `gone_at` | Read, add: members. Metadata updates: server only                 |
-| `member_item_state` | One member's progress on one item    | `item_id` + `user_id` (key), `status`, `read_later_passes`, `note`, `expires_at`, `opened_at`, `deleted_at`, `deleted_reason`          | Own rows only                                                     |
-| `space_notes`       | One running note per space           | `space_id` (key), `body`, `version`, `updated_by`, `updated_at`                                                                        | Members; updates check `version` (ADR 0012)                       |
-| `space_recordings`  | Audio in a space note                | `id`, `space_id`, `recorded_by`, `storage_path`, `duration_ms`, `created_at`                                                           | Read, add: members. Delete: recorder or owner                     |
-| `feeds`             | A user's RSS or Atom subscription    | `id`, `user_id`, `space_id`, `url`, `title`, `post_cap`, `created_at`                                                                  | Own rows only; `space_id` must be a space the user is a member of |
-| `feed_entries`      | The queue of unseen posts (ADR 0010) | `id`, `feed_id`, `guid`, `url`, `title`, `published_at`, `item_id` (once delivered)                                                    | Through the owning feed                                           |
+| Table               | Holds                                | Key columns                                                                                                                            | Access (RLS)                                                       |
+| ------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `profiles`          | Per-user settings                    | `id` (= `auth.users.id`), `display_name`, `time_zone`                                                                                  | Read: self and co-members. Write: self                             |
+| `spaces`            | Spaces                               | `id`, `owner_id`, `name`, `created_at`                                                                                                 | Read: members. Create: any user. Rename, delete: owner             |
+| `space_members`     | Who belongs to a space               | `space_id`, `user_id`, `role` (owner, member), `joined_at`, `last_opened_at`                                                           | Read: co-members. Leave: self. Remove: owner                       |
+| `items`             | A link saved to a space              | `id`, `space_id`, `url`, `normalized_url`, `title`, `thumbnail_url`, `source`, `added_by` (null when deleted), `created_at`, `gone_at` | Read, add: members. Metadata updates: server only                  |
+| `member_item_state` | One member's progress on one item    | `item_id` + `user_id` (key), `status`, `read_later_passes`, `note`, `expires_at`, `opened_at`, `deleted_at`, `deleted_reason`          | Own rows only                                                      |
+| `space_notes`       | One running note per space           | `space_id` (key), `body`, `version`, `updated_by`, `updated_at`                                                                        | Members; updates check `version` (ADR 0012)                        |
+| `space_recordings`  | Audio in a space note                | `id`, `space_id`, `recorded_by`, `storage_path`, `duration_ms`, `created_at`                                                           | Read, add: members. Delete: recorder or owner                      |
+| `feeds`             | A user's RSS or Atom subscription    | `id`, `user_id`, `space_id`, `url`, `title`, `post_cap`, `created_at`                                                                  | Own rows only; `space_id` must be a space the user is a member of  |
+| `feed_entries`      | The queue of unseen posts (ADR 0010) | `id`, `feed_id`, `guid`, `url`, `title`, `published_at`, `item_id` (once delivered)                                                    | Through the owning feed                                            |
+| `space_invites`     | A pending invite link to a space     | `id`, `space_id`, `created_by`, `token_hash`, `expires_at`, `revoked_at`, `accepted_by`, `accepted_at`                                 | Read, create, revoke: owner. Accept: `accept_invite` function only |
 
 - `status` is one of unopened, read later, in progress or finished. `deleted_reason` is one of finished, released, expired or space deleted.
 - `unique (space_id, normalized_url)` stops the same link being saved twice in one space (CAP-4). `unique (feed_id, guid)` stops a post being queued twice.
@@ -54,6 +58,16 @@ The shared part of an item, its link and metadata, lives in `items`. Everything 
 - **Daily jobs** (ADR 0014), run per user time zone: expire unopened rows past `expires_at`; permanently delete rows 30 days after `deleted_at`; delete items with no member rows left, along with their audio files.
 - **Account deletion:** cascades from `auth.users` to the user's profile, memberships, member rows and feeds. `items.added_by` becomes null.
 
+### Invites
+
+- Only the space owner creates an invite. Commons generates a random token, shows it once inside the link, and stores only its hash, so a database leak exposes no usable links.
+- An invite expires 7 days after it is created. The owner can revoke it before then.
+- An invite is single use. Accepting it sets `accepted_by` and `accepted_at`, and the same link can't be used again.
+- The invitee signs in or creates an account, sees which space and owner the invite is from, and accepts explicitly.
+- Accepting goes through one `security definer` function, `accept_invite(token)`. It checks the hash, expiry, revocation and prior use, then adds a `space_members` row. Invitees have no direct access to `space_invites`, so invites can't be listed or guessed.
+- Every failure (unknown, expired, revoked or used link) returns the same error, so the response reveals nothing about which links exist.
+- The daily job deletes invites that expired or were accepted more than 30 days ago.
+
 ## Open questions
 
 Each one holds back only the migration it affects.
@@ -65,7 +79,7 @@ Each one holds back only the migration it affects.
 5. **Owner leaves or deletes their account.** Does ownership pass to another member, or is the space deleted?
 6. **A deleted user's recordings in shared space notes.** Kept for the space (SHR-4), or deleted (privacy)? `recorded_by` becomes null either way.
 7. **Shared-space capacity.** Does an item count while any member still holds it?
-8. **Invites.** The shape of `space_invites` (SHR-1) is still under discussion.
+8. **Member limit.** Is there a maximum number of members in a shared space? If so, `accept_invite` checks it.
 
 ## Consequences
 

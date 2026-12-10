@@ -89,7 +89,7 @@ It addresses one problem: saved content is scattered across each platform's own 
 
 ### Shared spaces (SHR-1 to SHR-4)
 
-- A space owner must be able to invite specific people by link or email.
+- A space owner must be able to invite specific people by single-use link (email invites deferred, ADR 0015).
 - Invitees must see only the spaces they were invited to.
 - Each item must show who added it, and each space must show items new since the member last opened it.
 - Item progress must be per member: finishing an item hides it for that member only.
@@ -269,7 +269,7 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 
 **SHR-1 Invite people.** As a space owner, I want to invite specific people into a space, so that we can keep a joint list.
 
-- The owner can invite by link or email.
+- The owner can invite by a single-use link that expires after 7 days. Email invites come later (ADR 0015).
 - Invitees see only the space they were invited to.
 
 **SHR-2 See activity.** As a member, I want to see who added what and what's new, so that I can follow the space without a feed.
