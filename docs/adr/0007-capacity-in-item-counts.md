@@ -1,6 +1,6 @@
 # 0007. Measure capacity in item counts
 
-Status: accepted · 2026-12-06
+Status: superseded by [0016](0016-capacity-counts-in-progress-items.md) · 2026-12-10
 
 ## Context
 
