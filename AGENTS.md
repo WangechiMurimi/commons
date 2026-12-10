@@ -40,6 +40,8 @@ A Vite + React SPA for curated, finite content consumption: a unified reader, in
 | E2E + accessibility    | `pnpm e2e` (first run: `pnpm exec playwright install chromium`) |
 | Lint / types / format  | `pnpm lint` · `pnpm typecheck` · `pnpm format:check`            |
 | Build                  | `pnpm build`                                                    |
+| Local Supabase         | `supabase start` · `supabase stop` (needs Docker)               |
+| Reset DB + seed        | `supabase db reset`                                             |
 
 **Done means** `pnpm typecheck && pnpm lint && pnpm test` passes, plus `pnpm e2e` when routes or pages change. CI runs all of these on every PR. Lefthook runs Prettier and ESLint on staged files at commit time.
 
@@ -60,12 +62,12 @@ A Vite + React SPA for curated, finite content consumption: a unified reader, in
 
 Add each item when its milestone starts, and ask first.
 
-| Item                           | Gap it fills                                  | Source         |
-| ------------------------------ | --------------------------------------------- | -------------- |
-| Supabase (Postgres, Auth, RLS) | Per-user data; password and Google sign-in    | ADR 0001, 0003 |
-| Hono on Netlify functions      | Server-side feed fetching (browsers hit CORS) | ADR 0010       |
-| RSS/Atom feed parser           | Reads untrusted feed XML                      | ADR 0010       |
-| Netlify scheduled functions    | Polling feeds; expiring items                 | ADR 0008, 0010 |
+| Item                           | Gap it fills                                  | Source                                  |
+| ------------------------------ | --------------------------------------------- | --------------------------------------- |
+| Supabase (Postgres, Auth, RLS) | Per-user data; password and Google sign-in    | ADR 0001, 0003, 0015; CLI set up in #23 |
+| Hono on Netlify functions      | Server-side feed fetching (browsers hit CORS) | ADR 0010                                |
+| RSS/Atom feed parser           | Reads untrusted feed XML                      | ADR 0010                                |
+| Netlify scheduled functions    | Polling feeds; expiring items                 | ADR 0008, 0010                          |
 
 ## Layout
 
@@ -77,6 +79,7 @@ src/
   lib/              Supabase client, shared utilities
   test/             Vitest setup
 e2e/                Playwright journeys and axe checks
+supabase/           config.toml, migrations/, seed.sql (local Supabase)
 docs/prd.md         product requirements
 docs/adr/           architecture decisions
 .claude/            Claude Code permissions (ADR 0002)

@@ -1,0 +1,76 @@
+# 0015. Data model
+
+Status: proposed · 2026-12-10
+
+## Context
+
+Issue #23 creates the first Postgres schema in Supabase (ADR 0001), with data stored server-first (ADR 0011). Earlier ADRs fix some of its shape: items store links and metadata only (ADR 0005), capacity is a count of items (ADR 0007), items expire and wait 30 days in Recently Deleted (ADR 0008), and progress is kept per member (ADR 0009).
+
+The team agreed on these points on 2026-12-10:
+
+- Timers are per member. An item can expire for one member of a shared space and stay for the others.
+- Recently Deleted is per member, so finishing, releasing or expiring an item hides it only for that person.
+- Item notes are personal.
+- When an account is deleted, items that user added to shared spaces stay and show as added by a deleted user.
+- Feeds are owned by the user who adds them.
+
+## Options considered
+
+- **Timer and deletion on the item, or on the member's state.** On the item, one member's choices would remove the item for everyone, which breaks SHR-3. Chosen: on the member's state.
+- **A separate `item_notes` table, or a column.** LIFE-3 saves the stop point as the item note, so they are one field. Chosen: one `note` column on the member's state.
+- **A placeholder "deleted user" account, or a null `added_by`.** A placeholder needs a fake row in `auth.users`. Chosen: `added_by` becomes null, and the UI shows "Deleted user".
+
+## Decision
+
+The shared part of an item, its link and metadata, lives in `items`. Everything about one person's relationship with an item lives in `member_item_state`. A personal space is a space with one member, so personal and shared spaces use the same tables.
+
+### Tables
+
+| Table               | Holds                                | Key columns                                                                                                                            | Access (RLS)                                                      |
+| ------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `profiles`          | Per-user settings                    | `id` (= `auth.users.id`), `display_name`, `time_zone`                                                                                  | Read: self and co-members. Write: self                            |
+| `spaces`            | Spaces                               | `id`, `owner_id`, `name`, `created_at`                                                                                                 | Read: members. Create: any user. Rename, delete: owner            |
+| `space_members`     | Who belongs to a space               | `space_id`, `user_id`, `role` (owner, member), `joined_at`, `last_opened_at`                                                           | Read: co-members. Leave: self. Remove: owner                      |
+| `items`             | A link saved to a space              | `id`, `space_id`, `url`, `normalized_url`, `title`, `thumbnail_url`, `source`, `added_by` (null when deleted), `created_at`, `gone_at` | Read, add: members. Metadata updates: server only                 |
+| `member_item_state` | One member's progress on one item    | `item_id` + `user_id` (key), `status`, `read_later_passes`, `note`, `expires_at`, `opened_at`, `deleted_at`, `deleted_reason`          | Own rows only                                                     |
+| `space_notes`       | One running note per space           | `space_id` (key), `body`, `version`, `updated_by`, `updated_at`                                                                        | Members; updates check `version` (ADR 0012)                       |
+| `space_recordings`  | Audio in a space note                | `id`, `space_id`, `recorded_by`, `storage_path`, `duration_ms`, `created_at`                                                           | Read, add: members. Delete: recorder or owner                     |
+| `feeds`             | A user's RSS or Atom subscription    | `id`, `user_id`, `space_id`, `url`, `title`, `post_cap`, `created_at`                                                                  | Own rows only; `space_id` must be a space the user is a member of |
+| `feed_entries`      | The queue of unseen posts (ADR 0010) | `id`, `feed_id`, `guid`, `url`, `title`, `published_at`, `item_id` (once delivered)                                                    | Through the owning feed                                           |
+
+- `status` is one of unopened, read later, in progress or finished. `deleted_reason` is one of finished, released, expired or space deleted.
+- `unique (space_id, normalized_url)` stops the same link being saved twice in one space (CAP-4). `unique (feed_id, guid)` stops a post being queued twice.
+- Audio files sit in a private Storage bucket at `{space_id}/{recording_id}`, with Storage policies that match `space_recordings`.
+- Every table has RLS enabled. Membership checks go through `security definer` functions such as `is_space_member(space_id)`, so `space_members` policies don't query themselves recursively.
+- Limits the PRD still marks \[TBD\] (timer length, capacity, shelf size, feed cap) are stored as configuration, not hard-coded in check constraints.
+
+### Lifecycle rules
+
+- **Save:** the item is inserted, or reused if its link is already in the space, together with the saver's `member_item_state` row. Its `expires_at` is set from the timer, and a note given at capture goes in `note`. Saving an item the member had let expire resets that member's row.
+- **Swipe right:** `read_later_passes` goes up by one and `expires_at` is unchanged.
+- **Not finished:** `status` becomes in progress, `note` holds the stop point, and `expires_at` moves one month later.
+- **Finish, release or expire:** set `deleted_at` and `deleted_reason` on the member's row only. Restoring clears them.
+- **Capacity and shelf:** counted from the member's rows where `deleted_at` is null. Save, restore and RSS refill go through database functions that check the limit, so the client cannot skip the check.
+- **Daily jobs** (ADR 0014), run per user time zone: expire unopened rows past `expires_at`; permanently delete rows 30 days after `deleted_at`; delete items with no member rows left, along with their audio files.
+- **Account deletion:** cascades from `auth.users` to the user's profile, memberships, member rows and feeds. `items.added_by` becomes null.
+
+## Open questions
+
+Each one holds back only the migration it affects.
+
+1. **Deleting a space.** Restoring an item from a deleted space has nowhere to go. Suggested: soft-delete the space for 30 days and bring it back when an item is restored.
+2. **A personal library and tags.** The team suggested that an item expiring for one member of a shared space could go to their library, tagged with the shared space. Neither concept is in the PRD yet; it needs a user story first.
+3. **New members.** When someone joins a space that already has items, do they get rows for those items, and when do their timers start?
+4. **Removing an item for everyone.** Releasing is now personal. Can an owner remove an item from a shared space for all members?
+5. **Owner leaves or deletes their account.** Does ownership pass to another member, or is the space deleted?
+6. **A deleted user's recordings in shared space notes.** Kept for the space (SHR-4), or deleted (privacy)? `recorded_by` becomes null either way.
+7. **Shared-space capacity.** Does an item count while any member still holds it?
+8. **Invites.** The shape of `space_invites` (SHR-1) is still under discussion.
+
+## Consequences
+
+- When this is accepted, ADR 0008 is superseded where it puts the timer on the item: timers are per member.
+- The deck query joins `items` with the signed-in member's `member_item_state` rows.
+- Each table gets a Zod schema, and Supabase repositories parse rows with it.
+- Policy tests need local Supabase with at least two users, and CI needs a Supabase step (ADR 0001, step 5).
+- One item row can outlive its saver, so the daily job must clean up items with no member rows left.
