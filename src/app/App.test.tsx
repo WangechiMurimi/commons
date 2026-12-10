@@ -38,13 +38,13 @@ describe("App routes", () => {
     expect(document.title).toBe("Sign in");
   });
 
-  it("renders Recently Deleted with an empty state at /deleted", () => {
+  it("renders Let go with an empty state at /deleted", () => {
     renderAt("/deleted");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Recently Deleted" }),
+      screen.getByRole("heading", { level: 1, name: "Let go" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Nothing here")).toBeInTheDocument();
-    expect(document.title).toBe("Recently Deleted");
+    expect(document.title).toBe("Let go");
   });
 
   it("renders Add to Commons at /add", () => {
