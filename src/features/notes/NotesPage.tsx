@@ -31,7 +31,7 @@ export function NotesPage() {
 
   return (
     <div className="max-w-xl space-y-6">
-      <h1 className="font-heading text-title-sm md:text-title font-extrabold">
+      <h1 className="font-heading text-title-sm md:text-title font-normal">
         Notes
       </h1>
       <form onSubmit={handleSubmit} className="space-y-2" noValidate>
