@@ -23,3 +23,14 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
       - run: pnpm build
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      # Applies the migrations and the seed, so a broken seed fails here too.
+      - run: supabase start
+      - run: supabase test db
