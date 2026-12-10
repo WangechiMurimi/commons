@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Commons — Manage spaces</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#e8e8e3}
+a{color:#344b3a}a:hover{color:#29372e}
+button{font:inherit;cursor:pointer;color:#29372e}
+button:disabled{cursor:not-allowed;opacity:.45}
+input{font:inherit;color:#29372e}
+@media(max-width:820px){.c-rail{flex-direction:row!important;width:100%!important;border-radius:20px!important;padding:10px 16px!important;justify-content:space-between}.c-rail .c-bottom{margin-top:0!important}}
+.c-shell>aside,.c-shell>main,.c-shell>section{overflow-y:auto;max-height:100%}
+@media(max-width:1100px){.c-page{height:auto!important;min-height:100vh}.c-shell{height:auto!important}.c-shell>aside,.c-shell>main,.c-shell>section{overflow-y:visible;max-height:none}}
+</style>
+</helmet>
+<div class="c-page" style="box-sizing: border-box; height: 100vh; padding: 20px; font: 14px/1.55 system-ui, -apple-system, sans-serif; color: #29372e">
+<div style="max-width: 1440px; margin: 0 auto; background: #f5f4ef; border-radius: 24px; padding: 20px; display: flex; flex-wrap: wrap; gap: 16px; height: 100%; box-sizing: border-box" class="c-shell">
+
+<nav class="c-rail" aria-label="Main" style="width: 64px; flex: 0 0 auto; border-radius: 28px; background: #29372e; color: #fffefa; display: flex; flex-direction: column; align-items: center; gap: 30px; padding: 16px 0; box-sizing: border-box">
+<span style="font: 26px Georgia, serif">c.</span>
+<a href="Main.dc.html" aria-label="Spaces" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></a>
+<a href="SaveSheet.dc.html" aria-label="Save a link" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg></a>
+<a href="ManageSpaces.dc.html" aria-label="Manage spaces" aria-current="page" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa; background: #fffefa26"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg></a>
+<a href="Settings.dc.html" class="c-bottom" aria-label="Profile and settings" style="margin-top: auto; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 16px 12px; display: flex; justify-content: center">
+<div style="width: 100%; max-width: 820px; display: flex; flex-direction: column; gap: 20px">
+<div>
+<h1 style="font: 400 34px/1.15 Georgia, serif; margin: 0 0 6px">Your spaces</h1>
+<p style="margin: 0; color: #626e60">{{capLabel}}</p>
+<div role="progressbar" aria-label="Personal capacity" aria-valuemin="0" aria-valuemax="30" aria-valuenow="{{used}}" style="height: 8px; background: #e6ebdf; border-radius: 8px; margin-top: 8px; overflow: hidden; max-width: 360px"><div style="{{capBar}}"></div></div>
+</div>
+
+<section aria-labelledby="new-h" style="background: #fffefa; border-radius: 20px; padding: 20px">
+<h2 id="new-h" style="font: 400 22px/1.2 Georgia, serif; margin: 0 0 12px">New space</h2>
+<div style="display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end">
+<div style="flex: 1 1 240px"><label for="new-name" style="display: block; font-weight: 600; margin-bottom: 6px">Name</label><input id="new-name" value="{{newName}}" onChange="{{onNewName}}" placeholder="e.g. Recipes to try" style="width: 100%; box-sizing: border-box; border: 1px solid #d6dfcd; background: #f3f1e9; border-radius: 12px; padding: 11px 14px"></div>
+<div role="radiogroup" aria-label="Colour" style="display: flex; gap: 6px">
+<sc-for list="{{colours}}" as="c" hint-placeholder-count="6"><button type="button" role="radio" aria-checked="{{c.checked}}" aria-label="{{c.label}}" onClick="{{c.pick}}" style="{{c.style}}"></button></sc-for>
+</div>
+<button type="button" onClick="{{create}}" disabled="{{cantCreate}}" style="border: 0; border-radius: 30px; background: #344b3a; color: #fffefa; padding: 12px 22px; min-height: 44px">Create</button>
+</div>
+</section>
+
+<sc-if value="{{hasStatus}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #29372e; color: #fffefa; border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap"><span>{{status}}</span><a href="Main.dc.html" style="color: #fffefa; font-weight: 600">Open Let go →</a></div>
+</sc-if>
+
+<section aria-labelledby="list-h">
+<h2 id="list-h" style="letter-spacing: 2px; text-transform: uppercase; font-size: 12px; font-weight: 700; margin: 0 0 10px">Personal</h2>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{spaces}}" as="s" hint-placeholder-count="4">
+<li style="background: #fffefa; border: 1px solid #e2e5dc; border-radius: 16px; padding: 14px 16px">
+<div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+<span aria-hidden="true" style="{{s.swatch}}"></span>
+<sc-if value="{{s.viewing}}" hint-placeholder-val="{{ true }}"><span style="flex: 1 1 200px; min-width: 0"><b style="font: 400 20px Georgia, serif">{{s.name}}</b><br><small style="color: #626e60; font-size: 13px">{{s.meta}}</small></span>
+<a href="Main.dc.html" style="padding: 8px 4px">Open</a>
+<button type="button" onClick="{{s.rename}}" style="border: 1px solid #d6dfcd; background: #fffefa; border-radius: 30px; padding: 8px 14px; min-height: 40px">Rename</button>
+<button type="button" onClick="{{s.askDelete}}" aria-label="{{s.deleteLabel}}" style="border: 0; background: #f3f1e9; border-radius: 30px; width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></button></sc-if>
+<sc-if value="{{s.renaming}}" hint-placeholder-val="{{ false }}"><label for="rename" style="position: absolute; left: -9999px">New name</label><input id="rename" value="{{renameDraft}}" onChange="{{onRename}}" style="flex: 1 1 200px; border: 1px solid #d6dfcd; background: #f3f1e9; border-radius: 12px; padding: 10px 12px; font: 400 18px Georgia, serif">
+<button type="button" onClick="{{cancelRename}}" style="border: 0; background: #e6ebdf; border-radius: 30px; padding: 8px 14px; min-height: 40px">Cancel</button>
+<button type="button" onClick="{{saveRename}}" style="border: 0; background: #344b3a; color: #fffefa; border-radius: 30px; padding: 8px 16px; min-height: 40px">Save</button></sc-if>
+</div>
+<sc-if value="{{s.confirming}}" hint-placeholder-val="{{ false }}">
+<div role="alertdialog" aria-label="{{s.deleteLabel}}" style="margin-top: 12px; background: #faf1e7; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<span style="flex: 1 1 260px">{{s.confirmText}}</span>
+<button type="button" onClick="{{cancelDelete}}" style="border: 0; background: #fffefa; border-radius: 30px; padding: 8px 14px; min-height: 40px">Keep it</button>
+<button type="button" onClick="{{s.doDelete}}" style="border: 0; background: #8a5a2b; color: #fffefa; border-radius: 30px; padding: 8px 16px; min-height: 40px">Delete space</button>
+</div>
+</sc-if>
+</li>
+</sc-for>
+</ul>
+</section>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":860}}'>
+const COLOURS = [['#a2af98', 'Sage'], ['#d8c5b4', 'Sand'], ['#b8c7ce', 'Mist'], ['#d5bfd0', 'Heather'], ['#c9b9a4', 'Clay'], ['#e0d49a', 'Straw']];
+const CAP = 30;
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { spaces: [
+      { id: 'design', name: 'Design', tint: '#a2af98', items: 6, prog: 7 },
+      { id: 'read', name: 'Things to read', tint: '#d8c5b4', items: 4, prog: 0 },
+      { id: 'world', name: 'Around the world', tint: '#b8c7ce', items: 3, prog: 0 },
+      { id: 'joys', name: 'Little joys', tint: '#d5bfd0', items: 3, prog: 0 }
+    ], newName: '', colour: '#e0d49a', renaming: null, renameDraft: '', confirming: null, status: '' };
+  }
+  renderVals() {
+    const st = this.state; const used = st.spaces.reduce((n, s) => n + s.items + s.prog, 0);
+    return {
+      used, capLabel: used + ' of ' + CAP + ' personal slots used, shared across these spaces',
+      capBar: 'height:100%;border-radius:8px;background:#86977c;width:' + Math.min(100, Math.round(used / CAP * 100)) + '%',
+      newName: st.newName, onNewName: (e) => this.setState({ newName: e.target.value }), cantCreate: !st.newName.trim(),
+      colours: COLOURS.map(([hex, label]) => ({ label, checked: st.colour === hex ? 'true' : 'false', pick: () => this.setState({ colour: hex }),
+        style: 'width:36px;height:36px;border-radius:10px;background:' + hex + ';border:' + (st.colour === hex ? '3px solid #29372e' : '1px solid #d6dfcd') })),
+      create: () => { const n = st.newName.trim(); if (!n) return; this.setState({ spaces: st.spaces.concat([{ id: 's' + Date.now(), name: n, tint: st.colour, items: 0, prog: 0 }]), newName: '', status: '' }); },
+      hasStatus: !!st.status, status: st.status,
+      renameDraft: st.renameDraft, onRename: (e) => this.setState({ renameDraft: e.target.value }),
+      cancelRename: () => this.setState({ renaming: null }),
+      saveRename: () => { const n = st.renameDraft.trim(); if (!n) return; this.setState({ spaces: st.spaces.map((s) => s.id === st.renaming ? Object.assign({}, s, { name: n }) : s), renaming: null }); },
+      cancelDelete: () => this.setState({ confirming: null }),
+      spaces: st.spaces.map((s) => { const total = s.items + s.prog;
+        return { name: s.name, meta: s.items + ' waiting · ' + s.prog + ' in progress',
+          swatch: 'width:28px;height:28px;border-radius:8px;flex:0 0 auto;background:' + s.tint,
+          viewing: st.renaming !== s.id, renaming: st.renaming === s.id, confirming: st.confirming === s.id,
+          rename: () => this.setState({ renaming: s.id, renameDraft: s.name, confirming: null }),
+          askDelete: () => this.setState({ confirming: s.id, renaming: null }), deleteLabel: 'Delete ' + s.name,
+          confirmText: total ? 'Its ' + total + ' items move to Let go, where you can restore them for 30 days.' : 'This space is empty.',
+          doDelete: () => this.setState({ spaces: st.spaces.filter((x) => x.id !== s.id), confirming: null, status: s.name + ' deleted.' + (total ? ' Its items are in Let go.' : '') }) }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

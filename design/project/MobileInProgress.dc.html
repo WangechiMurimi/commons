@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Commons mobile — In progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#344b3a}a:hover{color:#29372e}
+button{font:inherit;cursor:pointer;color:#29372e}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #e8ebe2; color: #29372e; font: 14px/1.5 system-ui, -apple-system, sans-serif">
+<div aria-hidden="true" style="padding: 24px 20px; text-align: center; opacity: .5"><p style="margin: 0 0 4px; text-align: left">← Spaces</p><p style="font: 400 32px Georgia, serif; margin: 0">Design</p></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: #29372e59"></div>
+
+<section role="dialog" aria-label="In progress in Design" style="position: absolute; left: 0; right: 0; bottom: 0; top: 130px; background: #fffefa; border-radius: 28px 28px 0 0; padding: 12px 20px 24px; display: flex; flex-direction: column; box-sizing: border-box">
+<span aria-hidden="true" style="align-self: center; width: 44px; height: 5px; border-radius: 5px; background: #d6dfcd"></span>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px">
+<h1 style="font: 400 26px/1.2 Georgia, serif; margin: 0">In progress</h1>
+<a href="MobileReview.dc.html" aria-label="Close" style="width: 40px; height: 40px; border-radius: 50%; background: #f3f1e9; display: grid; place-items: center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#29372e" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+</div>
+<div role="img" aria-label="{{shelfAria}}" style="display: flex; gap: 4px; margin: 8px 0 6px"><sc-for list="{{pips}}" as="p" hint-placeholder-count="8"><span style="{{p.style}}"></span></sc-for></div>
+
+<sc-if value="{{swapped}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #e6ebdf; border-radius: 14px; padding: 10px 12px; margin: 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h13l-3-3M20 16H7l3 3"></path></svg>+15 days</span><a href="MobileReview.dc.html" style="font-weight: 600">Open your card →</a></div>
+</sc-if>
+
+<ul style="list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1">
+<sc-for list="{{items}}" as="i" hint-placeholder-count="7">
+<li style="display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #eef0ea">
+<span aria-hidden="true" style="{{i.thumb}}"></span>
+<span style="flex: 1; min-width: 0"><b style="font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{i.title}}</b><small style="color: #626e60; font-size: 13px">{{i.stop}}</small></span>
+<button type="button" onClick="{{i.swap}}" aria-label="{{i.swapLabel}}" style="border: 0; background: #f3f1e9; border-radius: 20px; width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a5a2b" stroke-width="2"><path d="M4 8h13l-3-3M20 16H7l3 3"></path></svg></button>
+<a href="MobileReview.dc.html" aria-label="{{i.resumeLabel}}" style="border-radius: 20px; background: #344b3a; color: #fffefa; width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="#fffefa"><path d="M7 4l13 8-13 8z"></path></svg></a>
+</li>
+</sc-for>
+</ul>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const KINDS = { video: 'linear-gradient(155deg,#d6dfcd 40%,#9aaa90 41%,#86977c 75%)', article: '#ded5c3', audio: '#e6ebdf', visual: 'linear-gradient(135deg,#e2d2dc,#c9a3b3)' };
+const SHELF = [
+  ['Designing for attention', 'Stopped at 08:21', 'video'], ['A quieter internet', 'Halfway through', 'article'], ['The things we pay attention to', 'Stopped at 19:05', 'audio'],
+  ['On unfinished things', 'Second section', 'article'], ['A tour of a type foundry', 'Stopped at 03:40', 'video'], ['Grids from old newspapers', 'Slide 4', 'visual'],
+  ['Interfaces that end', 'Just the intro', 'article'], ['Paper prototyping in 60 seconds', 'Just started', 'video']
+];
+const SIZE = 8;
+
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { items: SHELF.slice(), swapped: false }; }
+  renderVals() {
+    const st = this.state; const n = st.items.length; const full = n >= SIZE;
+    const pips = []; for (let i = 0; i < SIZE; i++) pips.push({ style: 'width:10px;height:10px;border-radius:50%;' + (i < n ? 'background:' + (full ? '#8a5a2b' : '#86977c') : 'border:1.5px solid #a2af98;box-sizing:border-box') });
+    return {
+      pips, shelfAria: n + ' of ' + SIZE + ' in progress', swapped: st.swapped,
+      items: st.items.map((x, i) => ({ title: x[0], stop: x[1], thumb: 'width:40px;height:40px;border-radius:10px;flex:0 0 auto;background:' + KINDS[x[2]],
+        swapLabel: 'Set ' + x[0] + ' back in the deck', resumeLabel: 'Resume ' + x[0],
+        swap: () => this.setState({ items: st.items.filter((_, j) => j !== i), swapped: true }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

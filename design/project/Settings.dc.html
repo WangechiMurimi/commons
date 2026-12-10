@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Commons — Profile and settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#e8e8e3}
+a{color:#344b3a}a:hover{color:#29372e}
+button{font:inherit;cursor:pointer;color:#29372e}
+input,select{font:inherit;color:#29372e}
+@media(max-width:820px){.c-rail{flex-direction:row!important;width:100%!important;border-radius:20px!important;padding:10px 16px!important;justify-content:space-between}.c-rail .c-bottom{margin-top:0!important}}
+.c-shell>aside,.c-shell>main,.c-shell>section{overflow-y:auto;max-height:100%}
+@media(max-width:1100px){.c-page{height:auto!important;min-height:100vh}.c-shell{height:auto!important}.c-shell>aside,.c-shell>main,.c-shell>section{overflow-y:visible;max-height:none}}
+</style>
+</helmet>
+<div class="c-page" style="box-sizing: border-box; height: 100vh; padding: 20px; font: 14px/1.55 system-ui, -apple-system, sans-serif; color: #29372e">
+<div style="max-width: 1440px; margin: 0 auto; background: #f5f4ef; border-radius: 24px; padding: 20px; display: flex; flex-wrap: wrap; gap: 16px; height: 100%; box-sizing: border-box" class="c-shell">
+
+<nav class="c-rail" aria-label="Main" style="width: 64px; flex: 0 0 auto; border-radius: 28px; background: #29372e; color: #fffefa; display: flex; flex-direction: column; align-items: center; gap: 30px; padding: 16px 0; box-sizing: border-box">
+<span style="font: 26px Georgia, serif">c.</span>
+<a href="Main.dc.html" aria-label="Spaces" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></a>
+<a href="SaveSheet.dc.html" aria-label="Save a link" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg></a>
+<a href="ManageSpaces.dc.html" aria-label="Manage spaces" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg></a>
+<a href="Settings.dc.html" class="c-bottom" aria-label="Profile and settings" aria-current="page" style="margin-top: auto; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fffefa; background: #fffefa26"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></a>
+</nav>
+
+<aside style="flex: 1 1 300px; min-width: 0; max-width: 380px; display: flex; flex-direction: column; gap: 16px">
+<section aria-label="Profile" style="background: #fffefa; border-radius: 20px; padding: 14px 14px 20px; text-align: center">
+<div aria-hidden="true" style="height: 110px; border-radius: 15px; background: linear-gradient(150deg, #d6dfcd, #899d81)"></div>
+<div aria-hidden="true" style="width: 70px; height: 70px; border-radius: 50%; border: 4px solid #fffefa; background: #c9b9a4; display: grid; place-items: center; font: 26px Georgia, serif; margin: -36px auto 0; position: relative">W</div>
+<h1 style="font: 400 26px/1.2 Georgia, serif; margin: 8px 0 0">Wangechi</h1>
+<small style="color: #626e60; font-size: 13px">Your personal commons</small>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 14px">
+<div style="background: #f3f1e9; border-radius: 12px; padding: 10px 4px"><b style="font: 22px Georgia, serif">4</b><br><small style="font-size: 12px; color: #626e60">spaces</small></div>
+<div style="background: #f3f1e9; border-radius: 12px; padding: 10px 4px"><b style="font: 22px Georgia, serif">23</b><br><small style="font-size: 12px; color: #626e60">saved</small></div>
+<div style="background: #f3f1e9; border-radius: 12px; padding: 10px 4px"><b style="font: 22px Georgia, serif">7</b><br><small style="font-size: 12px; color: #626e60">slots free</small></div>
+</div>
+</section>
+<nav aria-label="Settings" style="background: #fffefa; border-radius: 20px; padding: 8px">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="7">
+<button type="button" onClick="{{s.pick}}" aria-current="{{s.current}}" style="{{s.style}}"><span>{{s.label}}</span><span aria-hidden="true">›</span></button>
+</sc-for>
+</nav>
+</aside>
+
+<main style="flex: 999 1 460px; min-width: 0; background: #fffefa; border-radius: 20px; padding: 28px; box-sizing: border-box">
+<h2 style="font: 400 30px/1.15 Georgia, serif; margin: 0 0 18px">{{title}}</h2>
+
+<sc-if value="{{isPersonal}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 460px">
+<div><label for="name" style="display: block; font-weight: 600; margin-bottom: 6px">Name</label><input id="name" value="Wangechi" style="width: 100%; box-sizing: border-box; border: 1px solid #d6dfcd; background: #f3f1e9; border-radius: 12px; padding: 11px 14px"></div>
+<div><label for="email" style="display: block; font-weight: 600; margin-bottom: 6px">Email</label><input id="email" type="email" value="[YOUR EMAIL]" style="width: 100%; box-sizing: border-box; border: 1px solid #d6dfcd; background: #f3f1e9; border-radius: 12px; padding: 11px 14px"></div>
+<div style="display: flex; gap: 10px"><button type="button" style="border: 1px solid #d6dfcd; background: #fffefa; border-radius: 30px; padding: 10px 16px; min-height: 44px">Change cover</button><button type="button" style="border: 1px solid #d6dfcd; background: #fffefa; border-radius: 30px; padding: 10px 16px; min-height: 44px">Change photo</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isAppearance}}" hint-placeholder-val="{{ false }}">
+<p style="font-weight: 600; margin: 0 0 8px">Theme</p>
+<div role="radiogroup" aria-label="Theme" style="display: inline-flex; background: #e6ebdf; border-radius: 30px; padding: 4px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{t.checked}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+</div>
+<p style="color: #626e60; margin: 14px 0 0">Dark mode uses warm charcoal rather than black.</p>
+</sc-if>
+
+<sc-if value="{{isSend}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div style="background: #f3f1e9; border-radius: 16px; padding: 16px"><b>Android</b><p style="margin: 6px 0 12px; color: #4a5649">Install Commons from your browser menu. It then appears in your share sheet.</p><button type="button" style="border: 0; background: #344b3a; color: #fffefa; border-radius: 30px; padding: 10px 16px; min-height: 44px">Install app</button></div>
+<div style="background: #f3f1e9; border-radius: 16px; padding: 16px"><b>iPhone and iPad</b><p style="margin: 6px 0 12px; color: #4a5649">Add the Send to Commons shortcut. It takes under a minute.</p><button type="button" style="border: 0; background: #344b3a; color: #fffefa; border-radius: 30px; padding: 10px 16px; min-height: 44px">Get the shortcut</button></div>
+<div style="background: #f3f1e9; border-radius: 16px; padding: 16px"><b>Desktop</b><p style="margin: 6px 0 12px; color: #4a5649">Drag this to your bookmarks bar, or paste links into Save.</p><span style="display: inline-block; border: 1px dashed #a2af98; border-radius: 30px; padding: 9px 14px; background: #fffefa">+ Send to Commons</span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isNotif}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{allowPush}}" style="{{pushStyle}}">{{pushLabel}}</button>
+<ul style="list-style: none; margin: 18px 0 0; padding: 0; max-width: 560px">
+<sc-for list="{{toggles}}" as="t" hint-placeholder-count="3">
+<li style="display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #e2e5dc"><span><b style="font-weight: 600">{{t.label}}</b><br><small style="color: #626e60; font-size: 13px">{{t.hint}}</small></span>
+<button type="button" role="switch" aria-checked="{{t.on}}" aria-label="{{t.label}}" onClick="{{t.flip}}" style="{{t.track}}"><span style="{{t.knob}}"></span></button></li>
+</sc-for>
+</ul>
+</sc-if>
+
+<sc-if value="{{isRss}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; max-width: 640px">
+<div style="flex: 1 1 260px"><label for="feed" style="display: block; font-weight: 600; margin-bottom: 6px">Feed address</label><input id="feed" value="{{feedUrl}}" onChange="{{onFeed}}" placeholder="https://example.com/feed.xml" style="width: 100%; box-sizing: border-box; border: 1px solid #d6dfcd; background: #f3f1e9; border-radius: 12px; padding: 11px 14px"></div>
+<div><label for="feed-space" style="display: block; font-weight: 600; margin-bottom: 6px">Goes to</label><select id="feed-space" value="{{feedSpace}}" onChange="{{onFeedSpace}}" style="border: 1px solid #d6dfcd; background: #f3f1e9; border-radius: 12px; padding: 11px 12px"><option>Design</option><option>Things to read</option><option>Around the world</option><option>Little joys</option></select></div>
+<button type="button" onClick="{{addFeed}}" style="border: 0; background: #344b3a; color: #fffefa; border-radius: 30px; padding: 12px 18px; min-height: 44px">Add feed</button>
+</div>
+<ul style="list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-width: 640px">
+<sc-for list="{{feeds}}" as="f" hint-placeholder-count="2">
+<li style="background: #f3f1e9; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span style="flex: 1 1 220px; min-width: 0"><b style="font-weight: 600">{{f.name}}</b><br><small style="color: #626e60; font-size: 13px">→ {{f.space}} · up to {{f.cap}} posts at a time</small></span><button type="button" onClick="{{f.remove}}" aria-label="{{f.removeLabel}}" style="border: 1px solid #d6dfcd; background: #fffefa; border-radius: 30px; padding: 8px 14px; min-height: 40px">Remove</button></li>
+</sc-for>
+</ul>
+</sc-if>
+
+<sc-if value="{{isCapacity}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 640px">
+<div style="background: #f3f1e9; border-radius: 16px; padding: 16px"><small style="color: #626e60; font-size: 13px">Personal spaces share</small><br><b style="font: 28px Georgia, serif">30 slots</b><p style="margin: 6px 0 0; color: #4a5649">23 in use. Finishing or releasing frees a slot.</p></div>
+<div style="background: #f3f1e9; border-radius: 16px; padding: 16px"><small style="color: #626e60; font-size: 13px">Each item stays unopened for</small><br><b style="font: 28px Georgia, serif">[2 or 3] months</b><p style="margin: 6px 0 0; color: #4a5649">Later doesn’t pause the timer.</p></div>
+<div style="background: #f3f1e9; border-radius: 16px; padding: 16px"><small style="color: #626e60; font-size: 13px">In progress, per space</small><br><b style="font: 28px Georgia, serif">8 slots</b><p style="margin: 6px 0 0; color: #4a5649">Swapping one out gives it 15 more days, once.</p></div>
+<div style="background: #f3f1e9; border-radius: 16px; padding: 16px"><small style="color: #626e60; font-size: 13px">Let go keeps items for</small><br><b style="font: 28px Georgia, serif">30 days</b><p style="margin: 6px 0 0; color: #4a5649">Restore any time before then.</p></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isPrivacy}}" hint-placeholder-val="{{ false }}">
+<p style="max-width: 560px; margin: 0 0 18px">Commons keeps your links, their titles and thumbnails, and your notes. It never stores the content itself.</p>
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+<button type="button" style="border: 1px solid #d6dfcd; background: #fffefa; border-radius: 30px; padding: 10px 18px; min-height: 44px">Download my data</button>
+<button type="button" style="border: 1px solid #d6dfcd; background: #fffefa; border-radius: 30px; padding: 10px 18px; min-height: 44px">Sign out</button>
+<button type="button" style="border: 0; background: #8a5a2b; color: #fffefa; border-radius: 30px; padding: 10px 18px; min-height: 44px">Delete account and all data</button>
+</div>
+</sc-if>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":860}}'>
+const SECTIONS = [['personal', 'Personal information'], ['appearance', 'Appearance'], ['send', 'Send to Commons setup'], ['notif', 'Notifications'], ['rss', 'RSS subscriptions'], ['capacity', 'Capacity and retention'], ['privacy', 'Privacy and account']];
+const TOGGLES = [['expiring', 'Items expiring soon', 'A nudge a few days before something leaves a space'], ['shelf', 'Waiting in progress', 'When something has sat half-finished for a while'], ['letgo', 'Leaving Let go', 'Before an item is gone for good']];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { section: 'send', theme: 'System', push: false, on: { expiring: true, shelf: false, letgo: false },
+      feeds: [{ name: 'Smashing Magazine', space: 'Design', cap: 5 }, { name: 'Aeon Essays', space: 'Things to read', cap: 3 }], feedUrl: '', feedSpace: 'Design' };
+  }
+  renderVals() {
+    const st = this.state; const sec = st.section;
+    return {
+      title: SECTIONS.find((s) => s[0] === sec)[1],
+      sections: SECTIONS.map(([id, label]) => ({ label, current: id === sec ? 'page' : 'false', pick: () => this.setState({ section: id }),
+        style: 'display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-radius:12px;padding:12px 14px;min-height:46px;text-align:left;background:' + (id === sec ? '#e6ebdf' : 'transparent') })),
+      isPersonal: sec === 'personal', isAppearance: sec === 'appearance', isSend: sec === 'send', isNotif: sec === 'notif', isRss: sec === 'rss', isCapacity: sec === 'capacity', isPrivacy: sec === 'privacy',
+      themes: ['Light', 'Dark', 'System'].map((t) => ({ label: t, checked: st.theme === t ? 'true' : 'false', pick: () => this.setState({ theme: t }),
+        style: 'border:0;border-radius:30px;padding:9px 18px;min-height:40px;background:' + (st.theme === t ? '#fffefa' : 'transparent') })),
+      allowPush: () => this.setState({ push: true }), pushLabel: st.push ? 'Notifications allowed on this device' : 'Allow notifications on this device',
+      pushStyle: 'border:0;border-radius:30px;padding:12px 18px;min-height:44px;' + (st.push ? 'background:#e6ebdf' : 'background:#344b3a;color:#fffefa'),
+      toggles: TOGGLES.map(([id, label, hint]) => { const on = !!st.on[id];
+        return { label, hint, on: on ? 'true' : 'false', flip: () => this.setState({ on: Object.assign({}, st.on, { [id]: !on }) }),
+          track: 'flex:0 0 auto;width:52px;height:30px;border:0;border-radius:30px;padding:3px;display:flex;justify-content:' + (on ? 'flex-end' : 'flex-start') + ';background:' + (on ? '#344b3a' : '#c9d2c1'),
+          knob: 'width:24px;height:24px;border-radius:50%;background:#fffefa' }; }),
+      feedUrl: st.feedUrl, onFeed: (e) => this.setState({ feedUrl: e.target.value }), feedSpace: st.feedSpace, onFeedSpace: (e) => this.setState({ feedSpace: e.target.value }),
+      addFeed: () => { const u = st.feedUrl.trim(); if (!u) return; let n = u; try { n = new URL(u).hostname.replace('www.', ''); } catch (e) {} this.setState({ feeds: st.feeds.concat([{ name: n, space: st.feedSpace, cap: 5 }]), feedUrl: '' }); },
+      feeds: st.feeds.map((f, i) => ({ name: f.name, space: f.space, cap: f.cap, removeLabel: 'Remove ' + f.name, remove: () => this.setState({ feeds: st.feeds.filter((_, j) => j !== i) }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
