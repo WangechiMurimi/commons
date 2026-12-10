@@ -61,3 +61,14 @@ insert into public.member_item_state (item_id, user_id, status, note, expires_at
   ('5eed0000-0000-0000-0002-000000000002', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, now() + interval '3 months', null),
   ('5eed0000-0000-0000-0002-000000000003', '5eed0000-0000-0000-0000-00000000000a', 'in_progress', 'Stopped at sanding', now() + interval '4 months', now()),
   ('5eed0000-0000-0000-0002-000000000004', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, now() + interval '3 months', null);
+
+-- alice follows one feed into Animals, with one post waiting in its queue.
+-- No recordings are seeded: a row would point at an audio file that doesn't
+-- exist in Storage.
+insert into public.feeds (id, user_id, space_id, url, title) values
+  ('5eed0000-0000-0000-0003-000000000001', '5eed0000-0000-0000-0000-00000000000a',
+   '5eed0000-0000-0000-0001-000000000001', 'https://example.com/otters.xml', 'Otter news');
+
+insert into public.feed_entries (feed_id, guid, url, title, published_at) values
+  ('5eed0000-0000-0000-0003-000000000001', 'otters-2', 'https://example.com/otters/2',
+   'Otters and their favourite rocks', now() - interval '1 day');
