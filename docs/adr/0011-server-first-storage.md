@@ -1,6 +1,6 @@
 # 0011. Store data on the server, not device-first
 
-Status: proposed · 2026-12-06
+Status: accepted · 2026-12-10 (proposed 2026-12-06)
 
 ## Context
 
