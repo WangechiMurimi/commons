@@ -1,5 +1,7 @@
 # Commons — Product Requirements
 
+Dec 6, 2026 · @Wangechi Murimi
+
 ## Purpose
 
 Commons is a read-later web app for content from across the social web. Users send links to Commons as they browse other platforms, sort them into their own spaces, and work through them in a finite card deck. Commons stores links and user notes, never the content itself.
@@ -16,33 +18,36 @@ It addresses one problem: saved content is scattered across each platform's own 
 ## Non-goals
 
 - **Social features:** no timelines, followers, public profiles, likes or discovery of other users' spaces.
-- **Content hosting:** Commons stores links, metadata and user notes only.
+- **Content hosting:** for saved content, Commons stores links, metadata and user notes only.
 - **Native apps:** Commons is a web app.
 - **Archiving:** items expire by default.
 
 ## Glossary
 
-| Term              | Meaning                                                                           |
-| ----------------- | --------------------------------------------------------------------------------- |
-| Item              | A saved link with its metadata and optional note                                  |
-| Space             | A user's own category of items, such as animals or furniture                      |
-| Space note        | A running note on a space, written or recorded as audio                           |
-| Item note         | An optional note on an item, also used to mark where the user stopped             |
-| Shared space      | A space whose owner has invited specific people in                                |
-| Card deck         | The view that shows a space's items one card at a time                            |
-| Read later        | Swiping right on a card; the item returns in the next pass                        |
-| Release           | Swiping left on a card; the item moves to Recently Deleted                        |
-| In-progress shelf | A small set of slots per space for items opened but not finished                  |
-| Capacity          | The number of items a space or set of spaces can hold                             |
-| Timer             | The time an item can stay unopened before it expires                              |
-| Recently Deleted  | Where finished, released and expired items wait 30 days before permanent deletion |
+| Term              | Meaning                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Item              | A saved link with its metadata and optional note                                                                                                             |
+| Space             | A user's own category of items, such as animals or furniture                                                                                                 |
+| Space note        | A running note on a space, written or recorded as audio                                                                                                      |
+| Item note         | An optional note on an item, also used to mark where the user stopped                                                                                        |
+| Shared space      | A space whose owner has invited specific people in                                                                                                           |
+| Card deck         | The view that shows a space's items one card at a time                                                                                                       |
+| Read later        | Swiping right on a card; the card moves to the back of the deck and its timer keeps running                                                                  |
+| Release           | Swiping left on a card; the item moves to Recently Deleted                                                                                                   |
+| In-progress shelf | Eight slots per space for items opened but not finished                                                                                                      |
+| Capacity          | The number of items a space or set of spaces can hold                                                                                                        |
+| Timer             | The time an item can stay unopened before it expires                                                                                                         |
+| Recently Deleted  | Where finished, released and expired items wait 30 days before permanent deletion. Shown to users as "Let go"; code and requirements keep "Recently Deleted" |
 
 ## Functional requirements
+
+Each area lists the stories it covers. Values marked \[TBD\] are open questions below.
 
 ### Account (ACC-1)
 
 - Users must be able to create an account, sign in and sign out.
 - Sessions must persist in the installed web app.
+- Users must be able to edit their profile: name, email, profile photo and cover image.
 
 ### Capture (CAP-1 to CAP-4)
 
@@ -66,15 +71,17 @@ It addresses one problem: saved content is scattered across each platform's own 
 - Deleting a space must send its items to Recently Deleted.
 - Each space must have one space note that autosaves, with optional audio recordings.
 - Each item must support an optional note shown on its card.
+- Opening a space must show its deck, space note and in-progress shelf together.
 
-### Card deck (DECK-1 to DECK-4)
+### Card deck (DECK-1, DECK-2, DECK-4, DECK-5)
 
-- Opening a review must show the space's items one card at a time, in a fixed order for that pass.
-- Swipe right must mark read later, swipe left must release, and tap must open the item.
+- Opening a space must show the space's items one card at a time, ordered by urgency, fewest days left first.
+- Swipe right must mark read later, swipe left must release, and tap must open the item. A release must offer an immediate undo.
 - Every swipe must have a button and keyboard equivalent.
 - Each card must show its item note, source and days left, with an "expiring soon" marker near the end.
-- After \[TBD\] read-later passes, a card must offer only keep or release.
-- The deck must end once every card has been handled.
+- Once every card has been seen, the deck must show a translucent end card: "All done!" when every card was handled, or "Saved for later" when the cards left were all put off, with a way to go round again.
+- Read later must move the card to the back of the deck, and can repeat until the item's timer runs out.
+- Users must be able to switch a space between the deck and a list that shows the same items, in the same order, with the same actions.
 
 ### Item lifecycle and capacity (LIFE-1 to LIFE-5)
 
@@ -83,9 +90,11 @@ It addresses one problem: saved content is scattered across each platform's own 
 - Unopened items whose timer runs out must move to Recently Deleted.
 - Marking an item finished must move it to Recently Deleted, with an optional prompt to add to the space note.
 - Marking an item not finished must save a stop point, move the item to the in-progress shelf, and add one month to its timer.
-- The in-progress shelf must hold about three items per space; a full shelf must block opening a new item.
+- The in-progress shelf must hold eight items per space. When it is full, opening a new item must offer a swap: the user sends one in-progress item back to the deck. A swapped item gets 15 extra days, once per item.
 - Items in Recently Deleted must be restorable for 30 days, then deleted permanently.
+- Restoring must return an item to its space only if the space has a free slot; when it is full, Commons must say so and leave the item in Recently Deleted.
 - Personal spaces must share one item limit of \[TBD\]; each shared space must have its own limit of \[TBD\].
+- Items on the in-progress shelf must count toward capacity.
 
 ### Shared spaces (SHR-1 to SHR-4)
 
@@ -107,15 +116,15 @@ It addresses one problem: saved content is scattered across each platform's own 
 
 ## Non-functional requirements
 
-| Area           | Requirement                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------ |
-| Platforms      | Installable web app on current Chrome (Android, desktop), Safari (iOS, macOS), Edge and Firefox              |
-| Privacy        | Store only links, metadata and user notes; let users delete their account and all data                       |
-| Embeds         | Render embeds in sandboxed iframes, allowing only listed providers                                           |
-| Access         | Users can read and write only their own spaces and spaces they are members of                                |
-| Accessibility  | WCAG 2.2 AA: 4.5:1 text contrast, full keyboard use, labelled controls, button equivalents for every gesture |
-| Reliability    | Expiry and deletion jobs run daily, by each user's time zone, with failure alerts                            |
-| Responsiveness | Layouts work from 360 px phone width to desktop                                                              |
+| Area           | Requirement                                                                                                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Platforms      | Installable web app on current Chrome (Android, desktop), Safari (iOS, macOS), Edge and Firefox                                                                                                                                |
+| Privacy        | For saved content, store only links, metadata and user notes, never the content itself. Profile details (name, email, photo, cover) are account data. Let users download all their data, and delete their account and all data |
+| Embeds         | Render embeds in sandboxed iframes, allowing only listed providers                                                                                                                                                             |
+| Access         | Users can read and write only their own spaces and spaces they are members of                                                                                                                                                  |
+| Accessibility  | WCAG 2.2 AA: 4.5:1 text contrast, full keyboard use, labelled controls, button equivalents for every gesture                                                                                                                   |
+| Reliability    | Expiry and deletion jobs run daily, by each user's time zone, with failure alerts                                                                                                                                              |
+| Responsiveness | Layouts work from 360 px phone width to desktop                                                                                                                                                                                |
 
 ## Out of scope
 
@@ -128,18 +137,23 @@ It addresses one problem: saved content is scattered across each platform's own 
 
 - [ ] Timer length: 2 or 3 months.
 - [ ] Capacity numbers for personal spaces and for each shared space.
-- [ ] Read-later passes before the keep-or-release prompt.
 - [ ] Per-feed RSS cap, and whether feed posts count toward personal capacity.
 - [ ] RSS buffer of older posts: size, and whether it counts toward capacity.
-- [ ] Whether a space opens straight into the deck or into an overview.
 - [ ] What happens when an in-progress item is marked not finished again after its extra month.
+- [ ] Whether the extra month for marking an item not finished still applies alongside the 15 days a swap gives.
 - [ ] Shared spaces: who can release items, whether there is view-only access, and whether finished items still count toward capacity.
 - [ ] Which events send notifications, and how often.
-- [ ] Shared-space sync approach: see ADR 0012 (proposed). Storage is server-first (ADR 0011).
+- [ ] Shared-space sync approach and stack: see ADR 0012 to ADR 0014 (proposed). Storage is server-first (ADR 0011).
+
+## Related documents
+
+- [Architecture decisions](adr/README.md)
+- Commons — Product Proposal (kept outside the repository)
+- GitHub Issues: epics E1–E10 and their tasks, each referencing the story IDs below.
 
 ## User stories
 
-There are 28 stories across nine areas. Each ID is referenced by the requirements above and by the GitHub Issues.
+There are 28 stories across nine areas. Each ID is referenced by the requirements above and by the GitHub Issues. DECK-3 was retired and its ID is not reused.
 
 ### Account
 
@@ -147,6 +161,7 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 
 - A new user can create an account and sign in.
 - A signed-in user stays signed in on the installed web app.
+- The user can change their name, email, profile photo and cover image in settings.
 - Sign-in is by email and password or Google, with password recovery (ADR 0003).
 
 ### Capture
@@ -214,26 +229,28 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 
 ### Card deck
 
-**DECK-1 Review a space as cards.** As a user, I want a space's items shown one card at a time, so that I work through them instead of scanning a list.
+**DECK-1 Review a space as cards.** As a user, I want a space's items shown one card at a time, so that I can work through them one at a time.
 
-- Opening a space shows the first card.
+- Opening a space shows its deck, space note and in-progress shelf, starting with the card closest to expiring.
 - Swipe right marks read later, swipe left releases, and open now plays or opens the item.
 - Released items go to Recently Deleted.
+- A release can be undone straight away.
 
 **DECK-2 Card details.** As a user, I want each card to show its note and time left, so that I can decide quickly.
 
 - Each card shows the item note (if any), source and countdown, for example "29 days left to read this".
 - Items close to expiry are marked "expiring soon".
 
-**DECK-3 Still want this.** As a user, I want an item I keep putting off to ask me to decide, so that read later doesn't go on forever.
+**DECK-4 Read later.** As a user, I want to put a card off without losing it, so that I can come back to it when I'm ready.
 
-- After a set number of read-later passes, the card shows "still want this?"
-- The only choices are keep and release.
+- Read later moves the card to the back of the deck.
+- Read later does not change the timer. When the timer runs out, the item moves to Recently Deleted.
+- Once every card has been seen, a translucent end card says "All done!" or, if the rest were put off, "Saved for later", with a way to go round again.
 
-**DECK-4 Deck ends.** As a user, I want the deck to end, so that reviewing a space has a clear finish.
+**DECK-5 List view.** As a user, I want to see all of a space's items at once, so that I can choose what to pick up next.
 
-- Once every card has been dealt with, the deck shows an end state.
-- Read-later cards return the next time the user opens the space.
+- A switch changes a space between the deck and a list.
+- The list shows the same items, in the same order, with open and release.
 
 ### Item lifecycle and capacity
 
@@ -251,18 +268,20 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 **LIFE-3 Unfinished items.** As a user, I want to pick up where I stopped, so that unfinished items don't become a burden.
 
 - Marking an item not finished asks where the user stopped and saves it as the item note.
-- The item moves to the in-progress shelf of about three slots and gets one extra month.
-- When the shelf is full, the user finishes or releases an item before starting another.
+- The item moves to the in-progress shelf of eight slots and gets one extra month.
+- When the shelf is full, opening another item offers a swap: the user sends an in-progress item back to the deck. A swapped item gets 15 extra days, once.
 
 **LIFE-4 Recently Deleted.** As a user, I want to restore something I let go of, so that mistakes can be undone.
 
 - Items in Recently Deleted show days left before permanent deletion.
 - The user can restore an item within 30 days.
+- An item can only be restored to a space with a free slot. If the space is full, Commons says so and the item stays in Recently Deleted.
 - After 30 days, the item is deleted permanently.
 
 **LIFE-5 Capacity limits.** As a user, I want limited slots, so that I go through what I have before adding more.
 
 - Personal spaces share one item limit. Each shared space has its own.
+- Items in progress count toward the limit, as well as items waiting in the deck.
 - The user sees slots left per space and across personal spaces.
 
 ### Shared spaces
