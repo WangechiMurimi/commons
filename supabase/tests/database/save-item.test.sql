@@ -1,0 +1,344 @@
+begin;
+select plan(27);
+
+-- alice owns Animals and Birds (personal) and Furniture (shared, bob is a
+-- member). carol is an outsider. Limits are lowered so capacity is reachable.
+select tests.create_user('11111111-1111-1111-1111-111111111111', 'alice@example.test');
+select tests.create_user('22222222-2222-2222-2222-222222222222', 'bob@example.test');
+select tests.create_user('33333333-3333-3333-3333-333333333333', 'carol@example.test');
+
+select tests.create_space('a0000000-0000-0000-0000-000000000001', 'Animals', 'personal', '11111111-1111-1111-1111-111111111111');
+select tests.create_space('b0000000-0000-0000-0000-000000000001', 'Birds', 'personal', '11111111-1111-1111-1111-111111111111');
+select tests.create_space('f0000000-0000-0000-0000-000000000001', 'Furniture', 'shared', '11111111-1111-1111-1111-111111111111');
+select tests.create_space('d0000000-0000-0000-0000-000000000001', 'Deleted', 'personal', '11111111-1111-1111-1111-111111111111');
+select tests.add_member('f0000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222');
+
+update public.spaces set deleted_at = now() where id = 'd0000000-0000-0000-0000-000000000001';
+update public.app_config set value = 2 where key in ('personal_capacity', 'shared_space_capacity');
+
+-- Saving
+select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
+
+select is(
+  (select outcome from public.save_item(
+    'a0000000-0000-0000-0000-000000000001',
+    'https://www.youtube.com/watch?v=cat1',
+    'https://youtube.com/watch?v=cat1',
+    'youtube.com',
+    '  Watch the ending  '
+  )),
+  'saved',
+  'A new link is saved'
+);
+
+select results_eq(
+  $$select url, normalized_url, source, added_by from public.items$$,
+  $$values (
+    'https://www.youtube.com/watch?v=cat1',
+    'https://youtube.com/watch?v=cat1',
+    'youtube.com',
+    '11111111-1111-1111-1111-111111111111'::uuid
+  )$$,
+  'The item stores the link, its dedupe key, its source and who added it'
+);
+
+select results_eq(
+  $$select status::text, note, read_later_passes from public.member_item_state$$,
+  $$values ('unopened', 'Watch the ending', 0)$$,
+  'The saver gets an unopened row with the trimmed note'
+);
+
+select is(
+  (select expires_at from public.member_item_state),
+  now() + interval '3 months',
+  'The timer comes from item_timer_months'
+);
+
+select is(
+  (select outcome from public.save_item(
+    'a0000000-0000-0000-0000-000000000001',
+    'https://youtu.be/cat1',
+    'https://youtube.com/watch?v=cat1',
+    'youtube.com',
+    null
+  )),
+  'already_saved',
+  'The same link in the same space is not saved twice'
+);
+
+select is(
+  (select count(*)::int from public.items),
+  1,
+  'Saving a duplicate adds no item'
+);
+
+select is(
+  (select note from public.member_item_state),
+  'Watch the ending',
+  'Saving a duplicate keeps the existing note'
+);
+
+select is(
+  (select outcome from public.save_item(
+    'b0000000-0000-0000-0000-000000000001',
+    'https://example.com/robin',
+    'https://example.com/robin',
+    'example.com',
+    '   '
+  )),
+  'saved',
+  'A link can be saved to another personal space'
+);
+
+select is(
+  (select note from public.member_item_state state
+   join public.items item on item.id = state.item_id
+   where item.normalized_url = 'https://example.com/robin'),
+  null,
+  'A blank note is stored as no note'
+);
+
+-- Personal capacity is shared across personal spaces
+select throws_ok(
+  $$select public.save_item(
+    'a0000000-0000-0000-0000-000000000001',
+    'https://example.com/dog',
+    'https://example.com/dog',
+    'example.com',
+    null
+  )$$,
+  'P0001',
+  'space full',
+  'A save is rejected once personal spaces are full'
+);
+
+select is(
+  (select outcome from public.save_item(
+    'b0000000-0000-0000-0000-000000000001',
+    'https://example.com/robin',
+    'https://example.com/robin',
+    'example.com',
+    null
+  )),
+  'already_saved',
+  'A duplicate is reported even when spaces are full'
+);
+
+-- Revisits
+reset role;
+update public.member_item_state state
+set status = 'read_later',
+    read_later_passes = 2,
+    note = 'Stopped at 3:10',
+    opened_at = now(),
+    deleted_at = now(),
+    deleted_reason = 'released'
+from public.items item
+where item.id = state.item_id and item.normalized_url = 'https://youtube.com/watch?v=cat1';
+update public.member_item_state set expires_at = now() + interval '1 day';
+select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
+
+select is(
+  (select outcome from public.save_item(
+    'a0000000-0000-0000-0000-000000000001',
+    'https://youtu.be/cat1',
+    'https://youtube.com/watch?v=cat1',
+    'youtube.com',
+    null
+  )),
+  'revisited',
+  'Saving a released link again is a revisit'
+);
+
+select results_eq(
+  $$select status::text, read_later_passes, note, opened_at, deleted_at, deleted_reason::text
+    from public.member_item_state state
+    join public.items item on item.id = state.item_id
+    where item.normalized_url = 'https://youtube.com/watch?v=cat1'$$,
+  $$values ('unopened', 0, 'Stopped at 3:10', null::timestamptz, null::timestamptz, null::text)$$,
+  'A revisit leaves Recently Deleted as unopened and keeps the note'
+);
+
+select is(
+  (select expires_at from public.member_item_state state
+   join public.items item on item.id = state.item_id
+   where item.normalized_url = 'https://youtube.com/watch?v=cat1'),
+  now() + interval '3 months',
+  'A revisit restarts the timer'
+);
+
+reset role;
+update public.member_item_state
+set deleted_at = now(), deleted_reason = 'finished'
+where item_id = (select id from public.items where normalized_url = 'https://example.com/robin');
+select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
+
+select is(
+  (select outcome from public.save_item(
+    'b0000000-0000-0000-0000-000000000001',
+    'https://example.com/robin',
+    'https://example.com/robin',
+    'example.com',
+    'Second look'
+  )),
+  'revisited',
+  'Saving a finished link again is a revisit'
+);
+
+select is(
+  (select note from public.member_item_state
+   where item_id = (select id from public.items where normalized_url = 'https://example.com/robin')),
+  'Second look',
+  'A note given on a revisit replaces the old one'
+);
+
+reset role;
+update public.member_item_state
+set deleted_at = now(), deleted_reason = 'expired'
+where item_id = (select id from public.items where normalized_url = 'https://example.com/robin');
+insert into public.items (id, space_id, url, normalized_url, added_by)
+values ('c0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001',
+        'https://example.com/cat2', 'https://example.com/cat2', '11111111-1111-1111-1111-111111111111');
+insert into public.member_item_state (item_id, user_id, expires_at)
+values ('c0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', now() + interval '1 month');
+select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
+
+select throws_ok(
+  $$select public.save_item(
+    'b0000000-0000-0000-0000-000000000001',
+    'https://example.com/robin',
+    'https://example.com/robin',
+    'example.com',
+    null
+  )$$,
+  'P0001',
+  'space full',
+  'A revisit needs a free slot'
+);
+
+-- Shared spaces count an item while any member holds it
+select is(
+  (select outcome from public.save_item(
+    'f0000000-0000-0000-0000-000000000001',
+    'https://example.com/chair',
+    'https://example.com/chair',
+    'example.com',
+    null
+  )),
+  'saved',
+  'A member saves to a shared space without using personal slots'
+);
+
+select is(
+  (select outcome from public.save_item(
+    'f0000000-0000-0000-0000-000000000001',
+    'https://example.com/table',
+    'https://example.com/table',
+    'example.com',
+    null
+  )),
+  'saved',
+  'A shared space fills to its own limit'
+);
+
+select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
+
+select is(
+  (select outcome from public.save_item(
+    'f0000000-0000-0000-0000-000000000001',
+    'https://example.com/chair?',
+    'https://example.com/chair',
+    'example.com',
+    'For the hallway'
+  )),
+  'saved',
+  'Another member saves a link already in the space, even when it is full'
+);
+
+select results_eq(
+  $$select count(*)::int from public.items item
+    where item.space_id = 'f0000000-0000-0000-0000-000000000001'$$,
+  $$values (2)$$,
+  'The shared item is not duplicated'
+);
+
+select throws_ok(
+  $$select public.save_item(
+    'f0000000-0000-0000-0000-000000000001',
+    'https://example.com/lamp',
+    'https://example.com/lamp',
+    'example.com',
+    null
+  )$$,
+  'P0001',
+  'space full',
+  'A new link is rejected once the shared space is full'
+);
+
+reset role;
+update public.member_item_state
+set deleted_at = now(), deleted_reason = 'released'
+where item_id = (select id from public.items where normalized_url = 'https://example.com/table');
+select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
+
+select is(
+  (select outcome from public.save_item(
+    'f0000000-0000-0000-0000-000000000001',
+    'https://example.com/lamp',
+    'https://example.com/lamp',
+    'example.com',
+    null
+  )),
+  'saved',
+  'An item no member holds frees its slot'
+);
+
+-- Spaces the caller can't save to all give the same error
+select tests.authenticate_as('33333333-3333-3333-3333-333333333333');
+
+select throws_ok(
+  $$select public.save_item(
+    'a0000000-0000-0000-0000-000000000001',
+    'https://example.com/x', 'https://example.com/x', 'example.com', null
+  )$$,
+  'P0001',
+  'space not found',
+  'Outsiders cannot save to a space'
+);
+
+select throws_ok(
+  $$select public.save_item(
+    '99999999-9999-9999-9999-999999999999',
+    'https://example.com/x', 'https://example.com/x', 'example.com', null
+  )$$,
+  'P0001',
+  'space not found',
+  'An unknown space gives the same error'
+);
+
+select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
+
+select throws_ok(
+  $$select public.save_item(
+    'd0000000-0000-0000-0000-000000000001',
+    'https://example.com/x', 'https://example.com/x', 'example.com', null
+  )$$,
+  'P0001',
+  'space not found',
+  'A deleted space gives the same error'
+);
+
+select tests.become_anon();
+
+select throws_ok(
+  $$select public.save_item(
+    'a0000000-0000-0000-0000-000000000001',
+    'https://example.com/x', 'https://example.com/x', 'example.com', null
+  )$$,
+  '42501',
+  null,
+  'Signed-out visitors cannot save'
+);
+
+select * from finish();
+rollback;
