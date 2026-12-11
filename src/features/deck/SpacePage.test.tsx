@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
 import { DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
 import { AppProviders } from "@/app/providers";
+import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
 import { renderAt } from "@/test/render-app";
 
@@ -267,5 +268,25 @@ describe("SpacePage", () => {
         name: "Open Sourdough scoring patterns",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("shows no end card while the items are still loading", async () => {
+    const itemsRepository = {
+      ...createInMemoryItemsRepository(),
+      list: () => new Promise<never>(() => {}),
+    };
+    render(
+      <AppProviders itemsRepository={itemsRepository}>
+        <MemoryRouter initialEntries={[DESIGN]}>
+          <App />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Design" }),
+    ).toBeInTheDocument();
+    expect(
+      within(main()).queryByRole("heading", { name: "All done!" }),
+    ).not.toBeInTheDocument();
   });
 });
