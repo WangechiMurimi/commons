@@ -13,7 +13,7 @@ import { SpaceNotesRepositoryContext } from "@/features/space-notes/use-space-no
 import { createInMemorySpacesRepository } from "@/features/spaces/spaces-repository";
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
-import { DEMO_ITEMS, DEMO_SPACES } from "./demo-data";
+import { DEMO_ITEMS, DEMO_SPACE_NOTES, DEMO_SPACES } from "./demo-data";
 
 // Placeholder account until Supabase Auth replaces the in-memory repository (ADR 0003).
 const DEMO_ACCOUNTS = [
@@ -40,7 +40,7 @@ export function AppProviders({
     createInMemorySpacesRepository({ seed: DEMO_SPACES }),
   );
   const [defaultSpaceNotes] = useState(() =>
-    createInMemorySpaceNotesRepository(),
+    createInMemorySpaceNotesRepository({ seed: DEMO_SPACE_NOTES }),
   );
   const [defaultItems] = useState(() =>
     createInMemoryItemsRepository({ seed: DEMO_ITEMS }),

@@ -1,6 +1,7 @@
 import type { Item } from "./item-schema";
 import {
   createInMemoryItemsRepository,
+  DuplicateItemError,
   ItemNotFoundError,
 } from "./items-repository";
 import { SWAP_BONUS_DAYS } from "./rules";
@@ -74,6 +75,25 @@ describe("in-memory items repository", () => {
     expect(await repo.setBack(item(1).id)).toMatchObject({
       daysLeft: 10 + SWAP_BONUS_DAYS,
     });
+  });
+
+  it("saves a new waiting item and refuses the same link twice in a space", async () => {
+    const repo = createInMemoryItemsRepository();
+    const input = {
+      spaceId: item(1).spaceId,
+      url: "https://example.com/new",
+      title: "New",
+      source: "RSS",
+      kind: "article" as const,
+      meta: "",
+      note: "",
+    };
+    expect(await repo.save(input)).toMatchObject({
+      status: "waiting",
+      daysLeft: 90,
+      note: undefined,
+    });
+    await expect(repo.save(input)).rejects.toBeInstanceOf(DuplicateItemError);
   });
 
   it("throws on an unknown id", async () => {

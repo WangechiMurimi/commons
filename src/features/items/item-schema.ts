@@ -37,6 +37,16 @@ export const ItemSchema = z.object({
   swapBonusUsed: z.boolean(),
 });
 
+export const NewItemSchema = ItemSchema.pick({
+  spaceId: true,
+  url: true,
+  title: true,
+  source: true,
+  kind: true,
+  meta: true,
+}).extend({ note: z.string().trim().max(500).optional() });
+
+export type NewItem = z.infer<typeof NewItemSchema>;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export type Item = z.infer<typeof ItemSchema>;
 export type LetGoReason = z.infer<typeof LetGoReasonSchema>;

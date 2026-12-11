@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
+import type { NewItem } from "./item-schema";
 import type { ItemsRepository } from "./items-repository";
 
 export const ItemsRepositoryContext = createContext<ItemsRepository | null>(
@@ -31,6 +32,8 @@ function useItemsMutation<TInput>(
   });
 }
 
+export const useSaveItem = () =>
+  useItemsMutation((repo, input: NewItem) => repo.save(input));
 export const useReleaseItem = () =>
   useItemsMutation((repo, id: string) => repo.release(id));
 export const useFinishItem = () =>

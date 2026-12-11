@@ -6,7 +6,7 @@ describe("App routes", () => {
     ["/", "My spaces", "My spaces"],
     ["/let-go", "Let go", "Let go"],
     ["/spaces", "Your spaces", "Manage spaces"],
-    ["/save", "Add to Commons", "Add to Commons"],
+    ["/save", "Save a link", "Save a link"],
     ["/settings", "Profile and settings", "Profile and settings"],
     ["/login", "Welcome back", "Sign in"],
   ])("renders %s with its heading and title", async (path, heading, title) => {
