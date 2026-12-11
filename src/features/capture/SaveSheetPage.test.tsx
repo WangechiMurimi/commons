@@ -10,15 +10,28 @@ import { renderAt } from "@/test/render-app";
 
 const YOUTUBE = "https://www.youtube.com/watch?v=slow-design";
 
-function fillerItems(count: number): Item[] {
+function fillerItems(count: number, spaceId: string): Item[] {
   const template = DEMO_ITEMS.find((i) => i.status === "waiting");
   if (!template) throw new Error("demo data has no waiting item");
   return Array.from({ length: count }, (_, n) => ({
     ...template,
     id: `00000000-0000-4000-8000-f${String(n).padStart(11, "0")}`,
-    spaceId: DEMO_SPACE_IDS.design,
+    spaceId,
     url: `https://example.com/filler-${n}`,
   }));
+}
+
+function renderFull(extra: Item[]) {
+  const repo = createInMemoryItemsRepository({
+    seed: [...DEMO_ITEMS, ...extra],
+  });
+  render(
+    <AppProviders itemsRepository={repo}>
+      <MemoryRouter initialEntries={["/save"]}>
+        <App />
+      </MemoryRouter>
+    </AppProviders>,
+  );
 }
 
 describe("SaveSheetPage", () => {
@@ -61,26 +74,33 @@ describe("SaveSheetPage", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
-  it("disables full personal spaces and offers a review", async () => {
-    const repo = createInMemoryItemsRepository({
-      seed: [
-        ...DEMO_ITEMS.filter((i) => i.spaceId === DEMO_SPACE_IDS.travels),
-        ...fillerItems(30),
-      ],
-    });
-    render(
-      <AppProviders itemsRepository={repo}>
-        <MemoryRouter initialEntries={["/save"]}>
-          <App />
-        </MemoryRouter>
-      </AppProviders>,
+  it("blocks Save on a full personal space and offers to review it", async () => {
+    const user = userEvent.setup();
+    renderFull(fillerItems(30, DEMO_SPACE_IDS.design));
+    await user.type(await screen.findByLabelText("Link"), YOUTUBE);
+    await user.click(await screen.findByRole("radio", { name: /Design/ }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Design is full. Review it to make room.",
     );
     expect(
-      await screen.findByRole("link", { name: "Review a space →" }),
-    ).toBeInTheDocument();
-    const design = screen.getByRole("radio", { name: /Design/ });
-    expect(design).toBeDisabled();
-    expect(screen.getByRole("radio", { name: /Our travels/ })).toBeEnabled();
+      screen.getByRole("link", { name: "Review Design →" }),
+    ).toHaveAttribute("href", `/s/${DEMO_SPACE_IDS.design}`);
+  });
+
+  it("blocks Save on a shared space at its limit while others stay open", async () => {
+    const user = userEvent.setup();
+    renderFull(fillerItems(30, DEMO_SPACE_IDS.travels));
+    await user.type(await screen.findByLabelText("Link"), YOUTUBE);
+    await user.click(await screen.findByRole("radio", { name: /Our travels/ }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(
+      screen.getByRole("link", { name: "Review Our travels →" }),
+    ).toHaveAttribute("href", `/s/${DEMO_SPACE_IDS.travels}`);
+
+    await user.click(screen.getByRole("radio", { name: /Design/ }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.queryByRole("link", { name: /^Review/ })).toBeNull();
   });
 
   it("prefills the link from ?url=", async () => {
