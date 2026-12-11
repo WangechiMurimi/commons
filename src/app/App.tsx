@@ -1,20 +1,39 @@
-import { Route, Routes } from "react-router";
+import { Outlet, Route, Routes } from "react-router";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { AddPage } from "@/features/capture/AddPage";
-import { NotesPage } from "@/features/notes/NotesPage";
+import { SpacePage } from "@/features/deck/SpacePage";
 import { RecentlyDeletedPage } from "@/features/recently-deleted/RecentlyDeletedPage";
+import { SettingsPage } from "@/features/settings/SettingsPage";
+import { AppShell, Workspace } from "@/features/shell/AppShell";
 import { ManageSpacesPage } from "@/features/spaces/ManageSpacesPage";
-import { AppShell } from "@/features/shell/AppShell";
+import { SpacesHomePage } from "@/features/spaces/SpacesHomePage";
+import { SpacesLayout } from "@/features/spaces/SpacesLayout";
 import { NotFoundPage } from "./NotFoundPage";
+
+function WorkspaceLayout() {
+  return (
+    <Workspace>
+      <Outlet />
+    </Workspace>
+  );
+}
 
 export function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route path="/" element={<NotesPage />} />
-        <Route path="/spaces" element={<ManageSpacesPage />} />
-        <Route path="/add" element={<AddPage />} />
-        <Route path="/deleted" element={<RecentlyDeletedPage />} />
+        <Route path="/" element={<SpacesHomePage />} />
+        <Route element={<SpacesLayout />}>
+          <Route path="/s/:spaceId" element={<SpacePage />} />
+          <Route element={<WorkspaceLayout />}>
+            <Route path="/let-go" element={<RecentlyDeletedPage />} />
+          </Route>
+        </Route>
+        <Route element={<WorkspaceLayout />}>
+          <Route path="/save" element={<AddPage />} />
+          <Route path="/spaces" element={<ManageSpacesPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Route>
       </Route>
       <Route path="/login" element={<LoginPage />} />
       <Route path="*" element={<NotFoundPage />} />

@@ -7,43 +7,46 @@ async function expectNoViolations(page: Page) {
   expect(results.violations).toEqual([]);
 }
 
-// While the menu is open, Radix hides the rest of the page from assistive tech and traps focus
-// (the intended modal pattern), which axe reports against the hidden page. Check the menu itself.
-async function expectMenuHasNoViolations(page: Page) {
-  await expect(page.getByRole("menu")).toBeVisible();
-  const results = await new AxeBuilder({ page })
-    .include('[role="menu"]')
-    .analyze();
-  expect(results.violations).toEqual([]);
-}
-
 function mainNav(page: Page) {
   return page.getByRole("navigation", { name: "Main" });
 }
 
 test.describe("desktop", () => {
-  test("moves between sections from the sidebar", async ({ page }) => {
+  test("opens the first space beside My spaces", async ({ page }) => {
     await page.goto("/");
-    await mainNav(page).getByRole("link", { name: "Let go" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Design" }),
+    ).toBeVisible();
+    const panel = page.getByRole("complementary", { name: "My spaces" });
+    await panel.getByRole("link", { name: /Little joys/ }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Little joys" }),
+    ).toBeVisible();
+    await panel.getByRole("link", { name: /Let go/ }).click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Let go" }),
     ).toBeVisible();
-    await mainNav(page).getByRole("link", { name: "Add to Commons" }).click();
+  });
+
+  test("moves between destinations from the rail", async ({ page }) => {
+    await page.goto("/");
+    await mainNav(page).getByRole("link", { name: "Manage spaces" }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Add to Commons" }),
+      page.getByRole("heading", { level: 1, name: "Your spaces" }),
     ).toBeVisible();
     await mainNav(page)
-      .getByRole("link", { name: "All spaces", exact: true })
+      .getByRole("link", { name: "Profile and settings" })
       .click();
-    await expect(page.getByRole("heading", { name: "Notes" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Profile and settings" }),
+    ).toBeVisible();
   });
 
   test("switches to the dark theme and keeps it after a reload", async ({
     page,
   }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Account" }).click();
-    await page.getByRole("menuitemradio", { name: "Dark" }).click();
+    await page.goto("/settings");
+    await page.getByText("Dark", { exact: true }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/dark/);
@@ -54,60 +57,47 @@ test.describe("desktop", () => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveClass(/dark/);
   });
-
-  test("signs out from the account menu", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Account" }).click();
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Welcome back" }),
-    ).toBeVisible();
-  });
 });
 
 test.describe("phone", () => {
   test.use({ viewport: { width: 360, height: 780 } });
 
-  test("uses a bottom tab bar instead of the sidebar", async ({ page }) => {
+  test("lists spaces at home and opens one full screen", async ({ page }) => {
     await page.goto("/");
-    await expect(mainNav(page)).toHaveCount(1);
-    await mainNav(page).getByRole("link", { name: "Let go" }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Let go" }),
+      page.getByRole("heading", { level: 1, name: "My spaces" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /Things to read/ }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Things to read" }),
     ).toBeVisible();
     await expect(
-      mainNav(page).getByRole("link", { name: "Let go" }),
-    ).toHaveAttribute("aria-current", "page");
+      page.getByRole("complementary", { name: "My spaces" }),
+    ).toBeHidden();
+    await page.getByRole("link", { name: "← Spaces" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "My spaces" }),
+    ).toBeVisible();
   });
 
-  test("has no axe violations", async ({ page }) => {
+  test("has no axe violations at home", async ({ page }) => {
     await page.goto("/");
+    await expect(page.getByText("23 of 30 slots in use")).toBeVisible();
     await expectNoViolations(page);
-  });
-
-  test("has no axe violations with the account menu open", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Account" }).click();
-    await expectMenuHasNoViolations(page);
   });
 });
 
-for (const path of ["/add", "/deleted"]) {
+for (const path of ["/", "/let-go", "/save", "/settings"]) {
   test(`has no axe violations at ${path}`, async ({ page }) => {
     await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoViolations(page);
   });
 }
 
 test("has no axe violations in the dark theme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/deleted");
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expectNoViolations(page);
-});
-
-test("has no axe violations with the account menu open", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Account" }).click();
-  await expectMenuHasNoViolations(page);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expectNoViolations(page);
 });

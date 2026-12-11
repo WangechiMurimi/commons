@@ -1,0 +1,45 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext } from "react";
+import type { ItemsRepository } from "./items-repository";
+
+export const ItemsRepositoryContext = createContext<ItemsRepository | null>(
+  null,
+);
+
+const ITEMS_KEY = ["items"];
+
+function useItemsRepository(): ItemsRepository {
+  const repository = useContext(ItemsRepositoryContext);
+  if (!repository)
+    throw new Error("useItems must be used inside <AppProviders>");
+  return repository;
+}
+
+export function useItems() {
+  const repository = useItemsRepository();
+  return useQuery({ queryKey: ITEMS_KEY, queryFn: () => repository.list() });
+}
+
+function useItemsMutation<TInput>(
+  run: (repository: ItemsRepository, input: TInput) => Promise<unknown>,
+) {
+  const repository = useItemsRepository();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: TInput) => run(repository, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ITEMS_KEY }),
+  });
+}
+
+export const useReleaseItem = () =>
+  useItemsMutation((repo, id: string) => repo.release(id));
+export const useFinishItem = () =>
+  useItemsMutation((repo, id: string) => repo.finish(id));
+export const useMarkUnfinished = () =>
+  useItemsMutation((repo, input: { id: string; stop: string }) =>
+    repo.markUnfinished(input.id, input.stop),
+  );
+export const useSetBackItem = () =>
+  useItemsMutation((repo, id: string) => repo.setBack(id));
+export const useRestoreItem = () =>
+  useItemsMutation((repo, id: string) => repo.restore(id));

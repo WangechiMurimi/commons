@@ -8,7 +8,7 @@ export function NotFoundPage() {
       <h1 className="text-2xl font-semibold">Page not found</h1>
       <p className="mt-2">
         <Link className="underline" to="/">
-          Back to notes
+          Back to my spaces
         </Link>
       </p>
     </main>

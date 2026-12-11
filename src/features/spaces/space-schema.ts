@@ -39,6 +39,8 @@ export const NewSpaceSchema = z.object({
 export const SpaceSchema = NewSpaceSchema.extend({
   id: z.uuid(),
   createdAt: z.iso.datetime(),
+  // Shared spaces are designed later on the canvas; until then this only groups the lists.
+  shared: z.boolean().optional(),
 });
 
 export type SpaceColour = z.infer<typeof SpaceColourSchema>;

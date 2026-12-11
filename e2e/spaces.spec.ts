@@ -25,37 +25,30 @@ test("creates, renames and deletes a space (SPC-1)", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Your spaces" }),
   ).toBeVisible();
 
-  await page.getByLabel("Name", { exact: true }).fill("Little joys");
+  await page.getByLabel("Name", { exact: true }).fill("Garden");
   // Users click the visible swatch; the radio inside the label is screen-reader-only.
   const heather = page.getByRole("radio", { name: "Heather" });
   await page.locator("label").filter({ has: heather }).click();
   await expect(heather).toBeChecked();
   await page.getByRole("button", { name: "Create" }).click();
   const list = page.getByRole("list", { name: "Personal" });
-  await expect(list.getByText("Little joys")).toBeVisible();
+  await expect(list.getByText("Garden")).toBeVisible();
 
-  await list.getByRole("button", { name: "Rename Little joys" }).click();
+  await list.getByRole("button", { name: "Rename Garden" }).click();
   await expect(list.getByLabel("New name")).toBeFocused();
-  await list.getByLabel("New name").fill("Small joys");
+  await list.getByLabel("New name").fill("Small garden");
   await list.getByRole("button", { name: "Save" }).click();
-  await expect(list.getByText("Small joys")).toBeVisible();
+  await expect(list.getByText("Small garden")).toBeVisible();
 
-  await list.getByRole("button", { name: "Delete Small joys" }).click();
+  await list.getByRole("button", { name: "Delete Small garden" }).click();
   await list.getByRole("button", { name: "Delete space" }).click();
-  await expect(page.getByText("No spaces yet.")).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText("Small joys deleted.");
-});
-
-test("has no axe violations at /spaces with no spaces", async ({ page }) => {
-  await page.goto("/spaces");
-  await expect(page.getByText("No spaces yet.")).toBeVisible();
-  await expectNoViolations(page);
+  await expect(list.getByText("Small garden")).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText("Small garden deleted.");
 });
 
 test("has no axe violations at /spaces with spaces", async ({ page }) => {
   await page.goto("/spaces");
-  await createSpace(page, "Design");
-  await createSpace(page, "Things to read");
+  await createSpace(page, "Garden");
   await expectNoViolations(page);
 });
 
@@ -63,8 +56,6 @@ test("has no axe violations while renaming and confirming a delete", async ({
   page,
 }) => {
   await page.goto("/spaces");
-  await createSpace(page, "Design");
-  await createSpace(page, "Things to read");
   const list = page.getByRole("list", { name: "Personal" });
   await list.getByRole("button", { name: "Rename Design" }).click();
   await list.getByRole("button", { name: "Delete Things to read" }).click();
@@ -81,6 +72,6 @@ test("has no axe violations with a validation error", async ({ page }) => {
 test("has no axe violations at /spaces in the dark theme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/spaces");
-  await createSpace(page, "Design");
+  await createSpace(page, "Garden");
   await expectNoViolations(page);
 });

@@ -8,6 +8,7 @@
   /* System typefaces, as on the design canvas: nothing to download. */
   --font-heading: Georgia, "Times New Roman", serif;
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-page: var(--page);
   --color-frame: var(--frame);
   --color-frame-foreground: var(--frame-foreground);
   --color-line: var(--line);
@@ -26,23 +27,14 @@
   --color-space-straw: var(--space-straw);
   --shadow-card: 0 10px 30px var(--shadow-colour);
   --shadow-raised: 0 4px 12px var(--shadow-colour-soft);
-  --text-wordmark: 2.75rem;
-  --text-wordmark--line-height: 0.9;
-  --text-wordmark--letter-spacing: -0.04rem;
-  --text-wordmark-sm: 2.125rem;
-  --text-wordmark-sm--line-height: 0.9;
-  --text-wordmark-sm--letter-spacing: -0.03rem;
   --text-title: 2.125rem;
   --text-title--line-height: 1.15;
   --text-title-sm: 1.625rem;
   --text-title-sm--line-height: 1.15;
-  --text-tab: 0.8125rem;
   --text-label: 0.75rem;
   --text-label--letter-spacing: 0.125rem;
-  --radius-sheet: 2.125rem;
-  --radius-sheet-sm: 1.875rem;
-  --radius-menu: 1.375rem;
-  --radius-tab: 1.5rem;
+  --radius-rail: 1.75rem;
+  --radius-panel: 1.125rem;
   --radius-chip: 1.25rem;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -138,11 +130,11 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
-  /* The window frame around the sheet: the canvas's forest rail. */
+  /* Behind the app's rounded shell. */
+  --page: #e8e8e3;
+  /* The canvas's forest rail and phone tab bar. */
   --frame: #29372e;
   --frame-foreground: #fffefa;
-  /* Size of the curved corner where the active nav item joins the sheet. */
-  --join: 1.375rem;
 }
 
 .dark {
@@ -191,73 +183,9 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --page: #1b1d1a;
   --frame: #111712;
   --frame-foreground: #f3f1e9;
-}
-
-/* Fine grain over the frame colour. */
-@utility bg-grain {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-}
-
-/* The active nav item is cut from the sheet: these add the inverted corners that join it on.
-   sheet-join-x joins sideways (desktop column), sheet-join-y joins upwards (phone tab bar). */
-@utility sheet-join-x {
-  position: relative;
-  &::before,
-  &::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    width: var(--join);
-    height: var(--join);
-    pointer-events: none;
-  }
-  &::before {
-    top: calc(var(--join) * -1);
-    background: radial-gradient(
-      circle at 0 0,
-      transparent calc(var(--join) - 0.5px),
-      var(--background) var(--join)
-    );
-  }
-  &::after {
-    bottom: calc(var(--join) * -1);
-    background: radial-gradient(
-      circle at 0 100%,
-      transparent calc(var(--join) - 0.5px),
-      var(--background) var(--join)
-    );
-  }
-}
-
-@utility sheet-join-y {
-  position: relative;
-  &::before,
-  &::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    width: var(--join);
-    height: var(--join);
-    pointer-events: none;
-  }
-  &::before {
-    left: calc(var(--join) * -1);
-    background: radial-gradient(
-      circle at 0 100%,
-      transparent calc(var(--join) - 0.5px),
-      var(--background) var(--join)
-    );
-  }
-  &::after {
-    right: calc(var(--join) * -1);
-    background: radial-gradient(
-      circle at 100% 100%,
-      transparent calc(var(--join) - 0.5px),
-      var(--background) var(--join)
-    );
-  }
 }
 
 @layer base {

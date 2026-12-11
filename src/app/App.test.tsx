@@ -1,81 +1,36 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
-import { App } from "./App";
-import { AppProviders } from "./providers";
-
-function renderAt(path: string) {
-  return render(
-    <AppProviders>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </AppProviders>,
-  );
-}
+import { screen } from "@testing-library/react";
+import { renderAt } from "@/test/render-app";
 
 describe("App routes", () => {
-  it("renders the Notes heading at /", () => {
-    renderAt("/");
+  it.each([
+    ["/", "My spaces", "My spaces"],
+    ["/let-go", "Let go", "Let go"],
+    ["/spaces", "Your spaces", "Manage spaces"],
+    ["/save", "Add to Commons", "Add to Commons"],
+    ["/settings", "Profile and settings", "Profile and settings"],
+    ["/login", "Welcome back", "Sign in"],
+  ])("renders %s with its heading and title", async (path, heading, title) => {
+    renderAt(path);
     expect(
-      screen.getByRole("heading", { level: 1, name: "Notes" }),
+      await screen.findByRole("heading", { level: 1, name: heading }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe(title);
+  });
+
+  it("says when a space doesn't exist", async () => {
+    renderAt("/s/00000000-0000-4000-8000-000000000000");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Space not found" }),
     ).toBeInTheDocument();
   });
 
-  it("sets the document title to Notes at /", () => {
-    renderAt("/");
-    expect(document.title).toBe("Notes");
-  });
-
-  it("renders the sign-in page at /login", () => {
-    renderAt("/login");
+  it("renders the not-found page with a way back", () => {
+    renderAt("/nope");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Welcome back" }),
+      screen.getByRole("heading", { level: 1, name: "Page not found" }),
     ).toBeInTheDocument();
-  });
-
-  it("sets the document title to Sign in at /login", () => {
-    renderAt("/login");
-    expect(document.title).toBe("Sign in");
-  });
-
-  it("renders Let go with an empty state at /deleted", () => {
-    renderAt("/deleted");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Let go" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Nothing here")).toBeInTheDocument();
-    expect(document.title).toBe("Let go");
-  });
-
-  it("renders Manage spaces at /spaces", () => {
-    renderAt("/spaces");
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Your spaces" }),
-    ).toBeInTheDocument();
-    expect(document.title).toBe("Manage spaces");
-  });
-
-  it("renders Add to Commons at /add", () => {
-    renderAt("/add");
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Add to Commons" }),
-    ).toBeInTheDocument();
-    expect(document.title).toBe("Add to Commons");
-  });
-
-  it("sets the document title to Page not found for unknown routes", () => {
-    renderAt("/does-not-exist");
-    expect(document.title).toBe("Page not found");
-  });
-
-  it("renders a not-found page for unknown routes", () => {
-    renderAt("/does-not-exist");
-    expect(
-      screen.getByRole("heading", { name: "Page not found" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to notes" })).toHaveAttribute(
-      "href",
-      "/",
-    );
+      screen.getByRole("link", { name: "Back to my spaces" }),
+    ).toHaveAttribute("href", "/");
   });
 });
