@@ -49,6 +49,7 @@ export const DEMO_SPACES: Space[] = [
     colour: "clay",
     createdAt: CREATED,
     shared: true,
+    role: "owner",
   },
 ];
 

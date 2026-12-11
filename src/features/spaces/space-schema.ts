@@ -41,6 +41,8 @@ export const SpaceSchema = NewSpaceSchema.extend({
   createdAt: z.iso.datetime(),
   // Shared spaces are designed later on the canvas; until then this only groups the lists.
   shared: z.boolean().optional(),
+  // The viewer's role, as in space_members.role (ADR 0015). Only an owner renames or deletes.
+  role: z.enum(["owner", "member"]).optional(),
 });
 
 export type SpaceColour = z.infer<typeof SpaceColourSchema>;
