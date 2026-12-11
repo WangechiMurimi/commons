@@ -1,0 +1,229 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { App } from "@/app/App";
+import { DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
+import { AppProviders } from "@/app/providers";
+import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
+import { renderAt } from "@/test/render-app";
+
+const DESIGN = `/s/${DEMO_SPACE_IDS.design}`;
+const main = () => screen.getByRole("main");
+// The workspace's <main> is replaced once the space loads, so find through the screen.
+async function cardTitle(name: string) {
+  const heading = await screen.findByRole("heading", { level: 2, name });
+  expect(main()).toContainElement(heading);
+  return heading;
+}
+
+describe("SpacePage", () => {
+  it("deals the most urgent card first and Later moves to the next", async () => {
+    const user = userEvent.setup();
+    renderAt(DESIGN);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Design" }),
+    ).toBeInTheDocument();
+    await cardTitle("Paper prototyping in 60 seconds");
+    expect(within(main()).getByText("Expiring soon · 3d")).toBeInTheDocument();
+
+    await user.click(within(main()).getByRole("button", { name: "Later" }));
+    await cardTitle("Defaults are decisions");
+    await user.click(within(main()).getByRole("button", { name: "Later" }));
+    await cardTitle("Designing for finite feeds");
+    expect(
+      within(main()).getByText("Compare with the card deck idea."),
+    ).toBeInTheDocument();
+    expect(within(main()).getByText("11 days left")).toBeInTheDocument();
+  });
+
+  it("shows the loop marker once a card seen via Later is back on top", async () => {
+    const user = userEvent.setup();
+    renderAt(DESIGN);
+    await cardTitle("Paper prototyping in 60 seconds");
+    const later = within(main()).getByRole("button", { name: "Later" });
+    for (let i = 0; i < 5; i++) await user.click(later);
+    expect(
+      within(main()).queryByRole("img", {
+        name: "You have seen every card once",
+      }),
+    ).not.toBeInTheDocument();
+    await user.click(later);
+    await cardTitle("Paper prototyping in 60 seconds");
+    expect(
+      within(main()).getByRole("img", {
+        name: "You have seen every card once",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("releases a card and puts it back on Undo", async () => {
+    const user = userEvent.setup();
+    renderAt(DESIGN);
+    await cardTitle("Paper prototyping in 60 seconds");
+    await user.click(within(main()).getByRole("button", { name: "Release" }));
+    await cardTitle("Defaults are decisions");
+    const status = within(main()).getByRole("status");
+    expect(status).toHaveTextContent(
+      "Released “Paper prototyping in 60 seconds”",
+    );
+
+    await user.click(within(status).getByRole("button", { name: "Undo" }));
+    await cardTitle("Paper prototyping in 60 seconds");
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it("drives the deck with the arrow keys and Enter", async () => {
+    const user = userEvent.setup();
+    renderAt(DESIGN);
+    await cardTitle("Paper prototyping in 60 seconds");
+    within(main())
+      .getByRole("group", { name: /Card deck/ })
+      .focus();
+
+    await user.keyboard("{ArrowRight}");
+    await cardTitle("Defaults are decisions");
+    await user.keyboard("{ArrowLeft}");
+    await cardTitle("Designing for finite feeds");
+    expect(within(main()).getByRole("status")).toHaveTextContent(
+      "Released “Defaults are decisions”",
+    );
+    await user.keyboard("{Enter}");
+    expect(
+      await within(main()).findByRole("button", { name: "Finished" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a not-finished item in progress with where the person stopped", async () => {
+    const user = userEvent.setup();
+    renderAt(DESIGN);
+    await cardTitle("Paper prototyping in 60 seconds");
+    expect(
+      within(main()).getByRole("button", { name: "In progress, 7 of 8" }),
+    ).toBeInTheDocument();
+
+    await user.click(within(main()).getByRole("button", { name: "Open now" }));
+    expect(
+      within(main()).getByText("Plays here through the official TikTok player"),
+    ).toBeInTheDocument();
+    await user.click(
+      within(main()).getByRole("button", { name: "Not finished" }),
+    );
+    await user.type(
+      within(main()).getByLabelText("Where did you stop?"),
+      "00:40",
+    );
+    await user.click(
+      within(main()).getByRole("button", { name: "Keep it in progress" }),
+    );
+
+    await cardTitle("Defaults are decisions");
+    expect(
+      await within(main()).findByRole("button", {
+        name: "In progress, 8 of 8",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(main()).getByRole("button", {
+        name: "In progress is full. Swap an item out to open this one.",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(main()).queryByRole("button", { name: "Open now" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("returns an opened card to the top of the deck on Back", async () => {
+    const user = userEvent.setup();
+    renderAt(DESIGN);
+    await cardTitle("Paper prototyping in 60 seconds");
+    await user.click(within(main()).getByRole("button", { name: "Open now" }));
+    await user.click(
+      within(main()).getByRole("button", { name: "Back to the deck" }),
+    );
+    await cardTitle("Paper prototyping in 60 seconds");
+  });
+
+  it("offers to add to the space note after Finished", async () => {
+    const user = userEvent.setup();
+    const spaceNotesRepository = createInMemorySpaceNotesRepository({
+      seed: DEMO_SPACE_NOTES,
+    });
+    render(
+      <AppProviders spaceNotesRepository={spaceNotesRepository}>
+        <MemoryRouter initialEntries={[DESIGN]}>
+          <App />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    await cardTitle("Paper prototyping in 60 seconds");
+    await user.click(within(main()).getByRole("button", { name: "Open now" }));
+    await user.click(within(main()).getByRole("button", { name: "Finished" }));
+    await user.type(
+      within(main()).getByLabelText("Anything to add to the Design note?"),
+      "Sketch before pixels.",
+    );
+    await user.click(
+      within(main()).getByRole("button", { name: "Add to note" }),
+    );
+
+    await cardTitle("Defaults are decisions");
+    const note = await spaceNotesRepository.get(DEMO_SPACE_IDS.design);
+    expect(note?.body).toMatch(/attention\.\n\nSketch before pixels\.$/);
+  });
+
+  it("switches between deck and list, and keeps the choice across spaces", async () => {
+    const user = userEvent.setup();
+    renderAt(DESIGN);
+    await cardTitle("Paper prototyping in 60 seconds");
+    const deckView = within(main()).getByRole("button", { name: "Deck view" });
+    expect(deckView).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(within(main()).getByRole("button", { name: "List view" }));
+    const list = within(main()).getByRole("list", { name: "Items" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(6);
+    expect(
+      within(main()).getByRole("button", { name: "List view" }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(
+      within(list).getByRole("button", {
+        name: "Release Paper prototyping in 60 seconds",
+      }),
+    );
+    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
+
+    const spacesPanel = screen.getByRole("complementary", {
+      name: "My spaces",
+    });
+    await user.click(
+      within(spacesPanel).getByRole("link", { name: /Little joys/ }),
+    );
+    expect(
+      await within(main()).findByRole("heading", {
+        level: 1,
+        name: "Little joys",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(main()).getByRole("button", { name: "List view" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(main()).getByRole("button", {
+        name: "Open Sourdough scoring patterns",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("says when nothing is waiting", async () => {
+    const user = userEvent.setup();
+    renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
+    await cardTitle("Ferry routes on the Kenyan coast");
+    await user.click(within(main()).getByRole("button", { name: "Release" }));
+    await user.click(within(main()).getByRole("button", { name: "Release" }));
+    expect(
+      await within(main()).findByRole("heading", {
+        name: "Nothing waiting here.",
+      }),
+    ).toBeInTheDocument();
+  });
+});
