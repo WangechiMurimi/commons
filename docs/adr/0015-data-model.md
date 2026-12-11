@@ -58,11 +58,11 @@ The shared part of an item, its link and metadata, lives in `items`. Everything 
 ### Lifecycle rules
 
 - **First view:** a member's `member_item_state` row is created the first time an item is shown to them, with `expires_at` set from the timer. Until then the item has no timer for that member.
-- **Save:** the item is inserted, or reused if its link is already in the space, together with the saver's `member_item_state` row. Its `expires_at` is set from the timer, and a note given at capture goes in `note`. Saving an item the member had let expire resets that member's row.
+- **Save:** the item is inserted, or reused if its link is already in the space, together with the saver's `member_item_state` row. Its `expires_at` is set from the timer, and a note given at capture goes in `note`. Saving an item the member had finished, released or let expire is a revisit: their row leaves Recently Deleted, the timer restarts, `status` returns to unopened, `read_later_passes` returns to 0, and the existing note is kept unless a new one is given. A revisit counts against capacity like a new save, and the save reports it as revisited (decided 2026-12-11, #28).
 - **Swipe right:** `read_later_passes` goes up by one and `expires_at` is unchanged.
 - **Not finished:** `status` becomes in progress, `note` holds the stop point, and `expires_at` moves one month later.
 - **Finish, release or expire:** set `deleted_at` and `deleted_reason` on the member's row only. Restoring clears them.
-- **Capacity and shelf:** counted from the member's rows where `deleted_at` is null. Save, restore and RSS refill go through database functions that check the limit, so the client cannot skip the check.
+- **Capacity and shelf:** personal capacity and the shelf are counted from the member's rows where `deleted_at` is null. A shared space's capacity counts each item that at least one member still holds, a row with `deleted_at` null (decided 2026-12-11, #28). Save, restore and RSS refill go through database functions that check the limit, so the client cannot skip the check.
 - **Daily jobs** (ADR 0014), run per user time zone: expire unopened rows past `expires_at`; permanently delete rows 30 days after `deleted_at`; delete items that every current member has permanently removed; permanently delete spaces 30 days after `deleted_at`, along with their audio files.
 - **Account deletion:** cascades from `auth.users` to the user's profile, memberships, member rows and feeds. `items.added_by` becomes null. The user's personal spaces are deleted at once.
 - **Owner leaves:** a trigger on `space_members` passes the owner role to the member who joined earliest. If no members remain, the space is soft-deleted.
@@ -85,8 +85,7 @@ Each one holds back only the migration it affects.
 1. **A personal library and tags.** The team suggested that an item expiring for one member of a shared space could go to their library, tagged with the shared space. Neither concept is in the PRD yet; it needs a user story first.
 2. **Removing an item for everyone.** Releasing is now personal. Can an owner remove an item from a shared space for all members?
 3. **A deleted user's recordings in shared space notes.** Kept for the space (SHR-4), or deleted (privacy)? `recorded_by` becomes null either way.
-4. **Shared-space capacity.** Does an item count while any member still holds it?
-5. **Member limit.** Is there a maximum number of members in a shared space? If so, `accept_invite` checks it.
+4. **Member limit.** Is there a maximum number of members in a shared space? If so, `accept_invite` checks it.
 
 ## Consequences
 
