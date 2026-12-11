@@ -22,7 +22,7 @@ A Vite + React SPA for curated, finite content consumption: a unified reader, in
 2. **References:** consult these before implementing. Report missing or conflicting references instead of assuming requirements.
    - PRD: [docs/prd.md](docs/prd.md)
    - Architecture decisions: [docs/adr/](docs/adr/)
-   - Design specification: `docs/DESIGN.md` (not yet created)
+   - Design specification: [docs/DESIGN.md](docs/DESIGN.md)
    - Workflow board: GitHub Projects (link not yet added)
 3. **Issue Tracking:** link every feature or significant change to a GitHub issue. If none exists, create or flag one before implementing.
 4. **Verification:**
