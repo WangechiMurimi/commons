@@ -7,8 +7,8 @@ test("restores a released item from Let go (LIFE-4)", async ({ page }) => {
   await main.getByRole("button", { name: "Release" }).click();
 
   await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "Let go" })
+    .getByRole("complementary", { name: "My spaces" })
+    .getByRole("link", { name: /Let go/ })
     .click();
   const list = main.getByRole("list", { name: "Let go" });
   await expect(list.getByText("Design · Released")).toBeVisible();
