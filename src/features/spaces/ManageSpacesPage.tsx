@@ -39,7 +39,8 @@ function firstUnusedColour(spaces: Space[]): SpaceColour {
   return SPACE_COLOURS.find((c) => !used.has(c)) ?? "sage";
 }
 
-// Shared spaces are left out: the canvas lists only personal spaces here.
+// The client has no ownership data and the PRD gives only an owner (invites) and members (leave),
+// so shared spaces open from here but can't be renamed or deleted.
 export function ManageSpacesPage() {
   usePageTitle("Manage spaces");
   const spaces = useSpaces();
@@ -47,6 +48,7 @@ export function ManageSpacesPage() {
   const [status, setStatus] = useState("");
   const itemList = items.data ?? [];
   const personal = (spaces.data ?? []).filter((space) => !space.shared);
+  const shared = (spaces.data ?? []).filter((space) => space.shared);
   const used = personalSlotsUsed(itemList, personal);
   const percent = Math.min(100, Math.round((used / PERSONAL_CAPACITY) * 100));
 
@@ -125,6 +127,32 @@ export function ManageSpacesPage() {
           </ul>
         )}
       </section>
+
+      {shared.length > 0 && (
+        <section aria-labelledby="shared-heading">
+          <h2
+            id="shared-heading"
+            className="text-label mb-2.5 font-bold uppercase"
+          >
+            Shared
+          </h2>
+          <ul
+            role="list"
+            aria-labelledby="shared-heading"
+            className="flex flex-col gap-2.5"
+          >
+            {shared.map((space) => (
+              <SpaceRow
+                key={space.id}
+                space={space}
+                items={itemList}
+                readOnly
+                onDeleted={() => undefined}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* On a phone this is the way to Let go; the tab bar has no link to it. */}
       <Link
@@ -256,13 +284,16 @@ type RowMode = "viewing" | "renaming" | "confirming";
 function SpaceRow({
   space,
   items,
+  readOnly = false,
   onDeleted,
 }: {
   space: Space;
   items: Item[];
+  readOnly?: boolean;
   onDeleted: (moved: number) => void;
 }) {
   const [mode, setMode] = useState<RowMode>("viewing");
+  const hintId = useId();
 
   return (
     <li className="bg-card border-line rounded-2xl border px-4 py-3.5">
@@ -290,6 +321,8 @@ function SpaceRow({
             </Link>
             <RowButton
               label={`Rename ${space.name}`}
+              disabled={readOnly}
+              describedBy={readOnly ? hintId : undefined}
               onClick={() => setMode("renaming")}
             >
               Rename
@@ -297,6 +330,8 @@ function SpaceRow({
             <Button
               variant="ghost"
               aria-label={`Delete ${space.name}`}
+              disabled={readOnly}
+              aria-describedby={readOnly ? hintId : undefined}
               onClick={() => setMode("confirming")}
               className="bg-muted size-11 rounded-full"
             >
@@ -313,6 +348,11 @@ function SpaceRow({
           </>
         )}
       </div>
+      {readOnly && (
+        <p id={hintId} className="text-muted-foreground mt-1.5 text-sm">
+          Only the owner can change this
+        </p>
+      )}
       {mode === "confirming" && (
         <DeleteConfirm
           space={space}
@@ -329,16 +369,22 @@ function SpaceRow({
 function RowButton({
   children,
   label,
+  disabled,
+  describedBy,
   onClick,
 }: {
   children: ReactNode;
   label: string;
+  disabled?: boolean;
+  describedBy?: string;
   onClick: () => void;
 }) {
   return (
     <Button
       variant="outline"
       aria-label={label}
+      disabled={disabled}
+      aria-describedby={describedBy}
       onClick={onClick}
       className="border-border h-11 rounded-full px-4"
     >

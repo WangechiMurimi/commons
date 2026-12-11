@@ -78,6 +78,32 @@ describe("ManageSpacesPage", () => {
     ).toHaveAttribute("aria-valuemax", "30");
   });
 
+  it("lists shared spaces in their own group, open but not editable", async () => {
+    renderAt("/spaces");
+    const list = await screen.findByRole("list", { name: "Shared" });
+    expect(within(list).getByText("Our travels")).toBeInTheDocument();
+    expect(within(list).getByText(/\d+ waiting/)).toBeInTheDocument();
+    expect(
+      within(list).getByRole("link", { name: "Open Our travels" }),
+    ).toHaveAttribute("href", expect.stringMatching(/^\/s\//));
+    expect(
+      within(list).getByRole("button", { name: "Rename Our travels" }),
+    ).toBeDisabled();
+    expect(
+      within(list).getByRole("button", { name: "Delete Our travels" }),
+    ).toBeDisabled();
+    expect(
+      within(list).getAllByText("Only the owner can change this").length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("omits the Shared group when there are no shared spaces", async () => {
+    renderPage(createInMemorySpacesRepository());
+    await screen.findByText("No spaces yet.");
+    expect(screen.queryByRole("list", { name: "Shared" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Shared" })).toBeNull();
+  });
+
   it("says when there are no spaces yet", async () => {
     renderPage(createInMemorySpacesRepository());
     expect(await screen.findByText("No spaces yet.")).toBeInTheDocument();
