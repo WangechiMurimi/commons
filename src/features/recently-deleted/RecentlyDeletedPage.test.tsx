@@ -159,12 +159,5 @@ describe("RecentlyDeletedPage", () => {
         }),
       ).not.toBeInTheDocument();
     });
-
-    it("says when no restores are left", async () => {
-      renderPage([expired(14)]);
-      const row = await screen.findByRole("listitem");
-      expect(row).toHaveTextContent("No restores left");
-      expect(screen.queryByRole("button", { name: /^Restore / })).toBeNull();
-    });
   });
 });

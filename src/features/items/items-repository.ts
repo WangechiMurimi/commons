@@ -66,14 +66,18 @@ export function createInMemoryItemsRepository(
   // Stands in for the daily expiry and deletion jobs (ADR 0015), applied on each read.
   function sweep() {
     const time = now().getTime();
+    const expired = (i: Item) =>
+      i.status === "waiting" && Date.parse(i.expiresAt) <= time;
     items = items
       .filter(
         (i) =>
           !i.deletedAt ||
           Date.parse(addDays(i.deletedAt, LET_GO_RETENTION_DAYS)) > time,
       )
+      // With no restore time left, Let go could only hold it for nothing (ADR 0018).
+      .filter((i) => !(expired(i) && restoreOptions(i).length === 0))
       .map((i) =>
-        i.status === "waiting" && Date.parse(i.expiresAt) <= time
+        expired(i)
           ? {
               ...i,
               status: "let-go" as const,

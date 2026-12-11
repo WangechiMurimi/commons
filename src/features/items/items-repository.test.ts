@@ -197,10 +197,16 @@ describe("in-memory items repository", () => {
     expect(await repo.restore(item(1).id, 7)).toMatchObject({
       restoreDaysUsed: 14,
     });
-    await expireNow(repo, 1);
-    await expect(repo.restore(item(1).id, 7)).rejects.toBeInstanceOf(
-      RestoreNotAllowedError,
-    );
+  });
+
+  it("deletes an item for good when it expires with no restore time left", async () => {
+    const repo = repoWith([
+      item(1, { expiresAt: at(-1), restoreDaysUsed: 14 }),
+      item(2, { expiresAt: at(-1), restoreDaysUsed: 7 }),
+    ]);
+    expect(await repo.list()).toEqual([
+      expect.objectContaining({ id: item(2).id, letGoReason: "Expired" }),
+    ]);
   });
 
   it("restores an expired item for 2 weeks only once, and not after a 7-day restore", async () => {
@@ -209,10 +215,6 @@ describe("in-memory items repository", () => {
       expiresAt: at(14),
       restoreDaysUsed: 14,
     });
-    await expireNow(repo, 1);
-    await expect(repo.restore(item(1).id, 7)).rejects.toBeInstanceOf(
-      RestoreNotAllowedError,
-    );
 
     await repo.restore(item(2).id, 7);
     await expireNow(repo, 2);
