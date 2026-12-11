@@ -1,4 +1,6 @@
-import { LET_GO_RETENTION_DAYS } from "@/features/items/rules";
+import { useState } from "react";
+import { LET_GO_RETENTION_DAYS, hasFreeSlot } from "@/features/items/rules";
+import type { Item } from "@/features/items/item-schema";
 import { useItems, useRestoreItem } from "@/features/items/use-items";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { cn } from "@/lib/utils";
@@ -6,9 +8,23 @@ import { usePageTitle } from "@/lib/use-page-title";
 
 export function RecentlyDeletedPage() {
   usePageTitle("Let go");
-  const items = (useItems().data ?? []).filter((i) => i.status === "let-go");
+  const allItems = useItems().data ?? [];
+  const items = allItems.filter((i) => i.status === "let-go");
   const spaces = useSpaces().data ?? [];
   const restore = useRestoreItem();
+  const [fullMessage, setFullMessage] = useState("");
+
+  function onRestore(item: Item) {
+    const space = spaces.find((s) => s.id === item.spaceId);
+    if (!hasFreeSlot(allItems, spaces, item.spaceId)) {
+      setFullMessage(
+        `${space?.name ?? "That space"} is full. ${item.title} stays in Let go.`,
+      );
+      return;
+    }
+    setFullMessage("");
+    restore.mutate(item.id);
+  }
 
   return (
     <div>
@@ -19,6 +35,14 @@ export function RecentlyDeletedPage() {
         Released, finished and expired items rest here for{" "}
         {LET_GO_RETENTION_DAYS} days.
       </p>
+      {fullMessage && (
+        <p
+          role="alert"
+          className="border-border bg-card mb-3 rounded-xl border px-3.5 py-3 text-sm"
+        >
+          {fullMessage}
+        </p>
+      )}
       <ul aria-label="Let go" className="flex flex-col gap-2">
         {items.map((item) => (
           <li
@@ -39,7 +63,7 @@ export function RecentlyDeletedPage() {
             </small>
             <button
               type="button"
-              onClick={() => restore.mutate(item.id)}
+              onClick={() => onRestore(item)}
               aria-label={`Restore ${item.title}`}
               className={cn(
                 "border-border bg-card min-h-11 rounded-full border px-3.5 py-2 text-sm",
