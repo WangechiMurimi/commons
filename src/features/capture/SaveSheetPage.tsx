@@ -107,12 +107,10 @@ function SaveForm({
 
   const slots = new Map(spaces.map((s) => [s.id, slotsFor(s, items, spaces)]));
   const isFull = (s: Space) => slots.get(s.id)?.full ?? true;
-  const personal = spaces.filter((s) => !s.shared);
   const personalLeft = Math.max(
     PERSONAL_CAPACITY - personalSlotsUsed(items, spaces),
     0,
   );
-  const personalFull = personal.length > 0 && personalLeft === 0;
 
   const current =
     spaces.find((s) => s.id === picked) ??
@@ -214,7 +212,7 @@ function SaveForm({
                   checked
                     ? "bg-accent border-primary border-2"
                     : "bg-card border-border",
-                  full && "cursor-not-allowed opacity-60",
+                  full && !checked && "opacity-60",
                 )}
               >
                 <input
@@ -222,7 +220,6 @@ function SaveForm({
                   name={radioName}
                   value={space.id}
                   checked={checked}
-                  disabled={full}
                   onChange={() => setPicked(space.id)}
                   className="sr-only"
                 />
@@ -241,17 +238,20 @@ function SaveForm({
             );
           })}
         </div>
-        {personalFull && (
-          <div
-            role="status"
-            className="bg-warn-wash text-warn mt-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5"
-          >
-            <span>Your personal spaces are full.</span>
-            <Link to="/" className="font-semibold underline">
-              Review a space →
-            </Link>
-          </div>
-        )}
+        {/* The region stays mounted so the full-space message is announced when it appears. */}
+        <div role="status">
+          {blocked && current && (
+            <div className="bg-warn-wash text-warn mt-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5">
+              <span>{current.name} is full. Review it to make room.</span>
+              <Link
+                to={`/s/${current.id}`}
+                className="focus-visible:outline-ring inline-flex min-h-11 items-center font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                Review {current.name} →
+              </Link>
+            </div>
+          )}
+        </div>
         {message && (
           <p
             role="alert"
