@@ -25,5 +25,7 @@
     "noUncheckedIndexedAccess": true,
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "supabase/functions/_shared"]
+  "include": ["src", "supabase/functions"],
+  // Function entry points use Deno globals; everything they import is checked.
+  "exclude": ["supabase/functions/*/index.ts"]
 }
