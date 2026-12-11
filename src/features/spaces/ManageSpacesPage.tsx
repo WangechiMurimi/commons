@@ -1,10 +1,19 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { Item } from "@/features/items/item-schema";
+import {
+  itemsIn,
+  LET_GO_RETENTION_DAYS,
+  PERSONAL_CAPACITY,
+} from "@/features/items/rules";
+import { useItems, useReleaseItem } from "@/features/items/use-items";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
+import { countLabel, personalSlotsUsed, spaceCounts } from "./space-counts";
 import { SpaceSwatch } from "./SpaceSwatch";
 import {
   NewSpaceSchema,
@@ -21,38 +30,68 @@ import {
 } from "./use-spaces";
 
 const PILL = "h-11 rounded-full px-5 text-sm font-semibold";
-const CARD = "bg-card text-card-foreground shadow-card rounded-2xl p-5 md:p-6";
+const CARD = "bg-card text-card-foreground shadow-card rounded-panel p-5";
+const FOCUS =
+  "focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2";
 
 function firstUnusedColour(spaces: Space[]): SpaceColour {
   const used = new Set(spaces.map((s) => s.colour));
   return SPACE_COLOURS.find((c) => !used.has(c)) ?? "sage";
 }
 
+// Shared spaces are left out: the canvas lists only personal spaces here.
 export function ManageSpacesPage() {
   usePageTitle("Manage spaces");
   const spaces = useSpaces();
+  const items = useItems();
   const [status, setStatus] = useState("");
+  const itemList = items.data ?? [];
+  const personal = (spaces.data ?? []).filter((space) => !space.shared);
+  const used = personalSlotsUsed(itemList, personal);
+  const percent = Math.min(100, Math.round((used / PERSONAL_CAPACITY) * 100));
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <h1 className="font-heading text-title-sm md:text-title font-normal">
-        Your spaces
-      </h1>
-      {/* TODO(LIFE-5): personal capacity bar once items exist and the limit is decided. */}
+    <div className="max-w-3xl space-y-6">
+      <div>
+        <h1 className="font-heading text-title-sm md:text-title font-normal">
+          Your spaces
+        </h1>
+        <p className="text-muted-foreground mt-1">
+          {used} of {PERSONAL_CAPACITY} personal slots used, shared across these
+          spaces
+        </p>
+        <div
+          role="progressbar"
+          aria-label="Personal capacity"
+          aria-valuemin={0}
+          aria-valuemax={PERSONAL_CAPACITY}
+          aria-valuenow={used}
+          className="bg-accent mt-2 h-2 max-w-sm overflow-hidden rounded-full"
+        >
+          <div
+            className="bg-progress h-full rounded-full"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      </div>
 
       <NewSpaceForm
         defaultColour={firstUnusedColour(spaces.data ?? [])}
         onCreated={(space) => setStatus(`${space.name} created.`)}
       />
 
-      <p role="status" className="text-muted-foreground min-h-5 text-sm">
-        {status}
-      </p>
+      <div role="status">
+        {status && (
+          <p className="bg-frame text-frame-foreground rounded-xl px-4 py-3">
+            {status}
+          </p>
+        )}
+      </div>
 
-      <section aria-labelledby="personal-heading" className={CARD}>
+      <section aria-labelledby="personal-heading">
         <h2
           id="personal-heading"
-          className="text-label mb-3 font-bold uppercase"
+          className="text-label mb-2.5 font-bold uppercase"
         >
           Personal
         </h2>
@@ -62,25 +101,38 @@ export function ManageSpacesPage() {
             Could not load your spaces. Please refresh the page.
           </p>
         )}
-        {spaces.data?.length === 0 && (
+        {spaces.data && personal.length === 0 && (
           <p className="text-muted-foreground text-sm">No spaces yet.</p>
         )}
-        {spaces.data && spaces.data.length > 0 && (
+        {personal.length > 0 && (
           <ul
             role="list"
             aria-labelledby="personal-heading"
-            className="divide-line divide-y"
+            className="flex flex-col gap-2.5"
           >
-            {spaces.data.map((space) => (
+            {personal.map((space) => (
               <SpaceRow
                 key={space.id}
                 space={space}
-                onDeleted={() => setStatus(`${space.name} deleted.`)}
+                items={itemList}
+                onDeleted={(moved) =>
+                  setStatus(
+                    `${space.name} deleted.${moved > 0 ? " Its items are in Let go." : ""}`,
+                  )
+                }
               />
             ))}
           </ul>
         )}
       </section>
+
+      {/* On a phone this is the way to Let go; the tab bar has no link to it. */}
+      <Link
+        to="/let-go"
+        className={cn("text-link inline-block font-semibold underline", FOCUS)}
+      >
+        Open Let go →
+      </Link>
     </div>
   );
 }
@@ -132,30 +184,35 @@ function NewSpaceForm({
       <h2 id="new-space-heading" className="font-heading text-xl font-normal">
         New space
       </h2>
-      <div className="space-y-1.5">
-        <Label htmlFor="new-space-name">Name</Label>
-        <Input
-          id="new-space-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          aria-invalid={formError !== null}
-          aria-describedby={formError ? "new-space-error" : undefined}
-          className="bg-background h-11 rounded-xl px-3.5"
-        />
-        {formError && (
-          <p
-            id="new-space-error"
-            role="alert"
-            className="text-destructive text-sm"
-          >
-            {formError}
-          </p>
-        )}
+      <div className="flex flex-wrap items-end gap-3.5">
+        <div className="min-w-60 flex-1 space-y-1.5">
+          <Label htmlFor="new-space-name" className="font-semibold">
+            Name
+          </Label>
+          <Input
+            id="new-space-name"
+            value={name}
+            placeholder="e.g. Recipes to try"
+            onChange={(e) => setName(e.target.value)}
+            aria-invalid={formError !== null}
+            aria-describedby={formError ? "new-space-error" : undefined}
+            className="bg-muted h-11 rounded-xl px-3.5"
+          />
+        </div>
+        <ColourPicker value={colour} onChange={setPicked} />
+        <Button type="submit" disabled={createSpace.isPending} className={PILL}>
+          Create
+        </Button>
       </div>
-      <ColourPicker value={colour} onChange={setPicked} />
-      <Button type="submit" disabled={createSpace.isPending} className={PILL}>
-        Create
-      </Button>
+      {formError && (
+        <p
+          id="new-space-error"
+          role="alert"
+          className="text-destructive text-sm"
+        >
+          {formError}
+        </p>
+      )}
     </form>
   );
 }
@@ -170,8 +227,8 @@ function ColourPicker({
   const name = useId();
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-medium">Colour</legend>
-      <div className="flex flex-wrap gap-2.5">
+      <legend className="mb-1.5 text-sm font-semibold">Colour</legend>
+      <div className="flex flex-wrap gap-1.5">
         {SPACE_COLOURS.map((colour) => (
           <label key={colour} className="relative cursor-pointer">
             <input
@@ -198,41 +255,68 @@ type RowMode = "viewing" | "renaming" | "confirming";
 
 function SpaceRow({
   space,
+  items,
   onDeleted,
 }: {
   space: Space;
-  onDeleted: () => void;
+  items: Item[];
+  onDeleted: (moved: number) => void;
 }) {
   const [mode, setMode] = useState<RowMode>("viewing");
 
   return (
-    <li className="py-3">
-      <div className="flex min-h-11 items-center gap-3">
+    <li className="bg-card border-line rounded-2xl border px-4 py-3.5">
+      <div className="flex min-h-11 flex-wrap items-center gap-3.5">
         <SpaceSwatch colour={space.colour} className="size-7 rounded-lg" />
         {mode === "renaming" ? (
           <RenameForm space={space} onDone={() => setMode("viewing")} />
         ) : (
           <>
-            {/* TODO(LIFE-5): "N waiting · N in progress" once items exist. */}
-            <span className="flex-1 font-medium">{space.name}</span>
+            <span className="min-w-40 flex-1">
+              <span className="font-heading block text-xl">{space.name}</span>
+              <span className="text-muted-foreground text-sm">
+                {countLabel(spaceCounts(items, space.id))}
+              </span>
+            </span>
+            <Link
+              to={`/s/${space.id}`}
+              aria-label={`Open ${space.name}`}
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-full px-2 underline",
+                FOCUS,
+              )}
+            >
+              Open
+            </Link>
             <RowButton
               label={`Rename ${space.name}`}
               onClick={() => setMode("renaming")}
             >
               Rename
             </RowButton>
-            <RowButton
-              label={`Delete ${space.name}`}
+            <Button
+              variant="ghost"
+              aria-label={`Delete ${space.name}`}
               onClick={() => setMode("confirming")}
+              className="bg-muted size-11 rounded-full"
             >
-              Delete
-            </RowButton>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+              </svg>
+            </Button>
           </>
         )}
       </div>
       {mode === "confirming" && (
         <DeleteConfirm
           space={space}
+          items={items}
           onCancel={() => setMode("viewing")}
           onDeleted={onDeleted}
         />
@@ -253,10 +337,10 @@ function RowButton({
 }) {
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       aria-label={label}
       onClick={onClick}
-      className="h-11 rounded-full px-4"
+      className="border-border h-11 rounded-full px-4"
     >
       {children}
     </Button>
@@ -310,13 +394,18 @@ function RenameForm({ space, onDone }: { space: Space; onDone: () => void }) {
         aria-invalid={formError !== null}
         aria-describedby={formError ? `${fieldId}-error` : undefined}
         ref={fieldRef}
-        className="bg-background h-11 min-w-40 flex-1 rounded-xl px-3.5"
+        className="bg-muted font-heading h-11 min-w-40 flex-1 rounded-xl px-3.5 text-lg"
       />
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={onDone}
+        className={cn(PILL, "bg-accent")}
+      >
+        Cancel
+      </Button>
       <Button type="submit" disabled={renameSpace.isPending} className={PILL}>
         Save
-      </Button>
-      <Button type="button" variant="ghost" onClick={onDone} className={PILL}>
-        Cancel
       </Button>
       {formError && (
         <p
@@ -333,36 +422,65 @@ function RenameForm({ space, onDone }: { space: Space; onDone: () => void }) {
 
 function DeleteConfirm({
   space,
+  items,
   onCancel,
   onDeleted,
 }: {
   space: Space;
+  items: Item[];
   onCancel: () => void;
-  onDeleted: () => void;
+  onDeleted: (moved: number) => void;
 }) {
   const deleteSpace = useDeleteSpace();
+  const releaseItem = useReleaseItem();
+  const [failed, setFailed] = useState(false);
+  const { waiting, inProgress } = itemsIn(items, space.id);
+  const live = [...waiting, ...inProgress];
+  const busy = releaseItem.isPending || deleteSpace.isPending;
+
+  // Items are released before the space goes, so a failure never strands them without a space.
+  async function handleDelete() {
+    setFailed(false);
+    try {
+      for (const item of live) await releaseItem.mutateAsync(item.id);
+      await deleteSpace.mutateAsync(space.id);
+      onDeleted(live.length);
+    } catch {
+      setFailed(true);
+    }
+  }
+
   return (
-    <div className="bg-warn-wash border-warn mt-2 space-y-3 rounded-xl border-2 p-4">
-      {/* TODO(SPC-1, LIFE-4): "Its N items move to Let go…" once items exist. */}
-      <p className="text-sm">This space is empty.</p>
-      {deleteSpace.isError && (
-        <p role="alert" className="text-destructive text-sm">
+    <div
+      role="alertdialog"
+      aria-label={`Delete ${space.name}`}
+      className="bg-warn-wash mt-3 flex flex-wrap items-center gap-2.5 rounded-xl px-3.5 py-3"
+    >
+      <p className="min-w-60 flex-1 text-sm">
+        {live.length > 0
+          ? `Its ${live.length} items move to Let go, where you can restore them for ${LET_GO_RETENTION_DAYS} days.`
+          : "This space is empty."}
+      </p>
+      {failed && (
+        <p role="alert" className="text-destructive w-full text-sm">
           Could not delete the space. Please try again.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="destructive"
-          disabled={deleteSpace.isPending}
-          onClick={() => deleteSpace.mutate(space.id, { onSuccess: onDeleted })}
-          className={PILL}
-        >
-          Delete space
-        </Button>
-        <Button variant="ghost" onClick={onCancel} className={PILL}>
-          Keep it
-        </Button>
-      </div>
+      <Button
+        variant="ghost"
+        onClick={onCancel}
+        className={cn(PILL, "bg-card")}
+      >
+        Keep it
+      </Button>
+      <Button
+        variant="destructive"
+        disabled={busy}
+        onClick={() => void handleDelete()}
+        className={PILL}
+      >
+        Delete space
+      </Button>
     </div>
   );
 }
