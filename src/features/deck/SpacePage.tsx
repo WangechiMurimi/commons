@@ -1,13 +1,41 @@
+import { useId, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
+import type { Item } from "@/features/items/item-schema";
+import { itemsIn, SHELF_SIZE } from "@/features/items/rules";
+import {
+  useFinishItem,
+  useItems,
+  useMarkUnfinished,
+  useReleaseItem,
+  useRestoreItem,
+  useSetBackItem,
+} from "@/features/items/use-items";
 import { Workspace } from "@/features/shell/AppShell";
+import { SpaceNotesPanel } from "@/features/space-notes/SpaceNotesPanel";
+import {
+  useSaveSpaceNote,
+  useSpaceNote,
+} from "@/features/space-notes/use-space-note";
+import type { Space } from "@/features/spaces/space-schema";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { usePageTitle } from "@/lib/use-page-title";
+import { cn } from "@/lib/utils";
+import { PRIMARY_BUTTON } from "./buttons";
+import { Deck } from "./Deck";
+import { ItemList } from "./ItemList";
+import { OpenItem } from "./OpenItem";
+import { UndoToast } from "./UndoToast";
+import { useDeck } from "./use-deck";
+
+type View = "deck" | "list";
 
 export function SpacePage() {
   const { spaceId } = useParams();
   const spaces = useSpaces();
   const space = spaces.data?.find((s) => s.id === spaceId);
   usePageTitle(space?.name ?? "Space");
+  // Lives above the per-space workspace so the choice holds while moving between spaces.
+  const [view, setView] = useState<View>("deck");
 
   if (spaces.isSuccess && !space) {
     return (
@@ -24,12 +52,293 @@ export function SpacePage() {
     );
   }
 
+  if (!space) return <Workspace>{null}</Workspace>;
+
+  // Keyed so the deck order, loop marker and open item start fresh in each space.
   return (
-    <Workspace>
-      <Link to="/" className="text-link mb-2 md:hidden">
-        ← Spaces
-      </Link>
-      <h1 className="font-heading text-title-sm font-normal">{space?.name}</h1>
-    </Workspace>
+    <SpaceWorkspace
+      key={space.id}
+      space={space}
+      view={view}
+      onViewChange={setView}
+    />
+  );
+}
+
+type Opened = { id: string; from: "deck" | "shelf" };
+
+function SpaceWorkspace({
+  space,
+  view,
+  onViewChange,
+}: {
+  space: Space;
+  view: View;
+  onViewChange: (view: View) => void;
+}) {
+  const items = useItems().data;
+  const { waiting, inProgress } = useMemo(
+    () => itemsIn(items ?? [], space.id),
+    [items, space.id],
+  );
+  const deck = useDeck(waiting);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const panelId = useId();
+
+  const release = useReleaseItem();
+  const restore = useRestoreItem();
+  const finish = useFinishItem();
+  const markUnfinished = useMarkUnfinished();
+  const setBack = useSetBackItem();
+  const note = useSpaceNote(space.id);
+  const saveNote = useSaveSpaceNote(space.id);
+
+  const shelfFull = inProgress.length >= SHELF_SIZE;
+  const openedItem = opened && items?.find((i) => i.id === opened.id);
+
+  function onRelease(item: Item) {
+    deck.release(item);
+    release.mutate(item.id);
+  }
+
+  function onUndo() {
+    if (!deck.undo) return;
+    restore.mutate(deck.undo.id);
+    deck.undoRelease();
+  }
+
+  function onOpen(item: Item) {
+    if (shelfFull) {
+      setPendingId(item.id);
+      deck.clearUndo();
+      return;
+    }
+    deck.take(item.id);
+    setOpened({ id: item.id, from: "deck" });
+  }
+
+  function onSetBack(outId: string) {
+    if (!pendingId) return;
+    setBack.mutate(outId);
+    deck.forget(outId);
+    deck.take(pendingId);
+    setOpened({ id: pendingId, from: "deck" });
+    setPendingId(null);
+  }
+
+  function closeOpened() {
+    if (opened?.from === "deck") deck.putBack(opened.id);
+    setOpened(null);
+  }
+
+  function onResume(id: string) {
+    closeOpened();
+    setPendingId(null);
+    deck.clearUndo();
+    setOpened({ id, from: "shelf" });
+  }
+
+  function addToNote(text: string) {
+    const body = note.data?.body.trim();
+    saveNote.mutate(body ? `${body}\n\n${text}` : text);
+  }
+
+  const shelfLabel = `In progress, ${inProgress.length} of ${SHELF_SIZE}`;
+  const swapping = pendingId !== null;
+
+  return (
+    <>
+      <Workspace>
+        <Link
+          to="/"
+          className="text-link focus-visible:outline-ring mb-1 inline-flex min-h-11 items-center self-start rounded-md focus-visible:outline-2 md:hidden"
+        >
+          ← Spaces
+        </Link>
+        <div className="flex flex-col items-center gap-2.5 md:flex-row md:flex-wrap md:justify-between">
+          <h1 className="font-heading text-title md:text-title-sm font-normal">
+            {space.name}
+          </h1>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              aria-expanded={panelOpen}
+              aria-controls={panelId}
+              onClick={() => setPanelOpen((open) => !open)}
+              className={cn(
+                PRIMARY_BUTTON,
+                "bg-card text-card-foreground px-3.5 md:hidden",
+              )}
+            >
+              Space notes
+            </button>
+            <button
+              type="button"
+              aria-label={shelfLabel}
+              aria-expanded={panelOpen}
+              aria-controls={panelId}
+              onClick={() => setPanelOpen((open) => !open)}
+              className={cn(
+                PRIMARY_BUTTON,
+                "bg-card text-card-foreground px-3.5 md:hidden",
+              )}
+            >
+              In progress <ShelfPips count={inProgress.length} />
+            </button>
+            {!opened && <ViewSwitch view={view} onViewChange={onViewChange} />}
+            <Link
+              to="/save"
+              className={cn(PRIMARY_BUTTON, "hidden md:inline-flex")}
+            >
+              + Save
+            </Link>
+          </div>
+        </div>
+
+        {opened ? (
+          openedItem && (
+            <OpenItem
+              key={openedItem.id}
+              item={openedItem}
+              spaceName={space.name}
+              onBack={closeOpened}
+              onFinish={() => finish.mutate(openedItem.id)}
+              onSaveStop={(stop) => {
+                markUnfinished.mutate({ id: openedItem.id, stop });
+                setOpened(null);
+              }}
+              onAddToNote={addToNote}
+              onDone={() => setOpened(null)}
+            />
+          )
+        ) : view === "deck" ? (
+          <div className="flex flex-1 flex-col items-center justify-center">
+            <Deck
+              deck={deck.deck}
+              tint={space.colour}
+              looped={deck.looped}
+              shelfFull={shelfFull}
+              onRelease={onRelease}
+              onLater={deck.later}
+              onOpen={onOpen}
+            />
+            <UndoToast
+              message={deck.undo && `Released “${deck.undo.title}”`}
+              onUndo={onUndo}
+            />
+          </div>
+        ) : (
+          <>
+            <ItemList items={deck.deck} onRelease={onRelease} onOpen={onOpen} />
+            <UndoToast
+              message={deck.undo && `Released “${deck.undo.title}”`}
+              onUndo={onUndo}
+            />
+          </>
+        )}
+      </Workspace>
+      {/* Always beside the workspace on desktop; on the phone it opens from the header, or when a swap needs it. */}
+      <div
+        id={panelId}
+        className={cn(
+          panelOpen || swapping ? "contents" : "hidden md:contents",
+        )}
+      >
+        <SpaceNotesPanel
+          space={space}
+          shelf={inProgress}
+          swapping={swapping}
+          onResume={onResume}
+          onSetBack={onSetBack}
+          onCancelSwap={() => setPendingId(null)}
+        />
+      </div>
+    </>
+  );
+}
+
+function ViewSwitch({
+  view,
+  onViewChange,
+}: {
+  view: View;
+  onViewChange: (view: View) => void;
+}) {
+  const segment = (on: boolean) =>
+    cn(
+      "focus-visible:outline-ring grid h-11 w-11 place-items-center rounded-full focus-visible:outline-2",
+      on && "bg-card",
+    );
+  return (
+    <div
+      role="group"
+      aria-label="View"
+      className="bg-accent flex rounded-full p-0.75"
+    >
+      <button
+        type="button"
+        aria-label="Deck view"
+        aria-pressed={view === "deck"}
+        onClick={() => onViewChange("deck")}
+        className={segment(view === "deck")}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          className="size-4.5"
+        >
+          <rect x="6" y="7" width="12" height="14" rx="2" />
+          <path d="M8 4h8" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        aria-label="List view"
+        aria-pressed={view === "list"}
+        onClick={() => onViewChange("list")}
+        className={segment(view === "list")}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          className="size-4.5"
+        >
+          <path d="M8 6h12M8 12h12M8 18h12" />
+          <circle cx="4" cy="6" r="1" />
+          <circle cx="4" cy="12" r="1" />
+          <circle cx="4" cy="18" r="1" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+/** One dot per shelf slot; clay once the shelf is full. */
+function ShelfPips({ count }: { count: number }) {
+  const full = count >= SHELF_SIZE;
+  return (
+    <span aria-hidden="true" className="flex gap-0.75">
+      {Array.from({ length: SHELF_SIZE }, (_, i) => (
+        <span
+          key={i}
+          className={cn(
+            "size-1.75 rounded-full",
+            i < count
+              ? full
+                ? "bg-warn"
+                : "bg-progress"
+              : "border-space-sage border",
+          )}
+        />
+      ))}
+    </span>
   );
 }
