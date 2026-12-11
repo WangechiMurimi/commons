@@ -7,6 +7,9 @@ import { AuthRepositoryContext } from "@/features/auth/use-auth";
 import { NotesRepositoryContext } from "@/features/notes/use-notes";
 import { createInMemoryNotesRepository } from "@/features/notes/notes-repository";
 import type { NotesRepository } from "@/features/notes/notes-repository";
+import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
+import type { SpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
+import { SpaceNotesRepositoryContext } from "@/features/space-notes/use-space-note";
 import { createInMemorySpacesRepository } from "@/features/spaces/spaces-repository";
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
@@ -21,17 +24,22 @@ export function AppProviders({
   authRepository,
   notesRepository,
   spacesRepository,
+  spaceNotesRepository,
   queryClient,
 }: {
   children: ReactNode;
   authRepository?: AuthRepository;
   notesRepository?: NotesRepository;
   spacesRepository?: SpacesRepository;
+  spaceNotesRepository?: SpaceNotesRepository;
   queryClient?: QueryClient;
 }) {
   const [defaultClient] = useState(() => new QueryClient());
   const [defaultNotes] = useState(() => createInMemoryNotesRepository());
   const [defaultSpaces] = useState(() => createInMemorySpacesRepository());
+  const [defaultSpaceNotes] = useState(() =>
+    createInMemorySpaceNotesRepository(),
+  );
   const [defaultAuth] = useState(() =>
     createInMemoryAuthRepository({ accounts: DEMO_ACCOUNTS }),
   );
@@ -45,7 +53,11 @@ export function AppProviders({
           <SpacesRepositoryContext.Provider
             value={spacesRepository ?? defaultSpaces}
           >
-            {children}
+            <SpaceNotesRepositoryContext.Provider
+              value={spaceNotesRepository ?? defaultSpaceNotes}
+            >
+              {children}
+            </SpaceNotesRepositoryContext.Provider>
           </SpacesRepositoryContext.Provider>
         </NotesRepositoryContext.Provider>
       </AuthRepositoryContext.Provider>
