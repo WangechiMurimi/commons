@@ -19,6 +19,13 @@ During the build phase (#92), the front end follows the design canvas. This file
 | Shared spaces            | "Designed later"                                           | SHR-1 to 4                                                           |
 | Names and colours        | "Let go"; six space colours                                | "Recently Deleted" in requirements; colours per ADR 0017             |
 | In-progress and capacity | In-progress items use slots                                | Agrees (ADR 0016)                                                    |
+| Still want this?         | No read-later pass limit                                   | Keep-or-release prompt after a set number of passes (DECK-3)         |
+| Shelf size               | 8 slots                                                    | About three (LIFE-3)                                                 |
+| Shelf swap               | Set back from the shelf adds 15 days, once                 | Not finished adds one month (LIFE-3)                                 |
+| Let go countdown         | "30 days left" on every row                                | Per-item days left (LIFE-4); needs a let-go timestamp                |
+| Space note audio         | "Record thought" adds typed text; fake audio player        | Record, play back and delete audio (SPC-3)                           |
+| Shared space limit       | 10 slots for Our travels                                   | Open question (LIFE-5); build uses the personal number               |
+| Manage shared spaces     | Manage spaces lists personal spaces only                   | Users manage their spaces, shared ones included (SPC-1)              |
 
 ## Build before the canvas build phase
 
