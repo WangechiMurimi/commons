@@ -8,6 +8,7 @@ import {
   daysUntilDeleted,
   hasFreeSlot,
   isExpiringSoon,
+  restoreOptions,
 } from "./rules";
 import type { Space } from "@/features/spaces/space-schema";
 
@@ -83,5 +84,22 @@ describe("timers", () => {
     const later = { expiresAt: at(9) } as Item;
     const sooner = { expiresAt: at(2) } as Item;
     expect(byUrgency([later, sooner])).toEqual([sooner, later]);
+  });
+});
+
+describe("restoreOptions", () => {
+  const expiredWith = (restoreDaysUsed: number) =>
+    ({ letGoReason: "Expired", restoreDaysUsed }) as Item;
+
+  it("offers 7 days or 2 weeks before any restore", () => {
+    expect(restoreOptions(expiredWith(0))).toEqual([7, 14]);
+  });
+
+  it("offers only 7 days after one 7-day restore", () => {
+    expect(restoreOptions(expiredWith(7))).toEqual([7]);
+  });
+
+  it("offers nothing once the 14 days are used", () => {
+    expect(restoreOptions(expiredWith(14))).toEqual([]);
   });
 });

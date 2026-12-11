@@ -12,6 +12,10 @@ export const NOT_FINISHED_BONUS_DAYS = 30;
 export const LET_GO_RETENTION_DAYS = 30;
 /** "90 days" on the canvas save sheet; the timer length is an open question. */
 export const ITEM_TIMER_DAYS = 90;
+/** Restoring an expired item: 7 days twice, or 2 weeks once (ADR 0018). */
+export const EXPIRED_RESTORE_DAYS = [7, 14] as const;
+export const EXPIRED_RESTORE_ALLOWANCE_DAYS = 14;
+export type RestoreDays = (typeof EXPIRED_RESTORE_DAYS)[number];
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -39,6 +43,15 @@ export function daysUntilDeleted(
 ) {
   if (!item.deletedAt) return LET_GO_RETENTION_DAYS;
   return daysUntil(addDays(item.deletedAt, LET_GO_RETENTION_DAYS), now);
+}
+
+/** The restore lengths an expired item still has. */
+export function restoreOptions(
+  item: Pick<Item, "restoreDaysUsed">,
+): RestoreDays[] {
+  return EXPIRED_RESTORE_DAYS.filter(
+    (days) => item.restoreDaysUsed + days <= EXPIRED_RESTORE_ALLOWANCE_DAYS,
+  );
 }
 
 /** Soonest expiry first; ties keep their existing order. */

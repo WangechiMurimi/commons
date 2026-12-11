@@ -43,6 +43,8 @@ export const ItemSchema = z.object({
    * it stacks with the swap bonus, are open PRD questions (docs/prd.md, Open questions).
    */
   notFinishedBonusUsed: z.boolean(),
+  /** Restore days spent on this item after it expired, out of 14 (ADR 0018). */
+  restoreDaysUsed: z.int().min(0).max(14),
 });
 
 export const NewItemSchema = ItemSchema.pick({

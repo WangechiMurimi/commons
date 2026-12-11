@@ -3,7 +3,9 @@ import {
   createInMemoryItemsRepository,
   DuplicateItemError,
   ItemNotFoundError,
+  RestoreNotAllowedError,
 } from "./items-repository";
+import type { ItemsRepository } from "./items-repository";
 import {
   DAY_MS,
   ITEM_TIMER_DAYS,
@@ -16,8 +18,9 @@ const NOW = new Date("2026-12-11T12:00:00.000Z");
 /** The ISO time `days` from NOW. */
 const at = (days: number) =>
   new Date(NOW.getTime() + days * DAY_MS).toISOString();
-const repoWith = (seed: Item[] = [], now = () => NOW) =>
-  createInMemoryItemsRepository({ seed, now });
+let clock = NOW;
+const repoWith = (seed: Item[] = []) =>
+  createInMemoryItemsRepository({ seed, now: () => clock });
 
 const item = (n: number, extra: Partial<Item> = {}): Item => ({
   id: `00000000-0000-4000-8000-00000000000${n}`,
@@ -31,8 +34,27 @@ const item = (n: number, extra: Partial<Item> = {}): Item => ({
   status: "waiting",
   swapBonusUsed: false,
   notFinishedBonusUsed: false,
+  restoreDaysUsed: 0,
   ...extra,
 });
+
+const expired = (n: number) =>
+  item(n, {
+    status: "let-go",
+    letGoReason: "Expired",
+    expiresAt: at(-3),
+    deletedAt: at(-3),
+  });
+
+/** Lets the item expire again by moving the clock past its new timer. */
+async function expireNow(repo: ItemsRepository, n: number) {
+  const id = item(n).id;
+  const current = (await repo.list()).find((i) => i.id === id);
+  if (!current) throw new Error(`no item ${n}`);
+  clock = new Date(Date.parse(current.expiresAt) + 1);
+  await repo.list();
+  clock = NOW;
+}
 
 describe("in-memory items repository", () => {
   it("releases an item to Let go and restores it", async () => {
@@ -162,20 +184,48 @@ describe("in-memory items repository", () => {
     expect((await repo.list()).map((i) => i.id)).toEqual([item(2).id]);
   });
 
-  it("gives a restored expired item a fresh timer", async () => {
-    const repo = repoWith([
-      item(1, {
-        status: "let-go",
-        letGoReason: "Expired",
-        expiresAt: at(-3),
-        deletedAt: at(-3),
-      }),
-    ]);
-    expect(await repo.restore(item(1).id)).toMatchObject({
+  it("restores an expired item for 7 days, twice at most", async () => {
+    const repo = repoWith([expired(1)]);
+    expect(await repo.restore(item(1).id, 7)).toMatchObject({
       status: "waiting",
-      expiresAt: at(ITEM_TIMER_DAYS),
+      expiresAt: at(7),
+      restoreDaysUsed: 7,
     });
-    expect((await repo.list())[0]?.status).toBe("waiting");
+    await repo.release(item(1).id);
+    await repo.restore(item(1).id);
+    await expireNow(repo, 1);
+    expect(await repo.restore(item(1).id, 7)).toMatchObject({
+      restoreDaysUsed: 14,
+    });
+    await expireNow(repo, 1);
+    await expect(repo.restore(item(1).id, 7)).rejects.toBeInstanceOf(
+      RestoreNotAllowedError,
+    );
+  });
+
+  it("restores an expired item for 2 weeks only once, and not after a 7-day restore", async () => {
+    const repo = repoWith([expired(1), expired(2)]);
+    expect(await repo.restore(item(1).id, 14)).toMatchObject({
+      expiresAt: at(14),
+      restoreDaysUsed: 14,
+    });
+    await expireNow(repo, 1);
+    await expect(repo.restore(item(1).id, 7)).rejects.toBeInstanceOf(
+      RestoreNotAllowedError,
+    );
+
+    await repo.restore(item(2).id, 7);
+    await expireNow(repo, 2);
+    await expect(repo.restore(item(2).id, 14)).rejects.toBeInstanceOf(
+      RestoreNotAllowedError,
+    );
+  });
+
+  it("asks for a restore length for an expired item", async () => {
+    const repo = repoWith([expired(1)]);
+    await expect(repo.restore(item(1).id)).rejects.toBeInstanceOf(
+      RestoreNotAllowedError,
+    );
   });
 
   it("throws on an unknown id", async () => {

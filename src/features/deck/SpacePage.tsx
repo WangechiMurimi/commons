@@ -105,7 +105,7 @@ function SpaceWorkspace({
 
   function onUndo() {
     if (!deck.undo) return;
-    restore.mutate(deck.undo.id);
+    restore.mutate({ id: deck.undo.id });
     deck.undoRelease();
   }
 
