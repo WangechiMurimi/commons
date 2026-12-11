@@ -9,17 +9,17 @@ describe("SpaceNoteBodySchema", () => {
     expect(SpaceNoteBodySchema.parse("  line one\n\n")).toBe("  line one\n\n");
   });
 
-  it("accepts a 20,000-character note", () => {
-    expect(SpaceNoteBodySchema.safeParse("a".repeat(20_000)).success).toBe(
+  it("accepts a 100,000-character note", () => {
+    expect(SpaceNoteBodySchema.safeParse("a".repeat(100_000)).success).toBe(
       true,
     );
   });
 
-  it("rejects a 20,001-character note", () => {
-    const result = SpaceNoteBodySchema.safeParse("a".repeat(20_001));
+  it("rejects a 100,001-character note", () => {
+    const result = SpaceNoteBodySchema.safeParse("a".repeat(100_001));
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toBe(
-      "Keep the note to 20,000 characters or fewer",
+      "Keep the note to 100,000 characters or fewer",
     );
   });
 });
