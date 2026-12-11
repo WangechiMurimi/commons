@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { LinkSchema, previewFromUrl } from "./link-preview";
 import type { LinkPreview } from "./link-preview";
 
-// TODO(#92): shared spaces get their own limit; reuse the personal number until it is decided.
+// TODO(LIFE-5): shared spaces get their own limit; reuse the personal number until it is decided.
 const SHARED_CAPACITY = PERSONAL_CAPACITY;
 
 const PILL = "h-11 rounded-full px-5 text-sm font-semibold";
