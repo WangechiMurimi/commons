@@ -90,6 +90,8 @@ If the repo has no front-end yet (the stack isn't chosen), update only the snaps
 
 If the repo has a PRD or user stories, check each changed screen against the requirements for its area. When the design and the requirements disagree, follow neither silently: implement the design, and list the conflict under "Needs a decision" with the requirement's ID.
 
+If `AGENTS.md` has a "Build phase" section, the canvas wins: implement the design, append each conflict as a row in `docs/design-prd-backlog.md` (topic, canvas, PRD with requirement ID), and don't stop for it. In the report, only count the new rows.
+
 Run the project's lint, type-check and tests. Fix what this sync broke. Don't fix unrelated failures; mention them.
 
 ## Step 6: Update the snapshot and config

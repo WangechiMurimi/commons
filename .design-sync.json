@@ -5,18 +5,30 @@
   "screens": {
     "Main.dc.html": [
       "src/features/shell/AppShell.tsx",
-      "src/features/shell/AccountMenu.tsx",
-      "src/features/shell/theme.ts",
+      "src/features/deck/SpacePage.tsx",
+      "src/features/deck/Deck.tsx",
+      "src/features/deck/ItemList.tsx",
+      "src/features/deck/OpenItem.tsx",
+      "src/features/space-notes/SpaceNotesPanel.tsx",
       "src/features/recently-deleted/RecentlyDeletedPage.tsx",
-      "src/app/App.tsx",
       "src/index.css"
+    ],
+    "SaveSheet.dc.html": ["src/features/capture/SaveSheet.tsx"],
+    "ManageSpaces.dc.html": ["src/features/spaces/ManageSpacesPage.tsx"],
+    "Settings.dc.html": [
+      "src/features/settings/SettingsPage.tsx",
+      "src/features/shell/theme.ts"
     ],
     "MobileHome.dc.html": [
       "src/features/shell/AppShell.tsx",
-      "src/features/shell/AccountMenu.tsx",
-      "src/index.css"
-    ]
+      "src/features/spaces/SpacesHomePage.tsx"
+    ],
+    "MobileReview.dc.html": [
+      "src/features/deck/SpacePage.tsx",
+      "src/features/deck/Deck.tsx"
+    ],
+    "MobileInProgress.dc.html": ["src/features/space-notes/SpaceNotesPanel.tsx"]
   },
   "last_synced_version": "1796923765-2064",
-  "last_synced_at": "2026-12-10T18:45:24Z"
+  "last_synced_at": "2026-12-10T18:32:22Z"
 }
