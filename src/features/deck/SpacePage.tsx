@@ -215,16 +215,22 @@ function SpaceWorkspace({
           )
         ) : view === "deck" ? (
           <div className="flex flex-1 flex-col items-center justify-center">
-            <Deck
-              deck={deck.deck}
-              tint={space.colour}
-              end={deck.end}
-              shelfFull={shelfFull}
-              onRelease={onRelease}
-              onLater={deck.later}
-              onOpen={onOpen}
-              onGoRound={deck.goRound}
-            />
+            {items === undefined ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Loading cards…
+              </p>
+            ) : (
+              <Deck
+                deck={deck.deck}
+                tint={space.colour}
+                end={deck.end}
+                shelfFull={shelfFull}
+                onRelease={onRelease}
+                onLater={deck.later}
+                onOpen={onOpen}
+                onGoRound={deck.goRound}
+              />
+            )}
             <UndoToast
               message={deck.undo && `Released “${deck.undo.title}”`}
               onUndo={onUndo}
