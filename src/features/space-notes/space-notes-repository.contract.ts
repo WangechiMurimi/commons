@@ -44,7 +44,7 @@ export function describeSpaceNotesRepositoryContract(
       const repo = make();
       await repo.save(SPACE_A, "Kept");
       await expect(
-        repo.save(SPACE_A, "a".repeat(20_001)),
+        repo.save(SPACE_A, "a".repeat(100_001)),
       ).rejects.toBeInstanceOf(ZodError);
       expect((await repo.get(SPACE_A))?.body).toBe("Kept");
     });
