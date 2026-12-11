@@ -1,9 +1,389 @@
+import { useEffect, useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { Link, useSearchParams } from "react-router";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NewItemSchema } from "@/features/items/item-schema";
+import { DuplicateItemError } from "@/features/items/items-repository";
+import {
+  ITEM_TIMER_DAYS,
+  PERSONAL_CAPACITY,
+  slotsUsed,
+} from "@/features/items/rules";
+import { useItems, useSaveItem } from "@/features/items/use-items";
+import { SpaceSwatch } from "@/features/spaces/SpaceSwatch";
+import { personalSlotsUsed } from "@/features/spaces/space-counts";
+import type { Space } from "@/features/spaces/space-schema";
+import { useSpaces } from "@/features/spaces/use-spaces";
 import { usePageTitle } from "@/lib/use-page-title";
+import { cn } from "@/lib/utils";
+import { LinkSchema, previewFromUrl } from "./link-preview";
+import type { LinkPreview } from "./link-preview";
 
-// TODO(#92): replaced by the SaveSheet.dc.html screen.
+// TODO(#92): shared spaces get their own limit; reuse the personal number until it is decided.
+const SHARED_CAPACITY = PERSONAL_CAPACITY;
+
+const PILL = "h-11 rounded-full px-5 text-sm font-semibold";
+const FIELD =
+  "border-border bg-muted rounded-xl border px-3.5 text-base md:text-sm";
+
+function initialLink(params: URLSearchParams) {
+  const parsed = LinkSchema.safeParse(params.get("url"));
+  return parsed.success ? parsed.data : "";
+}
+
 export function SaveSheetPage() {
   usePageTitle("Save a link");
+  const [params] = useSearchParams();
+  const spaces = useSpaces();
+  const items = useItems();
+
+  if (spaces.isPending || items.isPending)
+    return <PageFrame>Loading…</PageFrame>;
+  if (spaces.isError || items.isError || !spaces.data || !items.data)
+    return (
+      <PageFrame>
+        <p role="alert" className="text-destructive text-sm">
+          Could not load your spaces. Please refresh the page.
+        </p>
+      </PageFrame>
+    );
+
   return (
-    <h1 className="font-heading text-title-sm font-normal">Save a link</h1>
+    <PageFrame>
+      <SaveForm
+        spaces={spaces.data}
+        items={items.data}
+        defaultLink={initialLink(params)}
+      />
+    </PageFrame>
+  );
+}
+
+function PageFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx-auto w-full max-w-155">
+      <section className="bg-card text-card-foreground shadow-card rounded-panel p-5 md:p-7">
+        <h1 className="font-heading text-title-sm font-normal">Save a link</h1>
+        {children}
+      </section>
+    </div>
+  );
+}
+
+type Items = NonNullable<ReturnType<typeof useItems>["data"]>;
+
+interface Slots {
+  left: number;
+  full: boolean;
+}
+
+function slotsFor(space: Space, items: Items, spaces: Space[]): Slots {
+  const used = space.shared
+    ? slotsUsed(items, [space.id])
+    : personalSlotsUsed(items, spaces);
+  const capacity = space.shared ? SHARED_CAPACITY : PERSONAL_CAPACITY;
+  const left = Math.max(capacity - used, 0);
+  return { left, full: left === 0 };
+}
+
+function SaveForm({
+  spaces,
+  items,
+  defaultLink,
+}: {
+  spaces: Space[];
+  items: Items;
+  defaultLink: string;
+}) {
+  const saveItem = useSaveItem();
+  const radioName = useId();
+  const [link, setLink] = useState(defaultLink);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Space | null>(null);
+
+  const slots = new Map(spaces.map((s) => [s.id, slotsFor(s, items, spaces)]));
+  const isFull = (s: Space) => slots.get(s.id)?.full ?? true;
+  const personal = spaces.filter((s) => !s.shared);
+  const personalLeft = Math.max(
+    PERSONAL_CAPACITY - personalSlotsUsed(items, spaces),
+    0,
+  );
+  const personalFull = personal.length > 0 && personalLeft === 0;
+
+  const current =
+    spaces.find((s) => s.id === picked) ??
+    spaces.find((s) => !isFull(s)) ??
+    spaces[0];
+  const preview = previewFromUrl(link);
+  const isDuplicate =
+    !!preview &&
+    !!current &&
+    items.some(
+      (i) =>
+        i.spaceId === current.id &&
+        i.url === preview.url &&
+        i.status !== "let-go",
+    );
+  const duplicateMessage = current
+    ? `This link is already in ${current.name}.`
+    : null;
+  const blocked = !current || isFull(current);
+  const cantSave = !preview || blocked || isDuplicate;
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!preview || !current || cantSave) return;
+    const parsed = NewItemSchema.safeParse({
+      spaceId: current.id,
+      url: preview.url,
+      title: preview.title,
+      source: preview.source,
+      kind: preview.kind,
+      meta: "",
+      note: note || undefined,
+    });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "Check the link and note");
+      return;
+    }
+    setError(null);
+    saveItem.mutate(parsed.data, {
+      onSuccess: () => setSaved(current),
+      onError: (e) =>
+        setError(
+          e instanceof DuplicateItemError
+            ? (duplicateMessage ?? "This link is already saved.")
+            : "Could not save the link. Please try again.",
+        ),
+    });
+  }
+
+  if (saved) {
+    return (
+      <SavedPanel
+        space={saved}
+        onAgain={() => {
+          setSaved(null);
+          setLink("");
+          setNote("");
+          setError(null);
+        }}
+      />
+    );
+  }
+
+  const message = isDuplicate ? duplicateMessage : error;
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-5">
+      <div className="space-y-1.5">
+        <Label htmlFor="save-link" className="font-semibold">
+          Link
+        </Label>
+        <Input
+          id="save-link"
+          type="url"
+          inputMode="url"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          placeholder="Paste a link from any platform"
+          className={cn(FIELD, "h-11")}
+        />
+        {preview && <PreviewCard preview={preview} />}
+      </div>
+
+      <fieldset>
+        <legend className="mb-1 text-sm font-semibold">Space</legend>
+        <p className="text-muted-foreground mb-2 text-sm">
+          {personalLeft} of {PERSONAL_CAPACITY} personal slots free
+        </p>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {spaces.map((space) => {
+            const full = isFull(space);
+            const left = slots.get(space.id)?.left ?? 0;
+            const checked = current?.id === space.id;
+            return (
+              <label
+                key={space.id}
+                className={cn(
+                  "has-focus-visible:outline-ring flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2",
+                  checked
+                    ? "bg-accent border-primary border-2"
+                    : "bg-card border-border",
+                  full && "cursor-not-allowed opacity-60",
+                )}
+              >
+                <input
+                  type="radio"
+                  name={radioName}
+                  value={space.id}
+                  checked={checked}
+                  disabled={full}
+                  onChange={() => setPicked(space.id)}
+                  className="sr-only"
+                />
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <SpaceSwatch colour={space.colour} />
+                  <span>{space.name}</span>
+                </span>
+                <small className="text-muted-foreground text-xs whitespace-nowrap">
+                  {space.shared
+                    ? `${left} free · shared`
+                    : full
+                      ? "Full"
+                      : "Personal pool"}
+                </small>
+              </label>
+            );
+          })}
+        </div>
+        {personalFull && (
+          <div
+            role="status"
+            className="bg-warn-wash text-warn mt-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5"
+          >
+            <span>Your personal spaces are full.</span>
+            <Link to="/" className="font-semibold underline">
+              Review a space →
+            </Link>
+          </div>
+        )}
+        {message && (
+          <p
+            role="alert"
+            className="bg-accent mt-2.5 rounded-xl px-3.5 py-2.5 text-sm"
+          >
+            {message}
+          </p>
+        )}
+      </fieldset>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="save-note" className="font-semibold">
+          Note
+          <span className="text-muted-foreground font-normal">· optional</span>
+        </Label>
+        <textarea
+          id="save-note"
+          rows={2}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Why are you saving this?"
+          className={cn(
+            FIELD,
+            "focus-visible:outline-ring w-full resize-y py-3 focus-visible:outline-2 focus-visible:outline-offset-2",
+          )}
+        />
+      </div>
+
+      <div className="flex justify-end gap-2.5">
+        <Button asChild variant="secondary" className={cn(PILL)}>
+          <Link to="/">Cancel</Link>
+        </Button>
+        <Button
+          type="submit"
+          disabled={cantSave || saveItem.isPending}
+          className={cn(PILL, "px-6")}
+        >
+          Save
+        </Button>
+      </div>
+
+      <BookmarkletChip />
+    </form>
+  );
+}
+
+function PreviewCard({ preview }: { preview: LinkPreview }) {
+  return (
+    <div className="border-line mt-3 flex items-center gap-3.5 rounded-xl border p-3">
+      <div
+        aria-hidden="true"
+        className="bg-accent size-14 w-18 shrink-0 rounded-lg"
+      />
+      <div className="min-w-0">
+        <b className="block truncate">{preview.title}</b>
+        <small className="text-muted-foreground text-sm">
+          {preview.source} · {preview.kindLabel}
+        </small>
+      </div>
+    </div>
+  );
+}
+
+function SavedPanel({ space, onAgain }: { space: Space; onAgain: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <div className="px-0 py-6 text-center">
+      <span
+        aria-hidden="true"
+        className="bg-accent text-primary inline-grid size-14 place-items-center rounded-full"
+      >
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="M5 12l5 5 9-10" />
+        </svg>
+      </span>
+      <h2
+        ref={heading}
+        tabIndex={-1}
+        className="font-heading text-title-sm mt-3.5 mb-1.5 font-normal outline-none"
+      >
+        Saved to {space.name}
+      </h2>
+      <p className="text-muted-foreground mb-5">
+        You have {ITEM_TIMER_DAYS} days to get to it.
+      </p>
+      <div className="flex flex-wrap justify-center gap-2.5">
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={onAgain}
+          className={cn(PILL)}
+        >
+          Save another
+        </Button>
+        <Button asChild className={PILL}>
+          <Link to={`/s/${space.id}`}>Go to {space.name}</Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function BookmarkletChip() {
+  const anchor = useRef<HTMLAnchorElement>(null);
+  // React 19 refuses javascript: URLs in JSX, so the href is set on the node.
+  useEffect(() => {
+    const target = `${window.location.origin}/save?url=`;
+    anchor.current?.setAttribute(
+      "href",
+      `javascript:window.location.href=${JSON.stringify(target)}+encodeURIComponent(window.location.href)`,
+    );
+  }, []);
+  return (
+    <div className="border-line flex flex-wrap items-center gap-3 border-t pt-4">
+      <a
+        ref={anchor}
+        href="/save"
+        className="border-border bg-background rounded-chip focus-visible:outline-ring inline-flex min-h-11 items-center border border-dashed px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        + Send to Commons
+      </a>
+      <small className="text-muted-foreground min-w-55 flex-1 text-sm">
+        Drag this to your bookmarks bar to save any page you’re on.
+      </small>
+    </div>
   );
 }
