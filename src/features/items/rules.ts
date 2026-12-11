@@ -7,6 +7,8 @@ export const SHELF_SIZE = 8;
 export const EXPIRING_SOON_DAYS = 7;
 export const SWAP_BONUS_DAYS = 15;
 export const LET_GO_RETENTION_DAYS = 30;
+/** "90 days" on the canvas save sheet; the timer length is an open question. */
+export const ITEM_TIMER_DAYS = 90;
 
 export function isExpiringSoon(item: Pick<Item, "daysLeft">) {
   return item.daysLeft <= EXPIRING_SOON_DAYS;

@@ -1,6 +1,6 @@
 import { Outlet, Route, Routes } from "react-router";
 import { LoginPage } from "@/features/auth/LoginPage";
-import { AddPage } from "@/features/capture/AddPage";
+import { SaveSheetPage } from "@/features/capture/SaveSheetPage";
 import { SpacePage } from "@/features/deck/SpacePage";
 import { RecentlyDeletedPage } from "@/features/recently-deleted/RecentlyDeletedPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
@@ -30,7 +30,7 @@ export function App() {
           </Route>
         </Route>
         <Route element={<WorkspaceLayout />}>
-          <Route path="/save" element={<AddPage />} />
+          <Route path="/save" element={<SaveSheetPage />} />
           <Route path="/spaces" element={<ManageSpacesPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>

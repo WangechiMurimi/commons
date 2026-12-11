@@ -1,4 +1,5 @@
 import type { Item } from "@/features/items/item-schema";
+import type { SpaceNote } from "@/features/space-notes/space-note-schema";
 import type { Space } from "@/features/spaces/space-schema";
 
 // Sample content from the design canvas, so the in-memory build has something
@@ -289,3 +290,23 @@ export const DEMO_ITEMS: Item[] = [
     ),
   ),
 ];
+
+const NOTES: Record<keyof typeof DEMO_SPACE_IDS, string[]> = {
+  design: [
+    "What makes an interface feel deliberate rather than restrictive?",
+    "Thinking about the relationship between space and attention.",
+  ],
+  read: ["Saving is not the same as reading."],
+  world: ["Places to learn about, not just look at."],
+  joys: ["Things that made today lighter."],
+  travels: ["Shared space. Designed later."],
+};
+
+/** The canvas shows a space note as separate thoughts; they're stored as paragraphs of one body. */
+export const DEMO_SPACE_NOTES: SpaceNote[] = Object.entries(NOTES).map(
+  ([key, thoughts]) => ({
+    spaceId: DEMO_SPACE_IDS[key as keyof typeof DEMO_SPACE_IDS],
+    body: thoughts.join("\n\n"),
+    updatedAt: CREATED,
+  }),
+);

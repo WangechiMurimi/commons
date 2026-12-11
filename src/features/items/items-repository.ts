@@ -1,6 +1,6 @@
-import { StopSchema } from "./item-schema";
-import type { Item, LetGoReason } from "./item-schema";
-import { SWAP_BONUS_DAYS } from "./rules";
+import { NewItemSchema, StopSchema } from "./item-schema";
+import type { Item, LetGoReason, NewItem } from "./item-schema";
+import { ITEM_TIMER_DAYS, SWAP_BONUS_DAYS } from "./rules";
 
 export class ItemNotFoundError extends Error {
   constructor(id: string) {
@@ -9,9 +9,21 @@ export class ItemNotFoundError extends Error {
   }
 }
 
+export class DuplicateItemError extends Error {
+  constructor(url: string) {
+    super(`${url} is already in this space`);
+    this.name = "DuplicateItemError";
+  }
+}
+
 export interface ItemsRepository {
   /** Most recently changed first, so the shelf and Let go list newest first. */
   list(): Promise<Item[]>;
+  /**
+   * Adds a waiting item with a fresh timer. Throws ZodError on invalid input and
+   * DuplicateItemError when the link is already waiting or in progress in that space.
+   */
+  save(input: NewItem): Promise<Item>;
   /** Moves the item to Let go. */
   release(id: string): Promise<Item>;
   /** Moves the item to Let go as finished, leaving the shelf. */
@@ -47,6 +59,26 @@ export function createInMemoryItemsRepository(
   return {
     async list() {
       return [...items];
+    },
+    async save(input) {
+      const parsed = NewItemSchema.parse(input);
+      const duplicate = items.some(
+        (i) =>
+          i.spaceId === parsed.spaceId &&
+          i.url === parsed.url &&
+          i.status !== "let-go",
+      );
+      if (duplicate) throw new DuplicateItemError(parsed.url);
+      const item: Item = {
+        ...parsed,
+        note: parsed.note || undefined,
+        id: crypto.randomUUID(),
+        daysLeft: ITEM_TIMER_DAYS,
+        status: "waiting",
+        swapBonusUsed: false,
+      };
+      items = [item, ...items];
+      return item;
     },
     async release(id) {
       return update(id, letGo("Released"));
