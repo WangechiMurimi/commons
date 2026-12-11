@@ -54,7 +54,7 @@ export function SpacePage() {
 
   if (!space) return <Workspace>{null}</Workspace>;
 
-  // Keyed so the deck order, loop marker and open item start fresh in each space.
+  // Keyed so the deck order, pass and open item start fresh in each space.
   return (
     <SpaceWorkspace
       key={space.id}
@@ -218,11 +218,12 @@ function SpaceWorkspace({
             <Deck
               deck={deck.deck}
               tint={space.colour}
-              looped={deck.looped}
+              end={deck.end}
               shelfFull={shelfFull}
               onRelease={onRelease}
               onLater={deck.later}
               onOpen={onOpen}
+              onGoRound={deck.goRound}
             />
             <UndoToast
               message={deck.undo && `Released “${deck.undo.title}”`}

@@ -9,8 +9,8 @@ type DeckState = {
   order: string[];
   /** Ids this session took out of the deck, so a refetch doesn't deal them back in. */
   dismissed: string[];
-  laterSeen: string[];
-  looped: boolean;
+  /** Ids put off with Later this pass; the pass ends once every card left is among them. */
+  putOff: string[];
   undo: Undo | null;
 };
 
@@ -21,13 +21,13 @@ type DeckAction =
   | { type: "take"; ids: string[]; id: string }
   | { type: "putBack"; ids: string[]; id: string }
   | { type: "forget"; id: string }
+  | { type: "goRound" }
   | { type: "clearUndo" };
 
 const INITIAL: DeckState = {
   order: [],
   dismissed: [],
-  laterSeen: [],
-  looped: false,
+  putOff: [],
   undo: null,
 };
 
@@ -38,15 +38,10 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
     case "later": {
       const [top, ...rest] = action.ids;
       if (top === undefined) return state;
-      const order = [...rest, top];
-      const laterSeen = [...state.laterSeen, top];
-      const next = order[0];
       return {
         ...state,
-        order,
-        laterSeen,
-        looped:
-          state.looped || (next !== undefined && laterSeen.includes(next)),
+        order: [...rest, top],
+        putOff: [...without(state.putOff, top), top],
         undo: null,
       };
     }
@@ -87,6 +82,8 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
       };
     case "forget":
       return { ...state, dismissed: without(state.dismissed, action.id) };
+    case "goRound":
+      return { ...state, putOff: [], undo: null };
     case "clearUndo":
       return { ...state, undo: null };
   }
@@ -111,15 +108,24 @@ export function arrangeDeck(
   return deck;
 }
 
-/** Session state for one space's deck: order, the loop marker and release undo. */
+export type DeckEnd = "done" | "saved";
+
+/** Session state for one space's deck: order, the pass, and release undo. */
 export function useDeck(waiting: Item[]) {
   const [state, dispatch] = useReducer(reducer, INITIAL);
   const deck = arrangeDeck(state.order, state.dismissed, waiting);
   const ids = deck.map((item) => item.id);
+  // A space with nothing waiting counts as done, so it shares the end card.
+  const end: DeckEnd | null =
+    deck.length === 0
+      ? "done"
+      : ids.every((id) => state.putOff.includes(id))
+        ? "saved"
+        : null;
 
   return {
     deck,
-    looped: state.looped,
+    end,
     undo: state.undo,
     later: () => dispatch({ type: "later", ids }),
     release: (item: Item) =>
@@ -128,6 +134,7 @@ export function useDeck(waiting: Item[]) {
     take: (id: string) => dispatch({ type: "take", ids, id }),
     putBack: (id: string) => dispatch({ type: "putBack", ids, id }),
     forget: (id: string) => dispatch({ type: "forget", id }),
+    goRound: () => dispatch({ type: "goRound" }),
     clearUndo: () => dispatch({ type: "clearUndo" }),
   };
 }
