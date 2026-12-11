@@ -63,12 +63,12 @@ A Vite + React SPA for curated, finite content consumption: a unified reader, in
 
 Add each item when its milestone starts, and ask first.
 
-| Item                           | Gap it fills                                  | Source                                  |
-| ------------------------------ | --------------------------------------------- | --------------------------------------- |
-| Supabase (Postgres, Auth, RLS) | Per-user data; password and Google sign-in    | ADR 0001, 0003, 0015; CLI set up in #23 |
-| Hono on Netlify functions      | Server-side feed fetching (browsers hit CORS) | ADR 0010                                |
-| RSS/Atom feed parser           | Reads untrusted feed XML                      | ADR 0010                                |
-| Netlify scheduled functions    | Polling feeds; expiring items                 | ADR 0008, 0010                          |
+| Item                           | Gap it fills                               | Source                                  |
+| ------------------------------ | ------------------------------------------ | --------------------------------------- |
+| Supabase (Postgres, Auth, RLS) | Per-user data; password and Google sign-in | ADR 0001, 0003, 0015; CLI set up in #23 |
+| Supabase Edge Functions        | Save endpoint; server-side fetching (CORS) | ADR 0014                                |
+| RSS/Atom feed parser           | Reads untrusted feed XML                   | ADR 0010                                |
+| `pg_cron`                      | Polling feeds; expiring and deleting items | ADR 0008, 0010, 0014                    |
 
 ## Layout
 

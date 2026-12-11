@@ -17,6 +17,6 @@ Each file records one decision: context, decision and consequences. New decision
 | [0011](0011-server-first-storage.md)                  | Store data on the server, not device-first                          | Accepted           |
 | [0012](0012-shared-space-sync.md)                     | Sync shared spaces by polling first, real-time later                | Proposed           |
 | [0013](0013-load-embeds-on-tap.md)                    | Load embeds only on tap                                             | Proposed           |
-| [0014](0014-server-side-runtime.md)                   | Server-side runtime for endpoints, fetching and jobs                | Proposed           |
+| [0014](0014-server-side-runtime.md)                   | Server-side runtime for endpoints, fetching and jobs                | Accepted           |
 | [0015](0015-data-model.md)                            | Data model: shared items, per-member state                          | Proposed           |
 | [0016](0016-capacity-counts-in-progress-items.md)     | Count in-progress items toward capacity                             | Accepted           |

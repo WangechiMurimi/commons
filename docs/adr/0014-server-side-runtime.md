@@ -1,6 +1,6 @@
 # 0014. Server-side runtime for endpoints, fetching and jobs
 
-Status: proposed · 2026-12-06
+Status: accepted · 2026-12-11
 
 ## Context
 
