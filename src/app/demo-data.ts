@@ -52,6 +52,9 @@ export const DEMO_SPACES: Space[] = [
   },
 ];
 
+type SpaceKey = keyof typeof DEMO_SPACE_IDS;
+const SPACE_KEYS: SpaceKey[] = ["design", "read", "world", "joys", "travels"];
+
 type Sample = Pick<Item, "source" | "kind" | "title" | "meta" | "daysLeft"> &
   Partial<Pick<Item, "note" | "excerpt" | "stop">>;
 
@@ -284,10 +287,8 @@ function toItem(spaceId: string, sample: Sample): Item {
 
 export const DEMO_ITEMS: Item[] = [
   ...DESIGN_SHELF.map((s) => toItem(DEMO_SPACE_IDS.design, s)),
-  ...Object.entries(WAITING).flatMap(([key, samples]) =>
-    samples.map((s) =>
-      toItem(DEMO_SPACE_IDS[key as keyof typeof DEMO_SPACE_IDS], s),
-    ),
+  ...SPACE_KEYS.flatMap((key) =>
+    WAITING[key].map((s) => toItem(DEMO_SPACE_IDS[key], s)),
   ),
 ];
 
@@ -303,10 +304,8 @@ const NOTES: Record<keyof typeof DEMO_SPACE_IDS, string[]> = {
 };
 
 /** The canvas shows a space note as separate thoughts; they're stored as paragraphs of one body. */
-export const DEMO_SPACE_NOTES: SpaceNote[] = Object.entries(NOTES).map(
-  ([key, thoughts]) => ({
-    spaceId: DEMO_SPACE_IDS[key as keyof typeof DEMO_SPACE_IDS],
-    body: thoughts.join("\n\n"),
-    updatedAt: CREATED,
-  }),
-);
+export const DEMO_SPACE_NOTES: SpaceNote[] = SPACE_KEYS.map((key) => ({
+  spaceId: DEMO_SPACE_IDS[key],
+  body: NOTES[key].join("\n\n"),
+  updatedAt: CREATED,
+}));
