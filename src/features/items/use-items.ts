@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 import type { NewItem } from "./item-schema";
 import type { ItemsRepository } from "./items-repository";
+import type { RestoreDays } from "./rules";
 
 export const ItemsRepositoryContext = createContext<ItemsRepository | null>(
   null,
@@ -45,4 +46,6 @@ export const useMarkUnfinished = () =>
 export const useSetBackItem = () =>
   useItemsMutation((repo, id: string) => repo.setBack(id));
 export const useRestoreItem = () =>
-  useItemsMutation((repo, id: string) => repo.restore(id));
+  useItemsMutation((repo, { id, days }: { id: string; days?: RestoreDays }) =>
+    repo.restore(id, days),
+  );

@@ -6,7 +6,9 @@ import {
   NOT_FINISHED_BONUS_DAYS,
   SWAP_BONUS_DAYS,
   addDays,
+  restoreOptions,
 } from "./rules";
+import type { RestoreDays } from "./rules";
 
 export class ItemNotFoundError extends Error {
   constructor(id: string) {
@@ -19,6 +21,13 @@ export class DuplicateItemError extends Error {
   constructor(url: string) {
     super(`${url} is already in this space`);
     this.name = "DuplicateItemError";
+  }
+}
+
+export class RestoreNotAllowedError extends Error {
+  constructor(id: string) {
+    super(`Item ${id} has no restore of that length left`);
+    this.name = "RestoreNotAllowedError";
   }
 }
 
@@ -41,8 +50,11 @@ export interface ItemsRepository {
   markUnfinished(id: string, stop: string): Promise<Item>;
   /** Takes the item off the shelf and back into the deck, with the swap bonus once. */
   setBack(id: string): Promise<Item>;
-  /** Returns a Let go item to its space's deck; an expired one gets a fresh timer. */
-  restore(id: string): Promise<Item>;
+  /**
+   * Returns a Let go item to its space's deck. An expired item needs `days` from what
+   * it has left (ADR 0018), or this throws RestoreNotAllowedError.
+   */
+  restore(id: string, days?: RestoreDays): Promise<Item>;
 }
 
 export function createInMemoryItemsRepository(
@@ -110,6 +122,7 @@ export function createInMemoryItemsRepository(
         status: "waiting",
         swapBonusUsed: false,
         notFinishedBonusUsed: false,
+        restoreDaysUsed: 0,
       };
       items = [item, ...items];
       return item;
@@ -143,19 +156,24 @@ export function createInMemoryItemsRepository(
         swapBonusUsed: true,
       }));
     },
-    async restore(id) {
-      return update(id, (item) => ({
-        ...item,
-        status: "waiting",
-        letGoReason: undefined,
-        deletedAt: undefined,
-        // Restored as expired, it would expire again on the next read. Saving an expired
-        // link afresh resets its timer (ADR 0015), so restoring does the same.
-        expiresAt:
-          item.letGoReason === "Expired"
-            ? addDays(now().toISOString(), ITEM_TIMER_DAYS)
-            : item.expiresAt,
-      }));
+    async restore(id, days) {
+      return update(id, (item) => {
+        const restored = {
+          ...item,
+          status: "waiting" as const,
+          letGoReason: undefined,
+          deletedAt: undefined,
+        };
+        if (item.letGoReason !== "Expired") return restored;
+        if (days === undefined || !restoreOptions(item).includes(days)) {
+          throw new RestoreNotAllowedError(id);
+        }
+        return {
+          ...restored,
+          expiresAt: addDays(now().toISOString(), days),
+          restoreDaysUsed: item.restoreDaysUsed + days,
+        };
+      });
     },
   };
 }

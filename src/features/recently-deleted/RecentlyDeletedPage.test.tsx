@@ -21,6 +21,7 @@ const released: Item = {
   letGoReason: "Released",
   swapBonusUsed: false,
   notFinishedBonusUsed: false,
+  restoreDaysUsed: 0,
 };
 
 function renderPage(seed: Item[]) {
@@ -112,5 +113,58 @@ describe("RecentlyDeletedPage", () => {
     expect(await screen.findByRole("listitem")).toHaveTextContent(
       "20 days left",
     );
+  });
+
+  describe("an expired item", () => {
+    const expired = (restoreDaysUsed: number): Item => ({
+      ...released,
+      letGoReason: "Expired",
+      restoreDaysUsed,
+    });
+
+    it("offers to restore it for 7 days or 2 weeks", async () => {
+      const user = userEvent.setup();
+      const repository = renderPage([expired(0)]);
+      const spy = vi.spyOn(repository, "restore");
+      expect(
+        await screen.findByRole("button", {
+          name: "Restore Defaults are decisions for 7 days",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", {
+          name: "Restore Defaults are decisions",
+        }),
+      ).not.toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", {
+          name: "Restore Defaults are decisions for 2 weeks",
+        }),
+      );
+      expect(spy).toHaveBeenCalledWith(released.id, 14);
+      expect(await screen.findByText("Nothing here.")).toBeInTheDocument();
+    });
+
+    it("offers only 7 days after one 7-day restore", async () => {
+      renderPage([expired(7)]);
+      expect(
+        await screen.findByRole("button", {
+          name: "Restore Defaults are decisions for 7 days",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", {
+          name: "Restore Defaults are decisions for 2 weeks",
+        }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says when no restores are left", async () => {
+      renderPage([expired(14)]);
+      const row = await screen.findByRole("listitem");
+      expect(row).toHaveTextContent("No restores left");
+      expect(screen.queryByRole("button", { name: /^Restore / })).toBeNull();
+    });
   });
 });

@@ -39,6 +39,7 @@ const ITEM: Item = {
   status: "waiting",
   swapBonusUsed: false,
   notFinishedBonusUsed: false,
+  restoreDaysUsed: 0,
 };
 
 function renderPage(

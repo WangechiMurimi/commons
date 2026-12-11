@@ -3,13 +3,25 @@ import {
   LET_GO_RETENTION_DAYS,
   daysUntilDeleted,
   hasFreeSlot,
+  restoreOptions,
 } from "@/features/items/rules";
+import type { RestoreDays } from "@/features/items/rules";
 import type { Item } from "@/features/items/item-schema";
 import { useItems, useRestoreItem } from "@/features/items/use-items";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { cn } from "@/lib/utils";
 import { useNow } from "@/lib/use-now";
 import { usePageTitle } from "@/lib/use-page-title";
+
+const RESTORE_LENGTH: Record<RestoreDays, string> = {
+  7: "7 days",
+  14: "2 weeks",
+};
+
+const RESTORE_BUTTON = cn(
+  "border-border bg-card min-h-11 rounded-full border px-3.5 py-2 text-sm",
+  "focus-visible:outline-ring focus-visible:outline-2",
+);
 
 export function RecentlyDeletedPage() {
   usePageTitle("Let go");
@@ -20,7 +32,7 @@ export function RecentlyDeletedPage() {
   const restore = useRestoreItem();
   const [refusal, setRefusal] = useState("");
 
-  function onRestore(item: Item) {
+  function onRestore(item: Item, days?: RestoreDays) {
     // Until the spaces load, a missing space can't be told from a deleted one.
     if (!spaces) return;
     const space = spaces.find((s) => s.id === item.spaceId);
@@ -33,7 +45,7 @@ export function RecentlyDeletedPage() {
       return;
     }
     setRefusal("");
-    restore.mutate(item.id);
+    restore.mutate({ id: item.id, days });
   }
 
   return (
@@ -70,17 +82,32 @@ export function RecentlyDeletedPage() {
             <small className="text-muted-foreground text-sm">
               {daysUntilDeleted(item, now)} days left
             </small>
-            <button
-              type="button"
-              onClick={() => onRestore(item)}
-              aria-label={`Restore ${item.title}`}
-              className={cn(
-                "border-border bg-card min-h-11 rounded-full border px-3.5 py-2 text-sm",
-                "focus-visible:outline-ring focus-visible:outline-2",
-              )}
-            >
-              Restore
-            </button>
+            {item.letGoReason !== "Expired" ? (
+              <button
+                type="button"
+                onClick={() => onRestore(item)}
+                aria-label={`Restore ${item.title}`}
+                className={RESTORE_BUTTON}
+              >
+                Restore
+              </button>
+            ) : restoreOptions(item).length > 0 ? (
+              restoreOptions(item).map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  onClick={() => onRestore(item, days)}
+                  aria-label={`Restore ${item.title} for ${RESTORE_LENGTH[days]}`}
+                  className={RESTORE_BUTTON}
+                >
+                  Restore for {RESTORE_LENGTH[days]}
+                </button>
+              ))
+            ) : (
+              <small className="text-muted-foreground text-sm">
+                No restores left
+              </small>
+            )}
           </li>
         ))}
       </ul>

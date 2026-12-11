@@ -291,6 +291,7 @@ function toItem(spaceId: string, { daysLeft, ...sample }: Sample): Item {
     expiresAt: addDays(LOADED_AT, daysLeft),
     swapBonusUsed: false,
     notFinishedBonusUsed: false,
+    restoreDaysUsed: 0,
     ...sample,
   };
 }
