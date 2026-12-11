@@ -10,19 +10,23 @@ export function RecentlyDeletedPage() {
   usePageTitle("Let go");
   const allItems = useItems().data ?? [];
   const items = allItems.filter((i) => i.status === "let-go");
-  const spaces = useSpaces().data ?? [];
+  const spaces = useSpaces().data;
   const restore = useRestoreItem();
-  const [fullMessage, setFullMessage] = useState("");
+  const [refusal, setRefusal] = useState("");
 
   function onRestore(item: Item) {
+    // Until the spaces load, a missing space can't be told from a deleted one.
+    if (!spaces) return;
     const space = spaces.find((s) => s.id === item.spaceId);
-    if (!hasFreeSlot(allItems, spaces, item.spaceId)) {
-      setFullMessage(
-        `${space?.name ?? "That space"} is full. ${item.title} stays in Let go.`,
-      );
+    if (!space) {
+      setRefusal(`Its space was deleted. ${item.title} stays in Let go.`);
       return;
     }
-    setFullMessage("");
+    if (!hasFreeSlot(allItems, spaces, item.spaceId)) {
+      setRefusal(`${space.name} is full. ${item.title} stays in Let go.`);
+      return;
+    }
+    setRefusal("");
     restore.mutate(item.id);
   }
 
@@ -35,12 +39,12 @@ export function RecentlyDeletedPage() {
         Released, finished and expired items rest here for{" "}
         {LET_GO_RETENTION_DAYS} days.
       </p>
-      {fullMessage && (
+      {refusal && (
         <p
           role="alert"
           className="border-border bg-card mb-3 rounded-xl border px-3.5 py-3 text-sm"
         >
-          {fullMessage}
+          {refusal}
         </p>
       )}
       <ul aria-label="Let go" className="flex flex-col gap-2">
@@ -53,7 +57,7 @@ export function RecentlyDeletedPage() {
               <b className="font-semibold">{item.title}</b>
               <br />
               <small className="text-muted-foreground text-sm">
-                {spaces.find((s) => s.id === item.spaceId)?.name} ·{" "}
+                {spaces?.find((s) => s.id === item.spaceId)?.name} ·{" "}
                 {item.letGoReason}
               </small>
             </span>

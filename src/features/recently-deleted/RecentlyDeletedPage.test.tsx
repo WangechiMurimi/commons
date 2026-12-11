@@ -87,4 +87,22 @@ describe("RecentlyDeletedPage", () => {
       "Defaults are decisions",
     );
   });
+
+  it("keeps the item in Let go when its space has been deleted", async () => {
+    const user = userEvent.setup();
+    const repository = renderPage([
+      { ...released, spaceId: "00000000-0000-4000-8000-00000000dead" },
+    ]);
+    const spy = vi.spyOn(repository, "restore");
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Restore Defaults are decisions",
+      }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Its space was deleted. Defaults are decisions stays in Let go.",
+    );
+    expect(spy).not.toHaveBeenCalled();
+  });
 });
