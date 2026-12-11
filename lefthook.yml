@@ -9,3 +9,15 @@ pre-commit:
       glob: "*.{ts,tsx,js}"
       run: pnpm exec eslint --fix {staged_files}
       stage_fixed: true
+    canvas-link:
+      run: node scripts/check-canvas-link.mjs staged
+
+commit-msg:
+  commands:
+    canvas-link:
+      run: node scripts/check-canvas-link.mjs msg {1}
+
+pre-push:
+  commands:
+    canvas-link:
+      run: node scripts/check-canvas-link.mjs push
