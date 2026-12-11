@@ -27,7 +27,7 @@ const stopped: Item = {
   source: "YouTube",
   kind: "video",
   meta: "32 min",
-  daysLeft: 40,
+  expiresAt: "2099-01-01T00:00:00.000Z",
   status: "in-progress",
   stop: "Stopped at 08:21",
   swapBonusUsed: false,

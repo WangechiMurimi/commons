@@ -16,7 +16,7 @@ const released: Item = {
   source: "RSS",
   kind: "article",
   meta: "6 min read",
-  daysLeft: 6,
+  expiresAt: "2099-01-01T00:00:00.000Z",
   status: "let-go",
   letGoReason: "Released",
   swapBonusUsed: false,
@@ -104,5 +104,13 @@ describe("RecentlyDeletedPage", () => {
       "Its space was deleted. Defaults are decisions stays in Let go.",
     );
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("counts down each item's own days until it is deleted for good", async () => {
+    const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+    renderPage([{ ...released, deletedAt: tenDaysAgo.toISOString() }]);
+    expect(await screen.findByRole("listitem")).toHaveTextContent(
+      "20 days left",
+    );
   });
 });

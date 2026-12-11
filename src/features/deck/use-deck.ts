@@ -102,7 +102,9 @@ export function arrangeDeck(
   const deck = order.flatMap((id) => byId.get(id) ?? []);
   const placed = new Set([...order, ...dismissed]);
   for (const item of byUrgency(waiting.filter((i) => !placed.has(i.id)))) {
-    const at = deck.findIndex((d) => d.daysLeft > item.daysLeft);
+    const at = deck.findIndex(
+      (d) => Date.parse(d.expiresAt) > Date.parse(item.expiresAt),
+    );
     deck.splice(at < 0 ? deck.length : at, 0, item);
   }
   return deck;
