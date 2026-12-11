@@ -5,6 +5,7 @@ import { AppProviders } from "@/app/providers";
 import { DEMO_SPACE_IDS } from "@/app/demo-data";
 import type { Item } from "@/features/items/item-schema";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
+import { PERSONAL_CAPACITY } from "@/features/items/rules";
 import { RecentlyDeletedPage } from "./RecentlyDeletedPage";
 
 const released: Item = {
@@ -19,6 +20,7 @@ const released: Item = {
   status: "let-go",
   letGoReason: "Released",
   swapBonusUsed: false,
+  notFinishedBonusUsed: false,
 };
 
 function renderPage(seed: Item[]) {
@@ -55,5 +57,34 @@ describe("RecentlyDeletedPage", () => {
     );
     expect(await screen.findByText("Nothing here.")).toBeInTheDocument();
     expect((await repository.list())[0]?.status).toBe("waiting");
+  });
+
+  it("keeps the item in Let go and says so when its space has no free slot", async () => {
+    const user = userEvent.setup();
+    const personal = Array.from(
+      { length: PERSONAL_CAPACITY },
+      (_, n): Item => ({
+        ...released,
+        id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+        url: `https://example.com/full-${n}`,
+        status: "waiting",
+        letGoReason: undefined,
+      }),
+    );
+    const repository = renderPage([released, ...personal]);
+    const spy = vi.spyOn(repository, "restore");
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Restore Defaults are decisions",
+      }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Design is full. Defaults are decisions stays in Let go.",
+    );
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Defaults are decisions",
+    );
   });
 });
