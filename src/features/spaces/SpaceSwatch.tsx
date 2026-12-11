@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { SpaceColour } from "./space-schema";
 
-// Full class names so Tailwind can find them; one per --space-* token (ADR 0016).
+// Full class names so Tailwind can find them; one per --space-* token (ADR 0017).
 const SWATCH_CLASS: Record<SpaceColour, string> = {
   sage: "bg-space-sage",
   sand: "bg-space-sand",

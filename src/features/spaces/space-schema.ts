@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Names, not hex values, so the palette can be retuned without migrating data (ADR 0016).
+// Names, not hex values, so the palette can be retuned without migrating data (ADR 0017).
 export const SPACE_COLOURS = [
   "sage",
   "sand",

@@ -8,7 +8,7 @@ The design canvas gives every space a colour, shown as a swatch in the space lis
 
 ## Decision
 
-Each space stores one of six named colours from the design canvas: sage, sand, mist, heather, clay and straw. The database stores the name, not a hex value; `src/index.css` maps each name to a `--space-*` token.
+Each space stores one of six named colours from the design canvas: sage, sand, mist, heather, clay and straw. The database stores the name, not a hex value, in a `colour` column on the spaces table from ADR 0015 (data model); `src/index.css` maps each name to a `--space-*` token.
 
 ## Consequences
 
