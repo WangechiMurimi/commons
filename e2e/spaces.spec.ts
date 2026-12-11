@@ -43,7 +43,7 @@ test("creates, renames and deletes a space (SPC-1)", async ({ page }) => {
   await list.getByRole("button", { name: "Delete Small garden" }).click();
   await list.getByRole("button", { name: "Delete space" }).click();
   await expect(list.getByText("Small garden")).toBeHidden();
-  await expect(page.getByRole("status")).toHaveText("Small garden deleted.");
+  await expect(page.getByRole("status")).toContainText("Small garden deleted.");
 });
 
 test("has no axe violations at /spaces with spaces", async ({ page }) => {

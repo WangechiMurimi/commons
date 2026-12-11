@@ -4,6 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { AppProviders } from "@/app/providers";
 import { ManageSpacesPage } from "./ManageSpacesPage";
+import { createInMemoryItemsRepository } from "@/features/items/items-repository";
+import type { ItemsRepository } from "@/features/items/items-repository";
+import type { Item } from "@/features/items/item-schema";
+import { renderAt } from "@/test/render-app";
 import { createInMemorySpacesRepository } from "./spaces-repository";
 import type { SpacesRepository } from "./spaces-repository";
 import type { Space } from "./space-schema";
@@ -15,10 +19,27 @@ const DESIGN: Space = {
   createdAt: "2026-12-10T12:00:00.000Z",
 };
 
-function renderPage(spacesRepository: SpacesRepository) {
+const ITEM: Item = {
+  id: "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+  spaceId: DESIGN.id,
+  url: "https://example.com/a",
+  title: "A saved link",
+  source: "example.com",
+  kind: "article",
+  meta: "5 min",
+  daysLeft: 40,
+  status: "waiting",
+  swapBonusUsed: false,
+};
+
+function renderPage(
+  spacesRepository: SpacesRepository,
+  itemsRepository?: ItemsRepository,
+) {
   render(
     <AppProviders
       spacesRepository={spacesRepository}
+      itemsRepository={itemsRepository}
       // No retries, so a failed load shows its error straight away.
       queryClient={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -43,6 +64,18 @@ describe("ManageSpacesPage", () => {
       screen.getByRole("heading", { level: 1, name: "Your spaces" }),
     ).toBeInTheDocument();
     expect(document.title).toBe("Manage spaces");
+  });
+
+  it("lists the seeded spaces with their counts and capacity", async () => {
+    renderAt("/spaces");
+    const list = await spaceList();
+    expect(within(list).getByText("Design")).toBeInTheDocument();
+    expect(within(list).getByText("Little joys")).toBeInTheDocument();
+    expect(within(list).queryByText("Our travels")).not.toBeInTheDocument();
+    expect(within(list).getAllByText(/\d+ waiting/).length).toBeGreaterThan(3);
+    expect(
+      await screen.findByRole("progressbar", { name: "Personal capacity" }),
+    ).toHaveAttribute("aria-valuemax", "30");
   });
 
   it("says when there are no spaces yet", async () => {
@@ -120,19 +153,29 @@ describe("ManageSpacesPage", () => {
 
   it("deletes a space after confirmation", async () => {
     const repo = createInMemorySpacesRepository({ seed: [DESIGN] });
-    const user = renderPage(repo);
+    const items = createInMemoryItemsRepository({ seed: [ITEM] });
+    const user = renderPage(repo, items);
     const list = await spaceList();
     await user.click(
       within(list).getByRole("button", { name: "Delete Design" }),
     );
-    expect(within(list).getByText("This space is empty.")).toBeInTheDocument();
+    expect(
+      within(list).getByText(/Its 1 items move to Let go/),
+    ).toBeInTheDocument();
     await user.click(
       within(list).getByRole("button", { name: "Delete space" }),
     );
 
     expect(await screen.findByText("No spaces yet.")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Design deleted.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Design deleted. Its items are in Let go.",
+    );
+    expect(screen.getByRole("link", { name: "Open Let go →" })).toHaveAttribute(
+      "href",
+      "/let-go",
+    );
     expect(await repo.list()).toEqual([]);
+    expect(await items.list()).toMatchObject([{ status: "let-go" }]);
   });
 
   it("keeps a space when the delete is cancelled", async () => {
