@@ -91,7 +91,7 @@ export function RecentlyDeletedPage() {
               >
                 Restore
               </button>
-            ) : restoreOptions(item).length > 0 ? (
+            ) : (
               restoreOptions(item).map((days) => (
                 <button
                   key={days}
@@ -103,10 +103,6 @@ export function RecentlyDeletedPage() {
                   Restore for {RESTORE_LENGTH[days]}
                 </button>
               ))
-            ) : (
-              <small className="text-muted-foreground text-sm">
-                No restores left
-              </small>
             )}
           </li>
         ))}

@@ -8,7 +8,9 @@ ADR 0008 moves unopened items to Recently Deleted when their timer runs out, and
 
 ## Decision
 
-Restoring an expired item offers two choices: restore for 7 days, or restore for 2 weeks. Each item has 14 days of restore time in total: the 7-day option can be used twice, or the 2-week option once. Once that time is used, an expired item can't be restored and is deleted for good after its 30 days in Recently Deleted.
+Restoring an expired item offers two choices: restore for 7 days, or restore for 2 weeks. Each item has 14 days of restore time in total: the 7-day option can be used twice, or the 2-week option once. When an item expires with no restore time left, it is deleted for good straight away, since it could only sit in Recently Deleted with nothing to do.
+
+Saving the same link again afterwards is the user's choice: it starts a new item with a fresh timer and allowance (ADR 0015). Commons doesn't police what people save.
 
 Restoring a released or finished item is unchanged: it keeps its timer.
 
@@ -22,5 +24,5 @@ Restoring a released or finished item is unchanged: it keeps its timer.
 
 - `member_item_state` (ADR 0015) gains `restore_days_used`, from 0 to 14, per member. The in-memory model calls it `restoreDaysUsed`.
 - The restore function checks the remaining days as well as capacity (ADR 0016).
-- Let go shows the choices that remain for each expired item, and says when none are left.
-- Saving the same link again after it expired still starts a fresh timer and a fresh allowance (ADR 0015).
+- The daily expiry job deletes rows with no restore time left instead of moving them to Recently Deleted.
+- Let go shows the choices that remain for each expired item.
