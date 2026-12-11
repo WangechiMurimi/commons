@@ -27,8 +27,9 @@ export const SPACE_COLOUR_LABEL: Record<
 export const SpaceNameSchema = z
   .string()
   .trim()
+  // Matches the spaces.name check in the database migration (ADR 0015).
   .min(1, "Give the space a name")
-  .max(40, "Keep the name to 40 characters or fewer");
+  .max(60, "Keep the name to 60 characters or fewer");
 
 export const NewSpaceSchema = z.object({
   name: SpaceNameSchema,
