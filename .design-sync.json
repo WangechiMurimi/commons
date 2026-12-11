@@ -3,28 +3,20 @@
   "frontend_dir": "src",
   "tokens_file": "src/index.css",
   "screens": {
-    "ShellDesktopLight.dc.html": [
+    "Main.dc.html": [
       "src/features/shell/AppShell.tsx",
       "src/features/shell/AccountMenu.tsx",
       "src/features/shell/theme.ts",
+      "src/features/recently-deleted/RecentlyDeletedPage.tsx",
       "src/app/App.tsx",
       "src/index.css"
     ],
-    "ShellDesktopDark.dc.html": [
+    "MobileHome.dc.html": [
       "src/features/shell/AppShell.tsx",
       "src/features/shell/AccountMenu.tsx",
-      "src/index.css"
-    ],
-    "ShellPhoneLight.dc.html": [
-      "src/features/shell/AppShell.tsx",
-      "src/features/shell/AccountMenu.tsx",
-      "src/index.css"
-    ],
-    "ShellPhoneDark.dc.html": [
-      "src/features/shell/AppShell.tsx",
       "src/index.css"
     ]
   },
-  "last_synced_version": "1796621155-a6e7",
-  "last_synced_at": "2026-12-07T05:34:33Z"
+  "last_synced_version": "1796923765-2064",
+  "last_synced_at": "2026-12-10T18:45:24Z"
 }
