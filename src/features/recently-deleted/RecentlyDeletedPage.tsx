@@ -1,13 +1,19 @@
 import { useState } from "react";
-import { LET_GO_RETENTION_DAYS, hasFreeSlot } from "@/features/items/rules";
+import {
+  LET_GO_RETENTION_DAYS,
+  daysUntilDeleted,
+  hasFreeSlot,
+} from "@/features/items/rules";
 import type { Item } from "@/features/items/item-schema";
 import { useItems, useRestoreItem } from "@/features/items/use-items";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { cn } from "@/lib/utils";
+import { useNow } from "@/lib/use-now";
 import { usePageTitle } from "@/lib/use-page-title";
 
 export function RecentlyDeletedPage() {
   usePageTitle("Let go");
+  const now = useNow();
   const allItems = useItems().data ?? [];
   const items = allItems.filter((i) => i.status === "let-go");
   const spaces = useSpaces().data;
@@ -61,9 +67,8 @@ export function RecentlyDeletedPage() {
                 {item.letGoReason}
               </small>
             </span>
-            {/* TODO(#92): items carry no let-go timestamp yet, so every item shows the full retention. */}
             <small className="text-muted-foreground text-sm">
-              {LET_GO_RETENTION_DAYS} days left
+              {daysUntilDeleted(item, now)} days left
             </small>
             <button
               type="button"

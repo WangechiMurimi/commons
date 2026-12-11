@@ -2,8 +2,10 @@ import { NewItemSchema, StopSchema } from "./item-schema";
 import type { Item, LetGoReason, NewItem } from "./item-schema";
 import {
   ITEM_TIMER_DAYS,
+  LET_GO_RETENTION_DAYS,
   NOT_FINISHED_BONUS_DAYS,
   SWAP_BONUS_DAYS,
+  addDays,
 } from "./rules";
 
 export class ItemNotFoundError extends Error {
@@ -21,7 +23,10 @@ export class DuplicateItemError extends Error {
 }
 
 export interface ItemsRepository {
-  /** Most recently changed first, so the shelf and Let go list newest first. */
+  /**
+   * Most recently changed first, so the shelf and Let go list newest first.
+   * Unopened items past their timer have expired, and let-go items past 30 days are gone.
+   */
   list(): Promise<Item[]>;
   /**
    * Adds a waiting item with a fresh timer. Throws ZodError on invalid input and
@@ -36,14 +41,36 @@ export interface ItemsRepository {
   markUnfinished(id: string, stop: string): Promise<Item>;
   /** Takes the item off the shelf and back into the deck, with the swap bonus once. */
   setBack(id: string): Promise<Item>;
-  /** Returns a Let go item to its space's deck. */
+  /** Returns a Let go item to its space's deck; an expired one gets a fresh timer. */
   restore(id: string): Promise<Item>;
 }
 
 export function createInMemoryItemsRepository(
-  opts: { seed?: Item[] } = {},
+  opts: { seed?: Item[]; now?: () => Date } = {},
 ): ItemsRepository {
+  const now = opts.now ?? (() => new Date());
   let items: Item[] = [...(opts.seed ?? [])];
+
+  // Stands in for the daily expiry and deletion jobs (ADR 0015), applied on each read.
+  function sweep() {
+    const time = now().getTime();
+    items = items
+      .filter(
+        (i) =>
+          !i.deletedAt ||
+          Date.parse(addDays(i.deletedAt, LET_GO_RETENTION_DAYS)) > time,
+      )
+      .map((i) =>
+        i.status === "waiting" && Date.parse(i.expiresAt) <= time
+          ? {
+              ...i,
+              status: "let-go" as const,
+              letGoReason: "Expired" as const,
+              deletedAt: i.expiresAt,
+            }
+          : i,
+      );
+  }
 
   function update(id: string, change: (item: Item) => Item) {
     const item = items.find((i) => i.id === id);
@@ -57,11 +84,13 @@ export function createInMemoryItemsRepository(
     ...item,
     status: "let-go" as const,
     letGoReason: reason,
+    deletedAt: now().toISOString(),
     stop: undefined,
   });
 
   return {
     async list() {
+      sweep();
       return [...items];
     },
     async save(input) {
@@ -77,7 +106,7 @@ export function createInMemoryItemsRepository(
         ...parsed,
         note: parsed.note || undefined,
         id: crypto.randomUUID(),
-        daysLeft: ITEM_TIMER_DAYS,
+        expiresAt: addDays(now().toISOString(), ITEM_TIMER_DAYS),
         status: "waiting",
         swapBonusUsed: false,
         notFinishedBonusUsed: false,
@@ -97,9 +126,9 @@ export function createInMemoryItemsRepository(
         ...item,
         status: "in-progress",
         stop: parsed,
-        daysLeft: item.notFinishedBonusUsed
-          ? item.daysLeft
-          : item.daysLeft + NOT_FINISHED_BONUS_DAYS,
+        expiresAt: item.notFinishedBonusUsed
+          ? item.expiresAt
+          : addDays(item.expiresAt, NOT_FINISHED_BONUS_DAYS),
         notFinishedBonusUsed: true,
       }));
     },
@@ -108,9 +137,9 @@ export function createInMemoryItemsRepository(
         ...item,
         status: "waiting",
         stop: undefined,
-        daysLeft: item.swapBonusUsed
-          ? item.daysLeft
-          : item.daysLeft + SWAP_BONUS_DAYS,
+        expiresAt: item.swapBonusUsed
+          ? item.expiresAt
+          : addDays(item.expiresAt, SWAP_BONUS_DAYS),
         swapBonusUsed: true,
       }));
     },
@@ -119,6 +148,13 @@ export function createInMemoryItemsRepository(
         ...item,
         status: "waiting",
         letGoReason: undefined,
+        deletedAt: undefined,
+        // Restored as expired, it would expire again on the next read. Saving an expired
+        // link afresh resets its timer (ADR 0015), so restoring does the same.
+        expiresAt:
+          item.letGoReason === "Expired"
+            ? addDays(now().toISOString(), ITEM_TIMER_DAYS)
+            : item.expiresAt,
       }));
     },
   };

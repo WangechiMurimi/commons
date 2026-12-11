@@ -1,4 +1,5 @@
 import type { Item } from "@/features/items/item-schema";
+import { addDays } from "@/features/items/rules";
 import type { SpaceNote } from "@/features/space-notes/space-note-schema";
 import type { Space } from "@/features/spaces/space-schema";
 
@@ -56,8 +57,11 @@ export const DEMO_SPACES: Space[] = [
 type SpaceKey = keyof typeof DEMO_SPACE_IDS;
 const SPACE_KEYS: SpaceKey[] = ["design", "read", "world", "joys", "travels"];
 
-type Sample = Pick<Item, "source" | "kind" | "title" | "meta" | "daysLeft"> &
-  Partial<Pick<Item, "note" | "excerpt" | "stop">>;
+type Sample = Pick<Item, "source" | "kind" | "title" | "meta"> &
+  Partial<Pick<Item, "note" | "excerpt" | "stop">> & {
+    /** Days until expiry, counted from when the demo loads. */
+    daysLeft: number;
+  };
 
 const WAITING: Record<keyof typeof DEMO_SPACE_IDS, Sample[]> = {
   design: [
@@ -273,14 +277,18 @@ const DESIGN_SHELF: Sample[] = [
   },
 ];
 
+// Counted from load time, so the demo always shows the canvas's day counts.
+const LOADED_AT = new Date().toISOString();
+
 let counter = 0;
-function toItem(spaceId: string, sample: Sample): Item {
+function toItem(spaceId: string, { daysLeft, ...sample }: Sample): Item {
   counter += 1;
   return {
     id: uuid("b", counter),
     spaceId,
     url: `https://example.com/item-${counter}`,
     status: sample.stop ? "in-progress" : "waiting",
+    expiresAt: addDays(LOADED_AT, daysLeft),
     swapBonusUsed: false,
     notFinishedBonusUsed: false,
     ...sample,

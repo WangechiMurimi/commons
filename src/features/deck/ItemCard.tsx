@@ -1,7 +1,8 @@
 import { useId } from "react";
 import type { Item } from "@/features/items/item-schema";
-import { isExpiringSoon } from "@/features/items/rules";
+import { daysLeft, isExpiringSoon } from "@/features/items/rules";
 import type { SpaceColour } from "@/features/spaces/space-schema";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { kindMeta } from "./item-display";
 
@@ -20,14 +21,16 @@ const AUDIO_BARS = [
   12,
 ];
 
-export function DaysLeft({ item }: { item: Pick<Item, "daysLeft"> }) {
-  return isExpiringSoon(item) ? (
+export function DaysLeft({ item }: { item: Pick<Item, "expiresAt"> }) {
+  const now = useNow();
+  const days = daysLeft(item, now);
+  return isExpiringSoon(item, now) ? (
     <span className="bg-expiring text-expiring-foreground rounded-chip px-2.5 py-0.75 text-xs whitespace-nowrap">
-      Expiring soon · {item.daysLeft}d
+      Expiring soon · {days}d
     </span>
   ) : (
     <span className="text-muted-foreground text-sm whitespace-nowrap">
-      {item.daysLeft} days left
+      {days} days left
     </span>
   );
 }

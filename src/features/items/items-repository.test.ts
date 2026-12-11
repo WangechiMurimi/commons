@@ -4,7 +4,20 @@ import {
   DuplicateItemError,
   ItemNotFoundError,
 } from "./items-repository";
-import { NOT_FINISHED_BONUS_DAYS, SWAP_BONUS_DAYS } from "./rules";
+import {
+  DAY_MS,
+  ITEM_TIMER_DAYS,
+  LET_GO_RETENTION_DAYS,
+  NOT_FINISHED_BONUS_DAYS,
+  SWAP_BONUS_DAYS,
+} from "./rules";
+
+const NOW = new Date("2026-12-11T12:00:00.000Z");
+/** The ISO time `days` from NOW. */
+const at = (days: number) =>
+  new Date(NOW.getTime() + days * DAY_MS).toISOString();
+const repoWith = (seed: Item[] = [], now = () => NOW) =>
+  createInMemoryItemsRepository({ seed, now });
 
 const item = (n: number, extra: Partial<Item> = {}): Item => ({
   id: `00000000-0000-4000-8000-00000000000${n}`,
@@ -14,7 +27,7 @@ const item = (n: number, extra: Partial<Item> = {}): Item => ({
   source: "RSS",
   kind: "article",
   meta: "5 min read",
-  daysLeft: 10,
+  expiresAt: at(10),
   status: "waiting",
   swapBonusUsed: false,
   notFinishedBonusUsed: false,
@@ -23,19 +36,22 @@ const item = (n: number, extra: Partial<Item> = {}): Item => ({
 
 describe("in-memory items repository", () => {
   it("releases an item to Let go and restores it", async () => {
-    const repo = createInMemoryItemsRepository({ seed: [item(1)] });
+    const repo = repoWith([item(1)]);
     expect(await repo.release(item(1).id)).toMatchObject({
       status: "let-go",
       letGoReason: "Released",
+      deletedAt: NOW.toISOString(),
     });
     expect(await repo.restore(item(1).id)).toMatchObject({
       status: "waiting",
       letGoReason: undefined,
+      deletedAt: undefined,
+      expiresAt: at(10),
     });
   });
 
   it("shelves an unfinished item with its stop point, newest first", async () => {
-    const repo = createInMemoryItemsRepository({ seed: [item(1), item(2)] });
+    const repo = repoWith([item(1), item(2)]);
     await repo.markUnfinished(item(2).id, "  Stopped at 04:10 ");
     const [first] = await repo.list();
     expect(first).toMatchObject({
@@ -46,58 +62,57 @@ describe("in-memory items repository", () => {
   });
 
   it("adds a month to the timer the first time an item is marked not finished", async () => {
-    const repo = createInMemoryItemsRepository({ seed: [item(1)] });
+    const repo = repoWith([item(1)]);
     expect(await repo.markUnfinished(item(1).id, "Slide 4")).toMatchObject({
-      daysLeft: 10 + NOT_FINISHED_BONUS_DAYS,
+      expiresAt: at(10 + NOT_FINISHED_BONUS_DAYS),
       notFinishedBonusUsed: true,
     });
     await repo.setBack(item(1).id);
     expect(await repo.markUnfinished(item(1).id, "Slide 6")).toMatchObject({
-      daysLeft: 10 + NOT_FINISHED_BONUS_DAYS + SWAP_BONUS_DAYS,
+      expiresAt: at(10 + NOT_FINISHED_BONUS_DAYS + SWAP_BONUS_DAYS),
     });
   });
 
   it("falls back to a generic stop point when none is given", async () => {
-    const repo = createInMemoryItemsRepository({ seed: [item(1)] });
+    const repo = repoWith([item(1)]);
     expect(await repo.markUnfinished(item(1).id, "")).toMatchObject({
       stop: "Partway through",
     });
   });
 
   it("finishes an item into Let go and clears its stop point", async () => {
-    const repo = createInMemoryItemsRepository({
-      seed: [item(1, { status: "in-progress", stop: "Slide 4" })],
-    });
+    const repo = repoWith([
+      item(1, { status: "in-progress", stop: "Slide 4" }),
+    ]);
     expect(await repo.finish(item(1).id)).toMatchObject({
       status: "let-go",
       letGoReason: "Finished",
       stop: undefined,
+      deletedAt: NOW.toISOString(),
     });
   });
 
   it("gives the swap bonus only once when setting an item back", async () => {
-    const repo = createInMemoryItemsRepository({
-      seed: [
-        item(1, {
-          status: "in-progress",
-          stop: "Slide 4",
-          notFinishedBonusUsed: true,
-        }),
-      ],
-    });
+    const repo = repoWith([
+      item(1, {
+        status: "in-progress",
+        stop: "Slide 4",
+        notFinishedBonusUsed: true,
+      }),
+    ]);
     const back = await repo.setBack(item(1).id);
     expect(back).toMatchObject({
       status: "waiting",
-      daysLeft: 10 + SWAP_BONUS_DAYS,
+      expiresAt: at(10 + SWAP_BONUS_DAYS),
     });
     await repo.markUnfinished(item(1).id, "Slide 5");
     expect(await repo.setBack(item(1).id)).toMatchObject({
-      daysLeft: 10 + SWAP_BONUS_DAYS,
+      expiresAt: at(10 + SWAP_BONUS_DAYS),
     });
   });
 
   it("saves a new waiting item and refuses the same link twice in a space", async () => {
-    const repo = createInMemoryItemsRepository();
+    const repo = repoWith();
     const input = {
       spaceId: item(1).spaceId,
       url: "https://example.com/new",
@@ -109,14 +124,62 @@ describe("in-memory items repository", () => {
     };
     expect(await repo.save(input)).toMatchObject({
       status: "waiting",
-      daysLeft: 90,
+      expiresAt: at(ITEM_TIMER_DAYS),
       note: undefined,
     });
     await expect(repo.save(input)).rejects.toBeInstanceOf(DuplicateItemError);
   });
 
+  it("expires waiting items whose timer has run out, but not opened ones", async () => {
+    const repo = repoWith([
+      item(1, { expiresAt: at(-1) }),
+      item(2, { expiresAt: at(-1), status: "in-progress", stop: "Slide 2" }),
+      item(3),
+    ]);
+    const byId = new Map((await repo.list()).map((i) => [i.id, i]));
+    expect(byId.get(item(1).id)).toMatchObject({
+      status: "let-go",
+      letGoReason: "Expired",
+      deletedAt: at(-1),
+    });
+    expect(byId.get(item(2).id)?.status).toBe("in-progress");
+    expect(byId.get(item(3).id)?.status).toBe("waiting");
+  });
+
+  it("deletes let-go items for good once their 30 days are up", async () => {
+    const repo = repoWith([
+      item(1, {
+        status: "let-go",
+        letGoReason: "Released",
+        deletedAt: at(-LET_GO_RETENTION_DAYS),
+      }),
+      item(2, {
+        status: "let-go",
+        letGoReason: "Released",
+        deletedAt: at(1 - LET_GO_RETENTION_DAYS),
+      }),
+    ]);
+    expect((await repo.list()).map((i) => i.id)).toEqual([item(2).id]);
+  });
+
+  it("gives a restored expired item a fresh timer", async () => {
+    const repo = repoWith([
+      item(1, {
+        status: "let-go",
+        letGoReason: "Expired",
+        expiresAt: at(-3),
+        deletedAt: at(-3),
+      }),
+    ]);
+    expect(await repo.restore(item(1).id)).toMatchObject({
+      status: "waiting",
+      expiresAt: at(ITEM_TIMER_DAYS),
+    });
+    expect((await repo.list())[0]?.status).toBe("waiting");
+  });
+
   it("throws on an unknown id", async () => {
-    const repo = createInMemoryItemsRepository();
+    const repo = repoWith();
     await expect(repo.release(item(9).id)).rejects.toBeInstanceOf(
       ItemNotFoundError,
     );

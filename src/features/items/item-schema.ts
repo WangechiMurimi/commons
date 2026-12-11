@@ -26,7 +26,10 @@ export const ItemSchema = z.object({
   kind: z.enum(ITEM_KINDS),
   /** Length or size as the source gives it, such as "12 min" or "9 slides". */
   meta: z.string(),
-  daysLeft: z.int().min(0),
+  /** When the item expires if left unopened (member_item_state.expires_at, ADR 0015). */
+  expiresAt: z.iso.datetime(),
+  /** When the item went to Let go; it is deleted for good 30 days later (ADR 0015). */
+  deletedAt: z.iso.datetime().optional(),
   note: z.string().optional(),
   excerpt: z.string().optional(),
   status: ItemStatusSchema,
