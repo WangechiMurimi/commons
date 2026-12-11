@@ -39,13 +39,18 @@ function firstUnusedColour(spaces: Space[]): SpaceColour {
   return SPACE_COLOURS.find((c) => !used.has(c)) ?? "sage";
 }
 
-// The client has no ownership data and the PRD gives only an owner (invites) and members (leave),
-// so shared spaces open from here but can't be renamed or deleted.
+// Rename and delete belong to a shared space's owner (ADR 0015); a space with no role on record stays read-only.
+const canManage = (space: Space) => !space.shared || space.role === "owner";
+
 export function ManageSpacesPage() {
   usePageTitle("Manage spaces");
   const spaces = useSpaces();
   const items = useItems();
   const [status, setStatus] = useState("");
+  const announceDeleted = (space: Space) => (moved: number) =>
+    setStatus(
+      `${space.name} deleted.${moved > 0 ? " Its items are in Let go." : ""}`,
+    );
   const itemList = items.data ?? [];
   const personal = (spaces.data ?? []).filter((space) => !space.shared);
   const shared = (spaces.data ?? []).filter((space) => space.shared);
@@ -117,11 +122,7 @@ export function ManageSpacesPage() {
                 key={space.id}
                 space={space}
                 items={itemList}
-                onDeleted={(moved) =>
-                  setStatus(
-                    `${space.name} deleted.${moved > 0 ? " Its items are in Let go." : ""}`,
-                  )
-                }
+                onDeleted={announceDeleted(space)}
               />
             ))}
           </ul>
@@ -146,8 +147,8 @@ export function ManageSpacesPage() {
                 key={space.id}
                 space={space}
                 items={itemList}
-                readOnly
-                onDeleted={() => undefined}
+                readOnly={!canManage(space)}
+                onDeleted={announceDeleted(space)}
               />
             ))}
           </ul>

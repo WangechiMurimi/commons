@@ -19,6 +19,14 @@ const DESIGN: Space = {
   createdAt: "2026-12-10T12:00:00.000Z",
 };
 
+const SHARED: Space = {
+  id: "5d6e7f80-9a1b-4c2d-8e3f-4a5b6c7d8e9f",
+  name: "Our travels",
+  colour: "clay",
+  createdAt: "2026-12-10T12:00:00.000Z",
+  shared: true,
+};
+
 const ITEM: Item = {
   id: "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
   spaceId: DESIGN.id,
@@ -79,7 +87,7 @@ describe("ManageSpacesPage", () => {
     ).toHaveAttribute("aria-valuemax", "30");
   });
 
-  it("lists shared spaces in their own group, open but not editable", async () => {
+  it("lists shared spaces in their own group with Open", async () => {
     renderAt("/spaces");
     const list = await screen.findByRole("list", { name: "Shared" });
     expect(within(list).getByText("Our travels")).toBeInTheDocument();
@@ -87,6 +95,45 @@ describe("ManageSpacesPage", () => {
     expect(
       within(list).getByRole("link", { name: "Open Our travels" }),
     ).toHaveAttribute("href", expect.stringMatching(/^\/s\//));
+  });
+
+  it("lets the owner rename and delete a shared space", async () => {
+    const travels: Space = { ...SHARED, role: "owner" };
+    const user = renderPage(
+      createInMemorySpacesRepository({ seed: [travels] }),
+      createInMemoryItemsRepository({
+        seed: [{ ...ITEM, spaceId: travels.id }],
+      }),
+    );
+    const list = await screen.findByRole("list", { name: "Shared" });
+    expect(
+      within(list).queryByText("Only the owner can change this"),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(list).getByRole("button", { name: "Rename Our travels" }),
+    );
+    const name = within(list).getByRole("textbox", { name: /name/i });
+    await user.clear(name);
+    await user.type(name, "Trips{Enter}");
+    expect(await within(list).findByText("Trips")).toBeInTheDocument();
+
+    await user.click(
+      within(list).getByRole("button", { name: "Delete Trips" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Delete space" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Trips deleted. Its items are in Let go.",
+    );
+  });
+
+  it("keeps a shared space read-only for a member", async () => {
+    renderPage(
+      createInMemorySpacesRepository({
+        seed: [{ ...SHARED, role: "member" }],
+      }),
+    );
+    const list = await screen.findByRole("list", { name: "Shared" });
     expect(
       within(list).getByRole("button", { name: "Rename Our travels" }),
     ).toBeDisabled();
@@ -94,8 +141,8 @@ describe("ManageSpacesPage", () => {
       within(list).getByRole("button", { name: "Delete Our travels" }),
     ).toBeDisabled();
     expect(
-      within(list).getAllByText("Only the owner can change this").length,
-    ).toBeGreaterThan(0);
+      within(list).getByText("Only the owner can change this"),
+    ).toBeInTheDocument();
   });
 
   it("omits the Shared group when there are no shared spaces", async () => {
