@@ -2,18 +2,7 @@
 
 A Vite + React SPA for curated, finite content consumption: a unified reader, interest spaces, and personal knowledge. Scope and user stories: [docs/prd.md](docs/prd.md). Decisions: [docs/adr/](docs/adr/).
 
-**Status:** pre-MVP, canvas build phase (#92)
-
-## Build phase (temporary)
-
-Until the PRD phase starts, the front end is built from the design canvas snapshot in `design/project/`. These rules override the rest of this file:
-
-- **The canvas wins over the PRD.** Log each conflict in [docs/design-prd-backlog.md](docs/design-prd-backlog.md) and keep building.
-- **One issue:** #92 covers every screen. Commits use `(#92)`.
-- **Smoke tests:** each screen gets render-and-interact tests, written after the screen if that's quicker. Test-first returns in the PRD phase.
-- **No ADRs for UI-only choices.** Stack, auth and data-model changes still need one.
-
-Link safety doesn't relax: the canvas link stays in `.design-sync.local`, and a lefthook check refuses commits and pushes that contain it.
+**Status:** pre-MVP
 
 ## Core Principles
 
