@@ -305,7 +305,7 @@ const NOTES: Record<keyof typeof DEMO_SPACE_IDS, string[]> = {
   travels: ["Shared space. Designed later."],
 };
 
-/** The canvas shows a space note as separate thoughts; they're stored as paragraphs of one body. */
+/** Each space note is one body; blank lines separate its paragraphs. */
 export const DEMO_SPACE_NOTES: SpaceNote[] = SPACE_KEYS.map((key) => ({
   spaceId: DEMO_SPACE_IDS[key],
   body: NOTES[key].join("\n\n"),
