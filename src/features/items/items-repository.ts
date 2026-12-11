@@ -1,6 +1,10 @@
 import { NewItemSchema, StopSchema } from "./item-schema";
 import type { Item, LetGoReason, NewItem } from "./item-schema";
-import { ITEM_TIMER_DAYS, SWAP_BONUS_DAYS } from "./rules";
+import {
+  ITEM_TIMER_DAYS,
+  NOT_FINISHED_BONUS_DAYS,
+  SWAP_BONUS_DAYS,
+} from "./rules";
 
 export class ItemNotFoundError extends Error {
   constructor(id: string) {
@@ -28,7 +32,7 @@ export interface ItemsRepository {
   release(id: string): Promise<Item>;
   /** Moves the item to Let go as finished, leaving the shelf. */
   finish(id: string): Promise<Item>;
-  /** Puts the item on the in-progress shelf with where the user stopped. */
+  /** Shelves the item with where the user stopped, adding a month to its timer once. */
   markUnfinished(id: string, stop: string): Promise<Item>;
   /** Takes the item off the shelf and back into the deck, with the swap bonus once. */
   setBack(id: string): Promise<Item>;
@@ -76,6 +80,7 @@ export function createInMemoryItemsRepository(
         daysLeft: ITEM_TIMER_DAYS,
         status: "waiting",
         swapBonusUsed: false,
+        notFinishedBonusUsed: false,
       };
       items = [item, ...items];
       return item;
@@ -92,6 +97,10 @@ export function createInMemoryItemsRepository(
         ...item,
         status: "in-progress",
         stop: parsed,
+        daysLeft: item.notFinishedBonusUsed
+          ? item.daysLeft
+          : item.daysLeft + NOT_FINISHED_BONUS_DAYS,
+        notFinishedBonusUsed: true,
       }));
     },
     async setBack(id) {

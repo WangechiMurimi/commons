@@ -35,6 +35,11 @@ export const ItemSchema = z.object({
   letGoReason: LetGoReasonSchema.optional(),
   /** The swap bonus is given once per item. */
   swapBonusUsed: z.boolean(),
+  /**
+   * The not-finished month is given once per item. Whether it repeats, and whether
+   * it stacks with the swap bonus, are open PRD questions (docs/prd.md, Open questions).
+   */
+  notFinishedBonusUsed: z.boolean(),
 });
 
 export const NewItemSchema = ItemSchema.pick({
