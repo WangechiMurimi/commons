@@ -1,0 +1,59 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { AppProviders } from "@/app/providers";
+import { DEMO_SPACE_IDS } from "@/app/demo-data";
+import type { Item } from "@/features/items/item-schema";
+import { createInMemoryItemsRepository } from "@/features/items/items-repository";
+import { RecentlyDeletedPage } from "./RecentlyDeletedPage";
+
+const released: Item = {
+  id: "00000000-0000-4000-8000-0000000000c1",
+  spaceId: DEMO_SPACE_IDS.design,
+  url: "https://example.com/a",
+  title: "Defaults are decisions",
+  source: "RSS",
+  kind: "article",
+  meta: "6 min read",
+  daysLeft: 6,
+  status: "let-go",
+  letGoReason: "Released",
+  swapBonusUsed: false,
+};
+
+function renderPage(seed: Item[]) {
+  const repository = createInMemoryItemsRepository({ seed });
+  render(
+    <AppProviders itemsRepository={repository}>
+      <MemoryRouter>
+        <RecentlyDeletedPage />
+      </MemoryRouter>
+    </AppProviders>,
+  );
+  return repository;
+}
+
+describe("RecentlyDeletedPage", () => {
+  it("shows an empty state", async () => {
+    renderPage([]);
+    expect(
+      screen.getByRole("heading", { name: "Let go", level: 1 }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Nothing here.")).toBeInTheDocument();
+  });
+
+  it("lists a released item with its reason and restores it", async () => {
+    const user = userEvent.setup();
+    const repository = renderPage([released]);
+    const row = await screen.findByRole("listitem");
+    expect(row).toHaveTextContent("Defaults are decisions");
+    expect(row).toHaveTextContent("Design · Released");
+    expect(row).toHaveTextContent("30 days left");
+
+    await user.click(
+      screen.getByRole("button", { name: "Restore Defaults are decisions" }),
+    );
+    expect(await screen.findByText("Nothing here.")).toBeInTheDocument();
+    expect((await repository.list())[0]?.status).toBe("waiting");
+  });
+});
