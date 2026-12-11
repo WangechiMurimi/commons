@@ -10,6 +10,8 @@ async function expectNoViolations(page: Page) {
 for (const path of ["/", "/nope", "/login"]) {
   test(`has no axe violations at ${path}`, async ({ page }) => {
     await page.goto(path);
+    // "/" redirects to the first space on desktop; scan the settled page.
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoViolations(page);
   });
 }
