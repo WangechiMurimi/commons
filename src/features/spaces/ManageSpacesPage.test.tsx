@@ -30,6 +30,7 @@ const ITEM: Item = {
   daysLeft: 40,
   status: "waiting",
   swapBonusUsed: false,
+  notFinishedBonusUsed: false,
 };
 
 function renderPage(

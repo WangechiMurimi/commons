@@ -31,6 +31,7 @@ const stopped: Item = {
   status: "in-progress",
   stop: "Stopped at 08:21",
   swapBonusUsed: false,
+  notFinishedBonusUsed: false,
 };
 
 function setup(props: Partial<SpaceNotesPanelProps> = {}) {
