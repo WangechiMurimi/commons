@@ -20,8 +20,8 @@ def load(d: Path):
     r = root(d)
     canvas = {}
     if (r / "canvas.json").exists():
-        canvas = json.loads((r / "canvas.json").read_text())
-    screens = {p.name: p.read_text() for p in sorted(r.glob("*.dc.html"))}
+        canvas = json.loads((r / "canvas.json").read_text(encoding="utf-8"))
+    screens = {p.name: p.read_text(encoding="utf-8") for p in sorted(r.glob("*.dc.html"))}
     return canvas, screens
 
 
@@ -37,6 +37,8 @@ def h(s: str) -> str:
 
 
 def main():
+    # Windows consoles default to cp1252, which garbles non-ASCII text such as × and curly quotes.
+    sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("fresh")
     ap.add_argument("snapshot")

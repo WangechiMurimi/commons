@@ -5,7 +5,7 @@ Usage: extract_tokens.py CANVAS_DIR [--json OUT]
 
 Counts how often each value appears, so frequent values can become named tokens.
 """
-import argparse, json, re
+import argparse, json, re, sys
 from collections import Counter
 from pathlib import Path
 
@@ -20,6 +20,8 @@ PATTERNS = {
 
 
 def main():
+    # Windows consoles default to cp1252, which garbles non-ASCII text such as × and curly quotes.
+    sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("canvas")
     ap.add_argument("--json")
@@ -27,7 +29,7 @@ def main():
 
     d = Path(a.canvas)
     r = d / "project" if (d / "project").is_dir() else d
-    text = "\n".join(p.read_text() for p in sorted(r.glob("*.dc.html")))
+    text = "\n".join(p.read_text(encoding="utf-8") for p in sorted(r.glob("*.dc.html")))
 
     out = {}
     for key, pat in PATTERNS.items():
