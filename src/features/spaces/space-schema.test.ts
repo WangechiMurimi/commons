@@ -14,13 +14,13 @@ describe("SpaceNameSchema", () => {
     expect(nameError("   ")).toBe("Give the space a name");
   });
 
-  it("accepts a 40-character name", () => {
-    expect(SpaceNameSchema.safeParse("a".repeat(40)).success).toBe(true);
+  it("accepts a 60-character name", () => {
+    expect(SpaceNameSchema.safeParse("a".repeat(60)).success).toBe(true);
   });
 
-  it("rejects a 41-character name", () => {
-    expect(nameError("a".repeat(41))).toBe(
-      "Keep the name to 40 characters or fewer",
+  it("rejects a 61-character name", () => {
+    expect(nameError("a".repeat(61))).toBe(
+      "Keep the name to 60 characters or fewer",
     );
   });
 
