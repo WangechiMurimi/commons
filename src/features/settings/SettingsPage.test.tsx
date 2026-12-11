@@ -1,0 +1,105 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { renderAt } from "@/test/render-app";
+
+async function openSection(name: string) {
+  const user = userEvent.setup();
+  renderAt("/settings");
+  await user.click(
+    within(screen.getByRole("navigation", { name: "Settings" })).getByRole(
+      "button",
+      { name },
+    ),
+  );
+  return user;
+}
+
+describe("SettingsPage", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("shows the profile with live counts and the page title", async () => {
+    renderAt("/settings");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Profile and settings" }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Profile and settings");
+    const profile = screen.getByRole("region", { name: "Profile" });
+    expect(await within(profile).findByText("slots free")).toBeInTheDocument();
+    expect(within(profile).getByText("spaces")).toBeInTheDocument();
+  });
+
+  it("edits the name shown in the profile", async () => {
+    const user = userEvent.setup();
+    renderAt("/settings");
+    const field = screen.getByLabelText("Name");
+    await user.clear(field);
+    await user.type(field, "Amani");
+    expect(
+      within(screen.getByRole("region", { name: "Profile" })).getByText(
+        "Amani",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("switches the theme", async () => {
+    const user = await openSection("Appearance");
+    expect(screen.getByRole("radio", { name: "System" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+    expect(document.documentElement).toHaveClass("dark");
+  });
+
+  it("toggles a notification switch", async () => {
+    const user = await openSection("Notifications");
+    const sw = screen.getByRole("switch", { name: "Waiting in progress" });
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    await user.click(sw);
+    expect(sw).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("adds and removes a feed", async () => {
+    const user = await openSection("RSS subscriptions");
+    await user.type(
+      await screen.findByLabelText("Feed address"),
+      "https://www.example.com/feed.xml",
+    );
+    await user.click(screen.getByRole("button", { name: "Add feed" }));
+    expect(screen.getByText("example.com")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Remove example.com" }),
+    );
+    expect(screen.queryByText("example.com")).not.toBeInTheDocument();
+  });
+
+  it("explains a feed address that is not a web address", async () => {
+    const user = await openSection("RSS subscriptions");
+    await user.type(await screen.findByLabelText("Feed address"), "nonsense");
+    await user.click(screen.getByRole("button", { name: "Add feed" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a web address");
+  });
+
+  it("lists the capacity rules", async () => {
+    await openSection("Capacity and retention");
+    expect(screen.getByText("30 slots")).toBeInTheDocument();
+    expect(screen.getAllByText("30 days").length).toBeGreaterThan(0);
+  });
+
+  it("disables download and delete, and signs out to the sign-in page", async () => {
+    const user = await openSection("Privacy and account");
+    expect(
+      screen.getByRole("button", { name: "Download my data" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Delete account and all data" }),
+    ).toBeDisabled();
+    expect(screen.getByText(/Not available yet/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(
+      await screen.findByRole("heading", { name: "Welcome back" }),
+    ).toBeInTheDocument();
+  });
+});
