@@ -43,6 +43,7 @@ A Vite + React SPA for curated, finite content consumption: a unified reader, in
 | Local Supabase         | `supabase start` · `supabase stop` (needs Docker)               |
 | Reset DB + seed        | `supabase db reset`                                             |
 | Database tests         | `supabase test db` (local Supabase must be running)             |
+| Edge Functions         | `supabase functions serve` (local Supabase must be running)     |
 
 **Done means** `pnpm typecheck && pnpm lint && pnpm test` passes, plus `pnpm e2e` when routes or pages change, and `supabase test db` when `supabase/` changes. CI runs all of these on every PR. Lefthook runs Prettier and ESLint on staged files at commit time.
 
@@ -57,6 +58,7 @@ A Vite + React SPA for curated, finite content consumption: a unified reader, in
 | Data       | TanStack Query over a feature repository (in-memory now) |
 | Validation | Zod                                                      |
 | Tests      | Vitest, Testing Library, Playwright, axe                 |
+| Server     | Supabase Edge Functions (Deno), ADR 0014                 |
 | Hosting    | Netlify                                                  |
 
 ### Planned (not installed)
@@ -66,7 +68,6 @@ Add each item when its milestone starts, and ask first.
 | Item                           | Gap it fills                               | Source                                  |
 | ------------------------------ | ------------------------------------------ | --------------------------------------- |
 | Supabase (Postgres, Auth, RLS) | Per-user data; password and Google sign-in | ADR 0001, 0003, 0015; CLI set up in #23 |
-| Supabase Edge Functions        | Save endpoint; server-side fetching (CORS) | ADR 0014                                |
 | RSS/Atom feed parser           | Reads untrusted feed XML                   | ADR 0010                                |
 | `pg_cron`                      | Polling feeds; expiring and deleting items | ADR 0008, 0010, 0014                    |
 
@@ -81,6 +82,7 @@ src/
   test/             Vitest setup
 e2e/                Playwright journeys and axe checks
 supabase/           config.toml, migrations/, seed.sql (local Supabase)
+  functions/        Edge Functions; _shared/ is imported by src/ too
 docs/prd.md         product requirements
 docs/adr/           architecture decisions
 .claude/            Claude Code permissions (ADR 0002)
@@ -112,7 +114,8 @@ docs/adr/           architecture decisions
 
 - Write tests first. Every feature ships with tests.
 - Query by role, label, or text. Use a test-id only when an element has no accessible name.
-- Run one contract suite against every repository implementation (in-memory and Supabase).
+- Run one contract suite against every repository implementation (in-memory and Supabase). Supabase runs need `SUPABASE_TEST_URL` and `SUPABASE_TEST_ANON_KEY` (from `supabase status`) and the functions served; CI's `database` job does this.
+- Keep Edge Function handlers free of Deno APIs so Vitest covers them; `index.ts` only wires `Deno.serve`.
 
 ## Conventions
 

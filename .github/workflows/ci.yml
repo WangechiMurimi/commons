@@ -34,3 +34,22 @@ jobs:
       # Applies the migrations and the seed, so a broken seed fails here too.
       - run: supabase start
       - run: supabase test db
+      # The capture contract suite runs against the save-item Edge Function.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: supabase functions serve > "$RUNNER_TEMP/functions.log" 2>&1 &
+      - name: Capture contract against local Supabase
+        run: |
+          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
+          for attempt in $(seq 1 30); do
+            curl -sf -o /dev/null -X OPTIONS "$API_URL/functions/v1/save-item" && break
+            sleep 2
+          done
+          SUPABASE_TEST_URL="$API_URL" SUPABASE_TEST_ANON_KEY="$ANON_KEY" \
+            pnpm exec vitest run src/features/capture/supabase-capture-repository.test.ts
+      - if: failure()
+        run: cat "$RUNNER_TEMP/functions.log"
