@@ -1,46 +1,84 @@
-import { UpdateItemNoteSchema } from "./item-note-schema";
-import type { ItemNoteResult, UpdateItemNote } from "./item-note-schema";
+import { StopSchema } from "./item-schema";
+import type { Item, LetGoReason } from "./item-schema";
+import { SWAP_BONUS_DAYS } from "./rules";
 
-export type ItemNoteErrorCode = "item_not_found" | "server_error";
-
-const MESSAGES: Record<ItemNoteErrorCode, string> = {
-  item_not_found: "This item isn't available any more.",
-  server_error: "Couldn't save the note. Try again.",
-};
-
-/** A note update the server refused; `message` is safe to show the user. */
-export class ItemNoteError extends Error {
-  readonly code: ItemNoteErrorCode;
-
-  constructor(code: ItemNoteErrorCode) {
-    super(MESSAGES[code]);
-    this.name = "ItemNoteError";
-    this.code = code;
+export class ItemNotFoundError extends Error {
+  constructor(id: string) {
+    super(`No item with id ${id}`);
+    this.name = "ItemNotFoundError";
   }
 }
 
 export interface ItemsRepository {
-  /**
-   * Sets the signed-in member's note on an item; a blank note removes it.
-   * Validates with UpdateItemNoteSchema (throws ZodError). Unknown items,
-   * other members' items and items the member hasn't seen yet all throw
-   * ItemNoteError "item_not_found", so nothing reveals which items exist.
-   */
-  updateNote(input: UpdateItemNote): Promise<ItemNoteResult>;
+  /** Most recently changed first, so the shelf and Let go list newest first. */
+  list(): Promise<Item[]>;
+  /** Moves the item to Let go. */
+  release(id: string): Promise<Item>;
+  /** Moves the item to Let go as finished, leaving the shelf. */
+  finish(id: string): Promise<Item>;
+  /** Puts the item on the in-progress shelf with where the user stopped. */
+  markUnfinished(id: string, stop: string): Promise<Item>;
+  /** Takes the item off the shelf and back into the deck, with the swap bonus once. */
+  setBack(id: string): Promise<Item>;
+  /** Returns a Let go item to its space's deck. */
+  restore(id: string): Promise<Item>;
 }
 
-/** `notes` lists the items the user has a row for, with their notes. */
 export function createInMemoryItemsRepository(
-  opts: { notes?: Record<string, string | null> } = {},
+  opts: { seed?: Item[] } = {},
 ): ItemsRepository {
-  const notes = new Map(Object.entries(opts.notes ?? {}));
+  let items: Item[] = [...(opts.seed ?? [])];
+
+  function update(id: string, change: (item: Item) => Item) {
+    const item = items.find((i) => i.id === id);
+    if (!item) throw new ItemNotFoundError(id);
+    const changed = change(item);
+    items = [changed, ...items.filter((i) => i.id !== id)];
+    return changed;
+  }
+
+  const letGo = (reason: LetGoReason) => (item: Item) => ({
+    ...item,
+    status: "let-go" as const,
+    letGoReason: reason,
+    stop: undefined,
+  });
 
   return {
-    async updateNote(input) {
-      const { itemId, note } = UpdateItemNoteSchema.parse(input);
-      if (!notes.has(itemId)) throw new ItemNoteError("item_not_found");
-      notes.set(itemId, note);
-      return { itemId, note };
+    async list() {
+      return [...items];
+    },
+    async release(id) {
+      return update(id, letGo("Released"));
+    },
+    async finish(id) {
+      return update(id, letGo("Finished"));
+    },
+    async markUnfinished(id, stop) {
+      const parsed = StopSchema.parse(stop) || "Partway through";
+      return update(id, (item) => ({
+        ...item,
+        status: "in-progress",
+        stop: parsed,
+      }));
+    },
+    async setBack(id) {
+      return update(id, (item) => ({
+        ...item,
+        status: "waiting",
+        stop: undefined,
+        daysLeft: item.swapBonusUsed
+          ? item.daysLeft
+          : item.daysLeft + SWAP_BONUS_DAYS,
+        swapBonusUsed: true,
+      }));
+    },
+    async restore(id) {
+      return update(id, (item) => ({
+        ...item,
+        status: "waiting",
+        letGoReason: undefined,
+      }));
     },
   };
 }

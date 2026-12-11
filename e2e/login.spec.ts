@@ -9,7 +9,9 @@ test("signs in with email and password", async ({ page }) => {
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Notes" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Design" }),
+  ).toBeVisible();
 });
 
 test("shows one generic error for a wrong password", async ({ page }) => {
@@ -26,7 +28,9 @@ test("shows one generic error for a wrong password", async ({ page }) => {
 test("signs in with Google", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  await expect(page.getByRole("heading", { name: "Notes" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Design" }),
+  ).toBeVisible();
 });
 
 test("links to recovery and account creation", async ({ page }) => {
@@ -46,5 +50,7 @@ test("is usable by keyboard alone", async ({ page }) => {
   await page.keyboard.press("Tab"); // password
   await page.keyboard.type(PASSWORD);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Notes" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Design" }),
+  ).toBeVisible();
 });

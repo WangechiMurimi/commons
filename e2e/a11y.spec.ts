@@ -14,13 +14,6 @@ for (const path of ["/", "/nope", "/login"]) {
   });
 }
 
-test("has no axe violations in the error state", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Add note" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Title is required");
-  await expectNoViolations(page);
-});
-
 test("has no axe violations on /login with validation errors", async ({
   page,
 }) => {
@@ -38,13 +31,5 @@ test("has no axe violations on /login after a failed sign-in", async ({
   await page.getByLabel("Password").fill("not-the-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toHaveText("Invalid email or password");
-  await expectNoViolations(page);
-});
-
-test("has no axe violations with a filled list", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Title").fill("Buy milk");
-  await page.getByRole("button", { name: "Add note" }).click();
-  await expect(page.getByRole("list").getByText("Buy milk")).toBeVisible();
   await expectNoViolations(page);
 });

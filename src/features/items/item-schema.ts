@@ -1,0 +1,42 @@
+import { z } from "zod";
+
+export const ITEM_KINDS = ["video", "visual", "audio", "article"] as const;
+
+export const ITEM_KIND_LABEL: Record<(typeof ITEM_KINDS)[number], string> = {
+  video: "Video",
+  visual: "Visual",
+  audio: "Audio",
+  article: "Article",
+};
+
+export const ItemStatusSchema = z.enum(["waiting", "in-progress", "let-go"]);
+export const LetGoReasonSchema = z.enum(["Released", "Finished", "Expired"]);
+
+export const StopSchema = z
+  .string()
+  .trim()
+  .max(500, "Keep it to 500 characters or fewer");
+
+export const ItemSchema = z.object({
+  id: z.uuid(),
+  spaceId: z.uuid(),
+  url: z.url(),
+  title: z.string().trim().min(1),
+  source: z.string().trim().min(1),
+  kind: z.enum(ITEM_KINDS),
+  /** Length or size as the source gives it, such as "12 min" or "9 slides". */
+  meta: z.string(),
+  daysLeft: z.int().min(0),
+  note: z.string().optional(),
+  excerpt: z.string().optional(),
+  status: ItemStatusSchema,
+  /** Where the user stopped; set while the item is on the in-progress shelf. */
+  stop: z.string().optional(),
+  letGoReason: LetGoReasonSchema.optional(),
+  /** The swap bonus is given once per item. */
+  swapBonusUsed: z.boolean(),
+});
+
+export type ItemKind = (typeof ITEM_KINDS)[number];
+export type Item = z.infer<typeof ItemSchema>;
+export type LetGoReason = z.infer<typeof LetGoReasonSchema>;
