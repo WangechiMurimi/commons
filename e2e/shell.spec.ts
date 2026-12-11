@@ -46,6 +46,7 @@ test.describe("desktop", () => {
     page,
   }) => {
     await page.goto("/settings");
+    await page.getByRole("button", { name: "Appearance" }).click();
     await page.getByText("Dark", { exact: true }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.reload();
