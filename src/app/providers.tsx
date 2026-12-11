@@ -7,6 +7,9 @@ import { createInMemoryCaptureRepository } from "@/features/capture/capture-repo
 import type { CaptureRepository } from "@/features/capture/capture-repository";
 import { CaptureRepositoryContext } from "@/features/capture/use-save-item";
 import { AuthRepositoryContext } from "@/features/auth/use-auth";
+import { createInMemoryItemsRepository } from "@/features/items/items-repository";
+import type { ItemsRepository } from "@/features/items/items-repository";
+import { ItemsRepositoryContext } from "@/features/items/use-item-note";
 import { NotesRepositoryContext } from "@/features/notes/use-notes";
 import { createInMemoryNotesRepository } from "@/features/notes/notes-repository";
 import type { NotesRepository } from "@/features/notes/notes-repository";
@@ -20,12 +23,14 @@ export function AppProviders({
   children,
   authRepository,
   captureRepository,
+  itemsRepository,
   notesRepository,
   queryClient,
 }: {
   children: ReactNode;
   authRepository?: AuthRepository;
   captureRepository?: CaptureRepository;
+  itemsRepository?: ItemsRepository;
   notesRepository?: NotesRepository;
   queryClient?: QueryClient;
 }) {
@@ -33,6 +38,8 @@ export function AppProviders({
   const [defaultNotes] = useState(() => createInMemoryNotesRepository());
   // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
   const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
+  // No items until the deck (#43) and Supabase Auth (#24) supply them.
+  const [defaultItems] = useState(() => createInMemoryItemsRepository());
   const [defaultAuth] = useState(() =>
     createInMemoryAuthRepository({ accounts: DEMO_ACCOUNTS }),
   );
@@ -43,11 +50,15 @@ export function AppProviders({
         <CaptureRepositoryContext.Provider
           value={captureRepository ?? defaultCapture}
         >
-          <NotesRepositoryContext.Provider
-            value={notesRepository ?? defaultNotes}
+          <ItemsRepositoryContext.Provider
+            value={itemsRepository ?? defaultItems}
           >
-            {children}
-          </NotesRepositoryContext.Provider>
+            <NotesRepositoryContext.Provider
+              value={notesRepository ?? defaultNotes}
+            >
+              {children}
+            </NotesRepositoryContext.Provider>
+          </ItemsRepositoryContext.Provider>
         </CaptureRepositoryContext.Provider>
       </AuthRepositoryContext.Provider>
     </QueryClientProvider>
