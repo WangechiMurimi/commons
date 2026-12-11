@@ -74,9 +74,9 @@ export function SpaceNotesPanel({
         rows={2}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="Add a thoughtâ€¦"
+        placeholder="Add a thought…"
         className={cn(
-          "bg-muted border-line mt-3 resize-y rounded-lg border px-2.5 py-2",
+          "bg-muted border-line mt-3 min-h-16 shrink-0 resize-y rounded-lg border px-2.5 py-2",
           FOCUS,
         )}
       />
