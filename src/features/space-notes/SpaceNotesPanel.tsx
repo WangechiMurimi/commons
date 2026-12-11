@@ -1,9 +1,10 @@
 import { ArrowLeftRight, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Item } from "@/features/items/item-schema";
 import { SHELF_SIZE } from "@/features/items/rules";
 import type { Space } from "@/features/spaces/space-schema";
 import { cn } from "@/lib/utils";
+import { SpaceNoteBodySchema } from "./space-note-schema";
 import { useSaveSpaceNote, useSpaceNote } from "./use-space-note";
 
 export type SpaceNotesPanelProps = {
@@ -19,12 +20,7 @@ export type SpaceNotesPanelProps = {
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-ring";
 
-// The note is one body; a thought is a paragraph, so blank lines separate them.
-const splitThoughts = (body: string) =>
-  body
-    .split(/\n\s*\n/)
-    .map((t) => t.trim())
-    .filter(Boolean);
+const AUTOSAVE_DELAY_MS = 800;
 
 export function SpaceNotesPanel({
   space,
@@ -35,19 +31,51 @@ export function SpaceNotesPanel({
   onCancelSwap,
 }: SpaceNotesPanelProps) {
   const note = useSpaceNote(space.id);
-  const save = useSaveSpaceNote(space.id);
-  const [draft, setDraft] = useState("");
-  const draftId = useId();
+  const { mutate, isPending, isError, isSuccess } = useSaveSpaceNote(space.id);
+  const fieldId = useId();
+  const errorId = useId();
+  // Null while the user isn't mid-edit, so the field follows the cache (e.g. text the deck appends).
+  const [draft, setDraft] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latest = useRef<string | null>(null);
 
-  const body = note.data?.body ?? "";
-  const thoughts = splitThoughts(body);
+  const value = draft ?? note.data?.body ?? "";
+  const parsed = SpaceNoteBodySchema.safeParse(value);
+  const error = parsed.success ? null : parsed.error.issues[0]?.message;
 
-  function addThought() {
-    const text = draft.trim();
-    if (!text) return;
-    save.mutate(body.trim() ? `${body.trimEnd()}\n\n${text}` : text);
-    setDraft("");
+  const flush = useCallback(() => {
+    clearTimeout(timer.current);
+    const body = latest.current;
+    if (body === null || !SpaceNoteBodySchema.safeParse(body).success) return;
+    mutate(body, {
+      onSuccess: () => {
+        if (latest.current === body) {
+          latest.current = null;
+          setDraft(null);
+        }
+      },
+    });
+  }, [mutate]);
+
+  // Leaving the space within the debounce window must not lose the last words.
+  useEffect(() => flush, [flush]);
+
+  function edit(next: string) {
+    latest.current = next;
+    setDraft(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flush, AUTOSAVE_DELAY_MS);
   }
+
+  const status = error
+    ? null
+    : isError
+      ? "Couldn't save"
+      : isPending || draft !== null
+        ? "Saving…"
+        : isSuccess
+          ? "Saved"
+          : "";
 
   return (
     <aside
@@ -60,33 +88,31 @@ export function SpaceNotesPanel({
       </small>
       <hr className="border-border my-3" />
 
-      {thoughts.map((text, i) => (
-        <p key={`${i}-${text}`} className="mb-3">
-          {text}
-        </p>
-      ))}
-
-      <label htmlFor={draftId} className="sr-only">
-        Add a thought
+      <label htmlFor={fieldId} className="sr-only">
+        Space note
       </label>
       <textarea
-        id={draftId}
-        rows={2}
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        id={fieldId}
+        value={value}
+        onChange={(e) => edit(e.target.value)}
+        onBlur={flush}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         placeholder="Add a thought…"
         className={cn(
-          "bg-muted border-line mt-3 min-h-16 shrink-0 resize-y rounded-lg border px-2.5 py-2",
+          "bg-muted border-line min-h-40 flex-1 resize-y rounded-lg border px-2.5 py-2",
+          error && "border-destructive",
           FOCUS,
         )}
       />
-      <button
-        type="button"
-        onClick={addThought}
-        className={cn("text-link min-h-11 self-start py-2.5", FOCUS)}
-      >
-        + Record thought
-      </button>
+      {error && (
+        <p id={errorId} role="alert" className="text-destructive mt-1 text-sm">
+          {error}
+        </p>
+      )}
+      <p role="status" className="text-muted-foreground mb-3 min-h-5 text-sm">
+        {status}
+      </p>
 
       <section
         aria-label="In progress"

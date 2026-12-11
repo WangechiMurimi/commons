@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { AppProviders } from "@/app/providers";
@@ -6,6 +8,7 @@ import type { Item } from "@/features/items/item-schema";
 import type { Space } from "@/features/spaces/space-schema";
 import { SpaceNotesPanel } from "./SpaceNotesPanel";
 import type { SpaceNotesPanelProps } from "./SpaceNotesPanel";
+import { SPACE_NOTE_MAX } from "./space-note-schema";
 import { createInMemorySpaceNotesRepository } from "./space-notes-repository";
 
 const SPACE_ID = "00000000-0000-4000-8000-000000000001";
@@ -36,18 +39,27 @@ function setup(props: Partial<SpaceNotesPanelProps> = {}) {
     onSetBack: vi.fn(),
     onCancelSwap: vi.fn(),
   };
+  const inner = createInMemorySpaceNotesRepository({
+    seed: [
+      {
+        spaceId: SPACE_ID,
+        body: "First thought.\n\nSecond thought.",
+        updatedAt: "2026-12-01T09:00:00.000Z",
+      },
+    ],
+  });
+  const repository = {
+    ...inner,
+    save: vi.fn(inner.save),
+  };
+  const clientRef: { current: QueryClient | null } = { current: null };
+  function CaptureClient() {
+    clientRef.current = useQueryClient();
+    return null;
+  }
   render(
-    <AppProviders
-      spaceNotesRepository={createInMemorySpaceNotesRepository({
-        seed: [
-          {
-            spaceId: SPACE_ID,
-            body: "First thought.\n\nSecond thought.",
-            updatedAt: "2026-12-01T09:00:00.000Z",
-          },
-        ],
-      })}
-    >
+    <AppProviders spaceNotesRepository={repository}>
+      <CaptureClient />
       <MemoryRouter>
         <SpaceNotesPanel
           space={space}
@@ -59,25 +71,125 @@ function setup(props: Partial<SpaceNotesPanelProps> = {}) {
       </MemoryRouter>
     </AppProviders>,
   );
-  return handlers;
+  return {
+    ...handlers,
+    repository,
+    get client() {
+      if (!clientRef.current) throw new Error("render first");
+      return clientRef.current;
+    },
+  };
 }
 
 describe("SpaceNotesPanel", () => {
-  it("lists thoughts and adds a new one", async () => {
-    const user = userEvent.setup();
+  it("shows the whole note in one labelled textarea", async () => {
     setup();
-    expect(await screen.findByText("First thought.")).toBeInTheDocument();
-    expect(screen.getByText("Second thought.")).toBeInTheDocument();
-
-    await user.type(
-      screen.getByRole("textbox", { name: "Add a thought" }),
-      "Third thought.",
+    const field = await screen.findByRole("textbox", { name: "Space note" });
+    await waitFor(() =>
+      expect(field).toHaveValue("First thought.\n\nSecond thought."),
     );
-    await user.click(screen.getByRole("button", { name: "+ Record thought" }));
+    expect(
+      screen.queryByRole("button", { name: /record thought/i }),
+    ).toBeNull();
+  });
 
-    expect(await screen.findByText("Third thought.")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Add a thought" })).toHaveValue(
-      "",
+  describe("autosave", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("saves after a pause in typing and says so", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { repository } = setup();
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, " More.");
+      expect(repository.save).not.toHaveBeenCalled();
+
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      await waitFor(() =>
+        expect(repository.save).toHaveBeenCalledWith(
+          SPACE_ID,
+          "First thought.\n\nSecond thought. More.",
+        ),
+      );
+      expect(await screen.findByText("Saved")).toBeInTheDocument();
+      expect(field).toHaveValue("First thought.\n\nSecond thought. More.");
+    });
+
+    it("saves on blur without waiting", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { repository } = setup();
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, "!");
+      await user.tab();
+      await waitFor(() => expect(repository.save).toHaveBeenCalledTimes(1));
+    });
+
+    it("saves only once for a burst of typing", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { repository } = setup();
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, "abc");
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      await waitFor(() => expect(repository.save).toHaveBeenCalledTimes(1));
+    });
+
+    it("reports a failed save", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { repository } = setup();
+      repository.save.mockRejectedValueOnce(new Error("offline"));
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, "!");
+      await user.tab();
+      expect(await screen.findByText("Couldn't save")).toBeInTheDocument();
+    });
+
+    it("rejects a note over the limit and does not save it", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { repository } = setup();
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.clear(field);
+      await user.click(field);
+      await user.paste("x".repeat(SPACE_NOTE_MAX + 1));
+      await user.tab();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Keep the note to 100,000 characters or fewer",
+      );
+      expect(field).toBeInvalid();
+      expect(repository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  it("shows a change made elsewhere when the user is not editing", async () => {
+    const { client } = setup();
+    const field = await screen.findByRole("textbox", { name: "Space note" });
+    await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+    act(() =>
+      client.setQueryData(["space-note", SPACE_ID], {
+        spaceId: SPACE_ID,
+        body: "First thought.\n\nSecond thought.\n\nFrom the deck.",
+        updatedAt: "2026-12-02T09:00:00.000Z",
+      }),
+    );
+    await waitFor(() =>
+      expect(field).toHaveValue(
+        "First thought.\n\nSecond thought.\n\nFrom the deck.",
+      ),
     );
   });
 
