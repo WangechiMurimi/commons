@@ -36,24 +36,79 @@ describe("SpacePage", () => {
     expect(within(main()).getByText("11 days left")).toBeInTheDocument();
   });
 
-  it("shows the loop marker once a card seen via Later is back on top", async () => {
+  it("ends the pass with Saved for later once every card is put off, then goes round again", async () => {
     const user = userEvent.setup();
     renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     const later = within(main()).getByRole("button", { name: "Later" });
     for (let i = 0; i < 5; i++) await user.click(later);
     expect(
-      within(main()).queryByRole("img", {
-        name: "You have seen every card once",
-      }),
+      within(main()).queryByRole("heading", { name: "Saved for later" }),
     ).not.toBeInTheDocument();
     await user.click(later);
-    await cardTitle("Paper prototyping in 60 seconds");
+
     expect(
-      within(main()).getByRole("img", {
-        name: "You have seen every card once",
-      }),
+      within(main()).getByRole("heading", { name: "Saved for later" }),
     ).toBeInTheDocument();
+    expect(
+      within(main()).queryByRole("button", { name: "Later" }),
+    ).not.toBeInTheDocument();
+    const again = within(main()).getByRole("button", {
+      name: "Go round again",
+    });
+    expect(again).toHaveFocus();
+
+    await user.click(again);
+    await cardTitle("Paper prototyping in 60 seconds");
+    await user.click(within(main()).getByRole("button", { name: "Later" }));
+    await cardTitle("Defaults are decisions");
+  });
+
+  it("says Saved for later when the cards left were put off and the rest released", async () => {
+    const user = userEvent.setup();
+    renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
+    await cardTitle("Ferry routes on the Kenyan coast");
+    await user.click(within(main()).getByRole("button", { name: "Later" }));
+    await user.click(within(main()).getByRole("button", { name: "Release" }));
+    expect(
+      within(main()).getByRole("heading", { name: "Saved for later" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says All done once every card is handled, with nothing to go round", async () => {
+    const user = userEvent.setup();
+    renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
+    await cardTitle("Ferry routes on the Kenyan coast");
+    await user.click(within(main()).getByRole("button", { name: "Release" }));
+    await user.click(within(main()).getByRole("button", { name: "Release" }));
+    expect(
+      await within(main()).findByRole("heading", { name: "All done!" }),
+    ).toBeInTheDocument();
+    expect(
+      within(main()).queryByRole("button", { name: "Go round again" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("reaches the end card and goes round again from the keyboard", async () => {
+    const user = userEvent.setup();
+    renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
+    await cardTitle("Ferry routes on the Kenyan coast");
+    within(main())
+      .getByRole("group", { name: /Card deck/ })
+      .focus();
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(
+      within(main()).getByRole("heading", { name: "Saved for later" }),
+    ).toBeInTheDocument();
+    expect(
+      within(main()).getByRole("button", { name: "Go round again" }),
+    ).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+    await cardTitle("Ferry routes on the Kenyan coast");
+    expect(
+      within(main()).getByRole("group", { name: /Card deck/ }),
+    ).toHaveFocus();
   });
 
   it("releases a card and puts it back on Undo", async () => {
@@ -210,19 +265,6 @@ describe("SpacePage", () => {
     expect(
       within(main()).getByRole("button", {
         name: "Open Sourdough scoring patterns",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it("says when nothing is waiting", async () => {
-    const user = userEvent.setup();
-    renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
-    await cardTitle("Ferry routes on the Kenyan coast");
-    await user.click(within(main()).getByRole("button", { name: "Release" }));
-    await user.click(within(main()).getByRole("button", { name: "Release" }));
-    expect(
-      await within(main()).findByRole("heading", {
-        name: "Nothing waiting here.",
       }),
     ).toBeInTheDocument();
   });

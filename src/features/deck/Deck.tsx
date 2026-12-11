@@ -1,18 +1,21 @@
-import type { KeyboardEvent } from "react";
+import { useEffect, useId, useRef } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 import type { Item } from "@/features/items/item-schema";
 import type { SpaceColour } from "@/features/spaces/space-schema";
 import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON, QUIET_BUTTON, WARN_BUTTON } from "./buttons";
 import { ItemCard } from "./ItemCard";
+import type { DeckEnd } from "./use-deck";
 
 export type DeckProps = {
   deck: Item[];
   tint: SpaceColour;
-  looped: boolean;
+  end: DeckEnd | null;
   shelfFull: boolean;
   onRelease: (item: Item) => void;
   onLater: () => void;
   onOpen: (item: Item) => void;
+  onGoRound: () => void;
 };
 
 // The phone shows big arrow buttons; desktop shows the words beside the arrows.
@@ -24,14 +27,62 @@ const SIDE_BUTTON = cn(
 export function Deck({
   deck,
   tint,
-  looped,
+  end,
   shelfFull,
   onRelease,
   onLater,
   onOpen,
+  onGoRound,
 }: DeckProps) {
+  const groupRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLElement>(null);
+  const previousEnd = useRef(end);
+
+  // The control that had focus unmounts as the pass ends or restarts, so focus follows
+  // the deck. A deck that opens on the end card leaves focus alone.
+  useEffect(() => {
+    if (previousEnd.current === null && end !== null) endRef.current?.focus();
+    if (previousEnd.current !== null && end === null) groupRef.current?.focus();
+    previousEnd.current = end;
+  }, [end]);
+
   const top = deck[0];
-  if (!top) return <EmptyDeck />;
+  const remaining = deck.length;
+  const stack = (
+    <>
+      {remaining > 5 && (
+        <div
+          aria-hidden="true"
+          className="bg-space-sage/70 absolute inset-x-7.5 top-0 bottom-6 -z-30 rounded-panel"
+        />
+      )}
+      {remaining > 3 && (
+        <div
+          aria-hidden="true"
+          className="bg-space-sage/45 absolute inset-x-4.5 top-2.5 bottom-4 -z-20 rounded-panel"
+        />
+      )}
+      {remaining > 1 && (
+        <div
+          aria-hidden="true"
+          className="bg-accent border-border absolute inset-x-2 top-5 bottom-2 -z-10 rounded-panel border"
+        />
+      )}
+    </>
+  );
+
+  if (end !== null || !top)
+    return (
+      <div className="relative isolate mt-3 mb-4 w-full max-w-110 pt-7.5">
+        {stack}
+        <EndCard
+          end={end ?? "done"}
+          count={remaining}
+          onGoRound={onGoRound}
+          focusRef={endRef}
+        />
+      </div>
+    );
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!top) return;
@@ -47,12 +98,12 @@ export function Deck({
     }
   }
 
-  const remaining = deck.length;
   return (
     <>
       {/* The buttons below are the equivalents for every key. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
+        ref={groupRef}
         role="group"
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the deck takes arrow keys, so it needs focus
         tabIndex={0}
@@ -60,44 +111,7 @@ export function Deck({
         aria-label="Card deck. Left arrow releases, right arrow keeps for later, Enter opens."
         className="focus-visible:outline-ring relative isolate mt-3 mb-4 w-full max-w-110 rounded-panel pt-7.5 focus-visible:outline-2 focus-visible:outline-offset-4"
       >
-        {remaining > 5 && (
-          <div
-            aria-hidden="true"
-            className="bg-space-sage/70 absolute inset-x-7.5 top-0 bottom-6 -z-30 rounded-panel"
-          />
-        )}
-        {remaining > 3 && (
-          <div
-            aria-hidden="true"
-            className="bg-space-sage/45 absolute inset-x-4.5 top-2.5 bottom-4 -z-20 rounded-panel"
-          />
-        )}
-        {remaining > 1 && (
-          <div
-            aria-hidden="true"
-            className="bg-accent border-border absolute inset-x-2 top-5 bottom-2 -z-10 rounded-panel border"
-          />
-        )}
-        {looped && (
-          <span
-            role="img"
-            aria-label="You have seen every card once"
-            title="You've been round once"
-            className="bg-primary text-primary-foreground absolute -top-2 -right-2 z-10 grid size-8.5 place-items-center rounded-full"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              className="size-4.5"
-            >
-              <path d="M20 12a8 8 0 1 1-2.3-5.6" />
-              <path d="M20 4v5h-5" />
-            </svg>
-          </span>
-        )}
+        {stack}
         <ItemCard item={top} tint={tint} />
       </div>
       <div className="flex w-full max-w-110 items-center justify-between gap-2.5">
@@ -154,9 +168,27 @@ function SwapIcon() {
   );
 }
 
-function EmptyDeck() {
+function EndCard({
+  end,
+  count,
+  onGoRound,
+  focusRef,
+}: {
+  end: DeckEnd;
+  count: number;
+  onGoRound: () => void;
+  focusRef: RefObject<HTMLElement | null>;
+}) {
+  const done = end === "done";
+  const headingId = useId();
+  const setFocusTarget = (el: HTMLElement | null) => {
+    focusRef.current = el;
+  };
   return (
-    <div className="border-progress mt-3 w-full max-w-110 rounded-chip border border-dashed px-6 py-10 text-center">
+    <section
+      aria-labelledby={headingId}
+      className="bg-card/80 text-card-foreground border-line shadow-raised rounded-chip border px-6 py-10 text-center backdrop-blur-sm"
+    >
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"
@@ -165,15 +197,41 @@ function EmptyDeck() {
         strokeWidth={1.5}
         className="text-progress mx-auto size-10"
       >
-        <rect x="5" y="4" width="14" height="17" rx="2" />
-        <path d="M9 12l2 2 4-4" />
+        {done ? (
+          <>
+            <rect x="5" y="4" width="14" height="17" rx="2" />
+            <path d="M9 12l2 2 4-4" />
+          </>
+        ) : (
+          <>
+            <path d="M20 12a8 8 0 1 1-2.3-5.6" />
+            <path d="M20 4v5h-5" />
+          </>
+        )}
       </svg>
-      <h2 className="font-heading mt-2.5 mb-1 text-2xl font-normal">
-        Nothing waiting here.
+      <h2
+        id={headingId}
+        ref={done ? setFocusTarget : undefined}
+        tabIndex={done ? -1 : undefined}
+        className="font-heading mt-2.5 mb-1 text-2xl font-normal focus:outline-none"
+      >
+        {done ? "All done!" : "Saved for later"}
       </h2>
       <p className="text-muted-foreground">
-        Save something new, or pick up what’s in progress.
+        {done
+          ? "Save something new, or pick up what’s in progress."
+          : `${count} ${count === 1 ? "card" : "cards"} put off this time round.`}
       </p>
-    </div>
+      {!done && (
+        <button
+          type="button"
+          ref={setFocusTarget}
+          onClick={onGoRound}
+          className={cn(PRIMARY_BUTTON, "mt-5 px-5")}
+        >
+          Go round again
+        </button>
+      )}
+    </section>
   );
 }
