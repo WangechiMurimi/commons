@@ -4,7 +4,7 @@ import {
   DuplicateItemError,
   ItemNotFoundError,
 } from "./items-repository";
-import { SWAP_BONUS_DAYS } from "./rules";
+import { NOT_FINISHED_BONUS_DAYS, SWAP_BONUS_DAYS } from "./rules";
 
 const item = (n: number, extra: Partial<Item> = {}): Item => ({
   id: `00000000-0000-4000-8000-00000000000${n}`,
@@ -17,6 +17,7 @@ const item = (n: number, extra: Partial<Item> = {}): Item => ({
   daysLeft: 10,
   status: "waiting",
   swapBonusUsed: false,
+  notFinishedBonusUsed: false,
   ...extra,
 });
 
@@ -44,6 +45,18 @@ describe("in-memory items repository", () => {
     });
   });
 
+  it("adds a month to the timer the first time an item is marked not finished", async () => {
+    const repo = createInMemoryItemsRepository({ seed: [item(1)] });
+    expect(await repo.markUnfinished(item(1).id, "Slide 4")).toMatchObject({
+      daysLeft: 10 + NOT_FINISHED_BONUS_DAYS,
+      notFinishedBonusUsed: true,
+    });
+    await repo.setBack(item(1).id);
+    expect(await repo.markUnfinished(item(1).id, "Slide 6")).toMatchObject({
+      daysLeft: 10 + NOT_FINISHED_BONUS_DAYS + SWAP_BONUS_DAYS,
+    });
+  });
+
   it("falls back to a generic stop point when none is given", async () => {
     const repo = createInMemoryItemsRepository({ seed: [item(1)] });
     expect(await repo.markUnfinished(item(1).id, "")).toMatchObject({
@@ -64,7 +77,13 @@ describe("in-memory items repository", () => {
 
   it("gives the swap bonus only once when setting an item back", async () => {
     const repo = createInMemoryItemsRepository({
-      seed: [item(1, { status: "in-progress", stop: "Slide 4" })],
+      seed: [
+        item(1, {
+          status: "in-progress",
+          stop: "Slide 4",
+          notFinishedBonusUsed: true,
+        }),
+      ],
     });
     const back = await repo.setBack(item(1).id);
     expect(back).toMatchObject({

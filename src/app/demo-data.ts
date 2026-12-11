@@ -281,6 +281,7 @@ function toItem(spaceId: string, sample: Sample): Item {
     url: `https://example.com/item-${counter}`,
     status: sample.stop ? "in-progress" : "waiting",
     swapBonusUsed: false,
+    notFinishedBonusUsed: false,
     ...sample,
   };
 }
