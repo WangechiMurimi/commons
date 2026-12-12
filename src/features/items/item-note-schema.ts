@@ -1,13 +1,15 @@
 import { z } from "zod";
+import { MAX_NOTE_LENGTH } from "../../../supabase/functions/_shared/save-item-schema.ts";
 
-// Matches the check on member_item_state.note.
-export const MAX_ITEM_NOTE_LENGTH = 2000;
+// Capture and the card share one limit, which matches the check on
+// member_item_state.note.
+export { MAX_NOTE_LENGTH };
 
 /** An item note as the user typed it. A blank note means no note. */
 export const ItemNoteSchema = z
   .string()
   .trim()
-  .max(MAX_ITEM_NOTE_LENGTH, "Notes can be up to 2,000 characters")
+  .max(MAX_NOTE_LENGTH, "Notes can be up to 2,000 characters")
   .transform((note) => note || null);
 
 export const UpdateItemNoteSchema = z.object({

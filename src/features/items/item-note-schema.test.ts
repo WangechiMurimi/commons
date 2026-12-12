@@ -1,7 +1,7 @@
 import {
   ItemNoteRowSchema,
   ItemNoteSchema,
-  MAX_ITEM_NOTE_LENGTH,
+  MAX_NOTE_LENGTH,
   UpdateItemNoteSchema,
 } from "./item-note-schema";
 
@@ -31,15 +31,13 @@ describe("ItemNoteSchema", () => {
   });
 
   it("accepts a note at the limit", () => {
-    expect(
-      ItemNoteSchema.safeParse("a".repeat(MAX_ITEM_NOTE_LENGTH)).success,
-    ).toBe(true);
+    expect(ItemNoteSchema.safeParse("a".repeat(MAX_NOTE_LENGTH)).success).toBe(
+      true,
+    );
   });
 
   it("rejects a note over the limit", () => {
-    const result = ItemNoteSchema.safeParse(
-      "a".repeat(MAX_ITEM_NOTE_LENGTH + 1),
-    );
+    const result = ItemNoteSchema.safeParse("a".repeat(MAX_NOTE_LENGTH + 1));
     expect(result.success ? null : result.error.issues[0]?.message).toBe(
       "Notes can be up to 2,000 characters",
     );
