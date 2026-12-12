@@ -5,6 +5,7 @@ import { AppProviders } from "@/app/providers";
 import { createInMemoryItemsRepository } from "./items-repository";
 import type { ItemsRepository } from "./items-repository";
 import { ItemNoteEditor } from "./ItemNoteEditor";
+import { testItem } from "./test-item";
 
 const ITEM_ID = "c0000000-0000-0000-0000-000000000001";
 const UNKNOWN_ID = "c0000000-0000-0000-0000-000000000009";
@@ -12,7 +13,7 @@ const UNKNOWN_ID = "c0000000-0000-0000-0000-000000000009";
 function renderEditor(
   props: Partial<Parameters<typeof ItemNoteEditor>[0]> = {},
   repository: ItemsRepository = createInMemoryItemsRepository({
-    notes: { [ITEM_ID]: null },
+    seed: [testItem(ITEM_ID)],
   }),
 ) {
   const onSaved = vi.fn();
@@ -135,6 +136,7 @@ describe("ItemNoteEditor", () => {
 
   it("disables Save while saving", async () => {
     const pending: ItemsRepository = {
+      ...createInMemoryItemsRepository(),
       updateNote: () => new Promise(() => {}),
     };
     const { user } = renderEditor({}, pending);

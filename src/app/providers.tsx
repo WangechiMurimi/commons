@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import type { AuthRepository } from "@/features/auth/auth-repository";
 import { AuthRepositoryContext } from "@/features/auth/use-auth";
+import { createInMemoryCaptureRepository } from "@/features/capture/capture-repository";
+import type { CaptureRepository } from "@/features/capture/capture-repository";
+import { CaptureRepositoryContext } from "@/features/capture/use-save-item";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { ItemsRepositoryContext } from "@/features/items/use-items";
@@ -23,6 +26,7 @@ const DEMO_ACCOUNTS = [
 export function AppProviders({
   children,
   authRepository,
+  captureRepository,
   spacesRepository,
   spaceNotesRepository,
   itemsRepository,
@@ -30,6 +34,7 @@ export function AppProviders({
 }: {
   children: ReactNode;
   authRepository?: AuthRepository;
+  captureRepository?: CaptureRepository;
   spacesRepository?: SpacesRepository;
   spaceNotesRepository?: SpaceNotesRepository;
   itemsRepository?: ItemsRepository;
@@ -45,6 +50,8 @@ export function AppProviders({
   const [defaultItems] = useState(() =>
     createInMemoryItemsRepository({ seed: DEMO_ITEMS }),
   );
+  // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
+  const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
   const [defaultAuth] = useState(() =>
     createInMemoryAuthRepository({ accounts: DEMO_ACCOUNTS }),
   );
@@ -61,7 +68,11 @@ export function AppProviders({
             <ItemsRepositoryContext.Provider
               value={itemsRepository ?? defaultItems}
             >
-              {children}
+              <CaptureRepositoryContext.Provider
+                value={captureRepository ?? defaultCapture}
+              >
+                {children}
+              </CaptureRepositoryContext.Provider>
             </ItemsRepositoryContext.Provider>
           </SpaceNotesRepositoryContext.Provider>
         </SpacesRepositoryContext.Provider>

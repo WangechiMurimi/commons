@@ -1,18 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext } from "react";
 import type { UpdateItemNote } from "./item-note-schema";
-import type { ItemsRepository } from "./items-repository";
-
-export const ItemsRepositoryContext = createContext<ItemsRepository | null>(
-  null,
-);
-
-function useItemsRepository(): ItemsRepository {
-  const repository = useContext(ItemsRepositoryContext);
-  if (!repository)
-    throw new Error("useUpdateItemNote must be used inside <AppProviders>");
-  return repository;
-}
+import { useItemsRepository } from "./use-items";
 
 /**
  * Sets or removes the signed-in member's note on an item. On failure,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_NOTE_LENGTH } from "./item-note-schema";
 
 export const ITEM_KINDS = ["video", "visual", "audio", "article"] as const;
 
@@ -54,7 +55,13 @@ export const NewItemSchema = ItemSchema.pick({
   source: true,
   kind: true,
   meta: true,
-}).extend({ note: z.string().trim().max(500).optional() });
+}).extend({
+  note: z
+    .string()
+    .trim()
+    .max(MAX_NOTE_LENGTH, "Notes can be up to 2,000 characters")
+    .optional(),
+});
 
 export type NewItem = z.infer<typeof NewItemSchema>;
 export type ItemKind = (typeof ITEM_KINDS)[number];
