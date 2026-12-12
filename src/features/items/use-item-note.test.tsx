@@ -6,6 +6,7 @@ import {
   createInMemoryItemsRepository,
   ItemNoteError,
 } from "./items-repository";
+import { testItem } from "./test-item";
 import { useUpdateItemNote } from "./use-item-note";
 
 const ITEM_ID = "c0000000-0000-0000-0000-000000000001";
@@ -20,7 +21,7 @@ function setup() {
     return (
       <AppProviders
         itemsRepository={createInMemoryItemsRepository({
-          notes: { [ITEM_ID]: null },
+          seed: [testItem(ITEM_ID)],
         })}
         queryClient={queryClient}
       >
@@ -58,7 +59,7 @@ describe("useUpdateItemNote", () => {
 
   it("needs AppProviders", () => {
     expect(() => renderHook(() => useUpdateItemNote())).toThrow(
-      "useUpdateItemNote must be used inside <AppProviders>",
+      "Item hooks must be used inside <AppProviders>",
     );
   });
 });

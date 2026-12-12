@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { ItemNoteRowSchema, UpdateItemNoteSchema } from "./item-note-schema";
 import { ItemNoteError } from "./items-repository";
-import type { ItemsRepository } from "./items-repository";
+import type { ItemNotesRepository } from "./items-repository";
 
 // RLS lets the update reach only the caller's own row, so at most one comes
 // back; none means the item is unknown, someone else's or not yet seen.
@@ -10,7 +10,7 @@ const UpdatedRowsSchema = z.array(ItemNoteRowSchema).max(1);
 
 export function createSupabaseItemsRepository(
   client: SupabaseClient,
-): ItemsRepository {
+): ItemNotesRepository {
   return {
     async updateNote(input) {
       const { itemId, note } = UpdateItemNoteSchema.parse(input);

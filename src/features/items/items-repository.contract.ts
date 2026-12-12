@@ -1,9 +1,9 @@
 import { ZodError } from "zod";
 import { ItemNoteError } from "./items-repository";
-import type { ItemsRepository } from "./items-repository";
+import type { ItemNotesRepository } from "./items-repository";
 
 export type ItemsContractSubject = {
-  repository: ItemsRepository;
+  repository: ItemNotesRepository;
   /** An item the caller has a row for. */
   itemId: string;
   /** An item only another member has a row for. */

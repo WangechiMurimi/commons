@@ -6,6 +6,7 @@ import {
   RestoreNotAllowedError,
 } from "./items-repository";
 import type { ItemsRepository } from "./items-repository";
+import { describeItemsRepositoryContract } from "./items-repository.contract";
 import {
   DAY_MS,
   ITEM_TIMER_DAYS,
@@ -235,5 +236,36 @@ describe("in-memory items repository", () => {
     await expect(repo.release(item(9).id)).rejects.toBeInstanceOf(
       ItemNotFoundError,
     );
+  });
+});
+
+// item(2) is never seeded, so it stands in for another member's item.
+describeItemsRepositoryContract("in-memory", async () => ({
+  repository: repoWith([item(1)]),
+  itemId: item(1).id,
+  othersItemId: item(2).id,
+}));
+
+describe("in-memory item notes", () => {
+  it("replaces a seeded note and shows it on the item", async () => {
+    const repo = repoWith([item(1, { note: "Seeded" })]);
+    await expect(
+      repo.updateNote({ itemId: item(1).id, note: "Seeded, then edited" }),
+    ).resolves.toMatchObject({ note: "Seeded, then edited" });
+    const [saved] = await repo.list();
+    expect(saved?.note).toBe("Seeded, then edited");
+  });
+
+  it("removes the note when it is cleared", async () => {
+    const repo = repoWith([item(1, { note: "Seeded" })]);
+    await repo.updateNote({ itemId: item(1).id, note: "  " });
+    const [saved] = await repo.list();
+    expect(saved?.note).toBeUndefined();
+  });
+
+  it("knows no items by default", async () => {
+    await expect(
+      repoWith().updateNote({ itemId: item(1).id, note: "Hi" }),
+    ).rejects.toMatchObject({ code: "item_not_found" });
   });
 });

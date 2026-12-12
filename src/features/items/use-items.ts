@@ -10,10 +10,10 @@ export const ItemsRepositoryContext = createContext<ItemsRepository | null>(
 
 const ITEMS_KEY = ["items"];
 
-function useItemsRepository(): ItemsRepository {
+export function useItemsRepository(): ItemsRepository {
   const repository = useContext(ItemsRepositoryContext);
   if (!repository)
-    throw new Error("useItems must be used inside <AppProviders>");
+    throw new Error("Item hooks must be used inside <AppProviders>");
   return repository;
 }
 
