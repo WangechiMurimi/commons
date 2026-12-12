@@ -3,12 +3,12 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ItemNoteSchema, MAX_ITEM_NOTE_LENGTH } from "./item-note-schema";
+import { ItemNoteSchema, MAX_NOTE_LENGTH } from "./item-note-schema";
 import { ItemNoteError } from "./items-repository";
 import { useUpdateItemNote } from "./use-item-note";
 
 // Show the count only once it matters, so it doesn't add noise.
-const COUNT_FROM = MAX_ITEM_NOTE_LENGTH - 200;
+const COUNT_FROM = MAX_NOTE_LENGTH - 200;
 
 type ItemNoteEditorProps = {
   itemId: string;
@@ -96,7 +96,7 @@ export function ItemNoteEditor({
   }
 
   const length = draft.trim().length;
-  const left = MAX_ITEM_NOTE_LENGTH - length;
+  const left = MAX_NOTE_LENGTH - length;
   const describedBy = [
     note ? ids.hint : null,
     length >= COUNT_FROM ? ids.count : null,
