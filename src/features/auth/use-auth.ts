@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 import type { AuthRepository } from "./auth-repository";
-import type { SignIn } from "./auth-schema";
+import type { SignIn, SignUp } from "./auth-schema";
 
 export const AuthRepositoryContext = createContext<AuthRepository | null>(null);
 
@@ -22,4 +22,16 @@ export function useSignIn() {
 export function useGoogleSignIn() {
   const repository = useAuthRepository("useGoogleSignIn");
   return useMutation({ mutationFn: () => repository.signInWithGoogle() });
+}
+
+export function useSignUp() {
+  const repository = useAuthRepository("useSignUp");
+  return useMutation({
+    mutationFn: (input: SignUp) => repository.signUp(input),
+  });
+}
+
+export function useSignOut() {
+  const repository = useAuthRepository("useSignOut");
+  return useMutation({ mutationFn: () => repository.signOut() });
 }

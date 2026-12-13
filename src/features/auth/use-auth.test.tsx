@@ -8,7 +8,7 @@ import {
 } from "./auth-repository";
 import type { AuthRepository } from "./auth-repository";
 import type { Session } from "./auth-schema";
-import { useGoogleSignIn, useSignIn } from "./use-auth";
+import { useGoogleSignIn, useSignIn, useSignOut, useSignUp } from "./use-auth";
 
 const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
 
@@ -90,5 +90,51 @@ describe("useGoogleSignIn", () => {
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.userId).not.toBe("");
+  });
+});
+
+describe("useSignUp", () => {
+  it("creates an account and resolves its session", async () => {
+    const { result } = renderHook(() => useSignUp(), { wrapper });
+    act(() => {
+      result.current.mutate({
+        email: "new@commons.test",
+        password: "correct-horse",
+      });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.email).toBe("new@commons.test");
+  });
+
+  it("resolves null for an email that is taken", async () => {
+    const { result } = renderHook(() => useSignUp(), { wrapper });
+    act(() => {
+      result.current.mutate({
+        email: "reader@commons.test",
+        password: "another-password",
+      });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBeNull();
+  });
+});
+
+describe("useSignOut", () => {
+  it("ends the session", async () => {
+    const repository = createInMemoryAuthRepository({ accounts });
+    await repository.signInWithPassword({
+      email: "reader@commons.test",
+      password: "correct-horse",
+    });
+    const { result } = renderHook(() => useSignOut(), {
+      wrapper: ({ children }) => (
+        <AppProviders authRepository={repository}>{children}</AppProviders>
+      ),
+    });
+    act(() => {
+      result.current.mutate();
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(await repository.getSession()).toBeNull();
   });
 });
