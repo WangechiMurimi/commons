@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(30);
 
 -- alice owns Animals and Birds (personal) and Furniture (shared, bob is a
 -- member). carol is an outsider. Limits are lowered so capacity is reachable.
@@ -25,7 +25,10 @@ select is(
     'https://www.youtube.com/watch?v=cat1',
     'https://youtube.com/watch?v=cat1',
     'youtube.com',
-    '  Watch the ending  '
+    '  Watch the ending  ',
+    'Cat on a piano',
+    'video',
+    '3 min'
   )),
   'saved',
   'A new link is saved'
@@ -43,15 +46,22 @@ select results_eq(
 );
 
 select results_eq(
-  $$select status::text, note, read_later_passes from public.member_item_state$$,
-  $$values ('unopened', 'Watch the ending', 0)$$,
-  'The saver gets an unopened row with the trimmed note'
+  $$select title, kind::text, meta from public.items$$,
+  $$values ('Cat on a piano', 'video', '3 min')$$,
+  'The item stores the card''s title, kind and length'
+);
+
+select results_eq(
+  $$select status::text, note, stop_point, swap_bonus_used, not_finished_bonus_used, restore_days_used
+    from public.member_item_state$$,
+  $$values ('unopened', 'Watch the ending', null::text, false, false, 0)$$,
+  'The saver gets an unopened row with the trimmed note and no bonuses spent'
 );
 
 select is(
   (select expires_at from public.member_item_state),
-  now() + interval '3 months',
-  'The timer comes from item_timer_months'
+  now() + interval '90 days',
+  'The timer comes from item_timer_days'
 );
 
 select is(
@@ -88,6 +98,12 @@ select is(
   )),
   'saved',
   'A link can be saved to another personal space'
+);
+
+select results_eq(
+  $$select title, kind::text, meta from public.items where normalized_url = 'https://example.com/robin'$$,
+  $$values (null::text, 'article', null::text)$$,
+  'Without metadata the item has no title and is an article'
 );
 
 select is(
@@ -127,12 +143,14 @@ select is(
 -- Revisits
 reset role;
 update public.member_item_state state
-set status = 'read_later',
-    read_later_passes = 2,
+set status = 'in_progress',
     note = 'Stopped at 3:10',
     opened_at = now(),
     deleted_at = now(),
-    deleted_reason = 'released'
+    deleted_reason = 'released',
+    swap_bonus_used = true,
+    not_finished_bonus_used = true,
+    restore_days_used = 7
 from public.items item
 where item.id = state.item_id and item.normalized_url = 'https://youtube.com/watch?v=cat1';
 update public.member_item_state set expires_at = now() + interval '1 day';
@@ -151,19 +169,28 @@ select is(
 );
 
 select results_eq(
-  $$select status::text, read_later_passes, note, opened_at, deleted_at, deleted_reason::text
+  $$select status::text, note, opened_at, deleted_at, deleted_reason::text
     from public.member_item_state state
     join public.items item on item.id = state.item_id
     where item.normalized_url = 'https://youtube.com/watch?v=cat1'$$,
-  $$values ('unopened', 0, 'Stopped at 3:10', null::timestamptz, null::timestamptz, null::text)$$,
+  $$values ('unopened', 'Stopped at 3:10', null::timestamptz, null::timestamptz, null::text)$$,
   'A revisit leaves Recently Deleted as unopened and keeps the note'
+);
+
+select results_eq(
+  $$select swap_bonus_used, not_finished_bonus_used, restore_days_used
+    from public.member_item_state state
+    join public.items item on item.id = state.item_id
+    where item.normalized_url = 'https://youtube.com/watch?v=cat1'$$,
+  $$values (false, false, 0)$$,
+  'A revisit gives the bonuses and the restore allowance back (ADR 0018)'
 );
 
 select is(
   (select expires_at from public.member_item_state state
    join public.items item on item.id = state.item_id
    where item.normalized_url = 'https://youtube.com/watch?v=cat1'),
-  now() + interval '3 months',
+  now() + interval '90 days',
   'A revisit restarts the timer'
 );
 

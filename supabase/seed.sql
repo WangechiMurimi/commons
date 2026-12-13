@@ -29,10 +29,10 @@ from auth.users
 where email in ('alice@example.com', 'bob@example.com');
 
 -- Spaces: one personal space each, and Furniture shared by both.
-insert into public.spaces (id, kind, name) values
-  ('5eed0000-0000-0000-0001-000000000001', 'personal', 'Animals'),
-  ('5eed0000-0000-0000-0001-000000000002', 'personal', 'Recipes'),
-  ('5eed0000-0000-0000-0001-000000000003', 'shared', 'Furniture');
+insert into public.spaces (id, kind, name, colour) values
+  ('5eed0000-0000-0000-0001-000000000001', 'personal', 'Animals', 'sage'),
+  ('5eed0000-0000-0000-0001-000000000002', 'personal', 'Recipes', 'clay'),
+  ('5eed0000-0000-0000-0001-000000000003', 'shared', 'Furniture', 'mist');
 
 insert into public.space_members (space_id, user_id, role) values
   ('5eed0000-0000-0000-0001-000000000001', '5eed0000-0000-0000-0000-00000000000a', 'owner'),
@@ -40,27 +40,27 @@ insert into public.space_members (space_id, user_id, role) values
   ('5eed0000-0000-0000-0001-000000000003', '5eed0000-0000-0000-0000-00000000000a', 'owner'),
   ('5eed0000-0000-0000-0001-000000000003', '5eed0000-0000-0000-0000-00000000000b', 'member');
 
-insert into public.items (id, space_id, url, normalized_url, title, source, added_by) values
+insert into public.items (id, space_id, url, normalized_url, title, source, kind, meta, added_by) values
   ('5eed0000-0000-0000-0002-000000000001', '5eed0000-0000-0000-0001-000000000001',
    'https://example.com/otters', 'https://example.com/otters', 'Otters holding hands', 'example.com',
-   '5eed0000-0000-0000-0000-00000000000a'),
+   'video', '2 min', '5eed0000-0000-0000-0000-00000000000a'),
   ('5eed0000-0000-0000-0002-000000000002', '5eed0000-0000-0000-0001-000000000002',
    'https://example.com/bread', 'https://example.com/bread', 'No-knead bread', 'example.com',
-   '5eed0000-0000-0000-0000-00000000000b'),
+   'article', '6 min read', '5eed0000-0000-0000-0000-00000000000b'),
   ('5eed0000-0000-0000-0002-000000000003', '5eed0000-0000-0000-0001-000000000003',
    'https://example.com/chair', 'https://example.com/chair', 'Restoring a mid-century chair', 'example.com',
-   '5eed0000-0000-0000-0000-00000000000a'),
+   'video', '18 min', '5eed0000-0000-0000-0000-00000000000a'),
   ('5eed0000-0000-0000-0002-000000000004', '5eed0000-0000-0000-0001-000000000003',
    'https://example.com/shelves', 'https://example.com/shelves', 'Floating shelves', 'example.com',
-   '5eed0000-0000-0000-0000-00000000000b');
+   'visual', '9 slides', '5eed0000-0000-0000-0000-00000000000b');
 
 -- alice has opened one Furniture item; bob hasn't seen the chair yet, so he
 -- has no row for it (ADR 0015: rows start on first view).
-insert into public.member_item_state (item_id, user_id, status, note, expires_at, opened_at) values
-  ('5eed0000-0000-0000-0002-000000000001', '5eed0000-0000-0000-0000-00000000000a', 'unopened', 'For the weekend', now() + interval '3 months', null),
-  ('5eed0000-0000-0000-0002-000000000002', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, now() + interval '3 months', null),
-  ('5eed0000-0000-0000-0002-000000000003', '5eed0000-0000-0000-0000-00000000000a', 'in_progress', 'Stopped at sanding', now() + interval '4 months', now()),
-  ('5eed0000-0000-0000-0002-000000000004', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, now() + interval '3 months', null);
+insert into public.member_item_state (item_id, user_id, status, note, stop_point, expires_at, opened_at, not_finished_bonus_used) values
+  ('5eed0000-0000-0000-0002-000000000001', '5eed0000-0000-0000-0000-00000000000a', 'unopened', 'For the weekend', null, now() + interval '90 days', null, false),
+  ('5eed0000-0000-0000-0002-000000000002', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, null, now() + interval '90 days', null, false),
+  ('5eed0000-0000-0000-0002-000000000003', '5eed0000-0000-0000-0000-00000000000a', 'in_progress', 'For the hallway', 'Stopped at sanding', now() + interval '120 days', now(), true),
+  ('5eed0000-0000-0000-0002-000000000004', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, null, now() + interval '90 days', null, false);
 
 -- alice follows one feed into Animals, with one post waiting in its queue.
 -- No recordings are seeded: a row would point at an audio file that doesn't

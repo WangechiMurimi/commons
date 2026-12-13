@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(20);
 
 -- alice owns Furniture (shared) and Animals (personal). bob joins Furniture
 -- after alice, carol after bob. dave belongs to nothing.
@@ -22,6 +22,25 @@ select lives_ok(
 );
 
 select is(
+  (select colour from public.spaces where name = 'Lamps'),
+  'sage',
+  'A space created without a colour takes the first one'
+);
+
+select is(
+  (select colour from public.create_space('Birds', 'personal', 'heather')),
+  'heather',
+  'A space keeps the colour it was created with (ADR 0017)'
+);
+
+select throws_ok(
+  $$select public.create_space('Fish', 'personal', 'teal')$$,
+  '23514',
+  null,
+  'Only the six named colours are accepted'
+);
+
+select is(
   (select m.role::text from public.space_members m
    join public.spaces s on s.id = m.space_id
    where s.name = 'Lamps' and m.user_id = '11111111-1111-1111-1111-111111111111'),
@@ -31,7 +50,7 @@ select is(
 
 select results_eq(
   'select name from public.spaces order by name',
-  $$values ('Animals'), ('Furniture'), ('Lamps')$$,
+  $$values ('Animals'), ('Birds'), ('Furniture'), ('Lamps')$$,
   'Owners see their spaces'
 );
 
