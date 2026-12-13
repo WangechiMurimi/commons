@@ -36,11 +36,11 @@ describe("useSignIn", () => {
     // A held promise makes the pending state observable; the in-memory repository settles too fast.
     let resolve: (session: Session) => void = () => {};
     const slow: AuthRepository = {
+      ...createInMemoryAuthRepository(),
       signInWithPassword: () =>
         new Promise<Session>((r) => {
           resolve = r;
         }),
-      signInWithGoogle: () => Promise.reject(new Error("unused")),
     };
     const { result } = renderHook(() => useSignIn(), {
       wrapper: ({ children }) => (

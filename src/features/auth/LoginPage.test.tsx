@@ -169,11 +169,11 @@ describe("LoginPage authentication states", () => {
     const user = userEvent.setup();
     let resolve: (session: Session) => void = () => {};
     renderLogin({
+      ...createInMemoryAuthRepository(),
       signInWithPassword: () =>
         new Promise<Session>((r) => {
           resolve = r;
         }),
-      signInWithGoogle: () => Promise.reject(new Error("unused")),
     });
     await fillAndSubmit(user);
 
@@ -199,7 +199,7 @@ describe("LoginPage authentication states", () => {
   it("explains a Google failure without leaving the page", async () => {
     const user = userEvent.setup();
     renderLogin({
-      signInWithPassword: () => Promise.reject(new Error("unused")),
+      ...createInMemoryAuthRepository(),
       signInWithGoogle: () => Promise.reject(new Error("popup closed")),
     });
     await user.click(
