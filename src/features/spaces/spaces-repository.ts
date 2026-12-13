@@ -15,7 +15,11 @@ export interface SpacesRepository {
   create(input: NewSpace): Promise<Space>;
   /** Throws ZodError on an invalid name, SpaceNotFoundError on an unknown id. */
   rename(id: string, name: string): Promise<Space>;
-  /** Throws SpaceNotFoundError on an unknown id. */
+  /**
+   * Throws SpaceNotFoundError on an unknown id. The Supabase implementation must call
+   * delete_space() so the server sets the deletion time (#85); a client-written
+   * deleted_at could backdate permanent deletion of members' items.
+   */
   remove(id: string): Promise<void>;
 }
 
