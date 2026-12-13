@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(32);
 
 -- alice owns Animals and Birds (personal) and Furniture (shared, bob is a
 -- member). carol is an outsider. Limits are lowered so capacity is reachable.
@@ -86,6 +86,24 @@ select is(
   (select note from public.member_item_state),
   'Watch the ending',
   'Saving a duplicate keeps the existing note'
+);
+
+select is(
+  (select outcome from public.save_item(
+    'a0000000-0000-0000-0000-000000000001',
+    'https://youtu.be/cat1',
+    'https://youtube.com/watch?v=cat1',
+    'youtube.com',
+    '  Now for the soundtrack  '
+  )),
+  'already_saved',
+  'A duplicate saved with a note is still already saved'
+);
+
+select is(
+  (select note from public.member_item_state),
+  'Now for the soundtrack',
+  'Saving a duplicate with a note replaces the note, as a revisit does'
 );
 
 select is(
