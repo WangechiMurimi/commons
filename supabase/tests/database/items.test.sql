@@ -1,5 +1,5 @@
 begin;
-select plan(23);
+select plan(24);
 
 -- Furniture is shared by alice (owner), bob and carol. Animals is alice's
 -- personal space. carol saved the chair; alice saved the cat.
@@ -90,6 +90,14 @@ select throws_ok(
   '42501',
   null,
   'Members cannot reset their bonuses or restore allowance directly'
+);
+
+select throws_ok(
+  $$update public.member_item_state set deleted_at = null, deleted_reason = null
+    where user_id = '22222222-2222-2222-2222-222222222222'$$,
+  '42501',
+  null,
+  'Members cannot move their own items in or out of Recently Deleted directly'
 );
 
 select throws_ok(

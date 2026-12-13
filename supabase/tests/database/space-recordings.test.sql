@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(19);
 
 -- Furniture is shared by alice (owner) and bob. Animals is alice's personal
 -- space. carol belongs to neither.
@@ -83,29 +83,12 @@ select is_empty(
 
 select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
 
-select is_empty(
+select throws_ok(
   $$delete from public.space_recordings
-    where id = 'd0000000-0000-0000-0000-000000000002' returning id$$,
-  'Members cannot delete someone else''s recording'
-);
-
-select isnt_empty(
-  $$delete from public.space_recordings
-    where id = 'd0000000-0000-0000-0000-000000000001' returning id$$,
-  'Members can delete their own recording'
-);
-
-insert into public.space_recordings (id, space_id, recorded_by, storage_path, duration_ms)
-values ('d0000000-0000-0000-0000-000000000003', 'f0000000-0000-0000-0000-000000000001',
-        '22222222-2222-2222-2222-222222222222',
-        'f0000000-0000-0000-0000-000000000001/d0000000-0000-0000-0000-000000000003.webm', 2000);
-
-select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
-
-select isnt_empty(
-  $$delete from public.space_recordings
-    where id = 'd0000000-0000-0000-0000-000000000003' returning id$$,
-  'Owners can delete any recording in their space'
+    where id = 'd0000000-0000-0000-0000-000000000001'$$,
+  '42501',
+  null,
+  'A recording row is deleted only with its audio file'
 );
 
 select tests.become_anon();
@@ -123,6 +106,11 @@ reset role;
 insert into storage.objects (bucket_id, name, owner_id) values
   ('recordings', 'f0000000-0000-0000-0000-000000000001/alice-1.webm', '11111111-1111-1111-1111-111111111111'),
   ('recordings', 'f0000000-0000-0000-0000-000000000001/bob-2.webm', '22222222-2222-2222-2222-222222222222');
+
+insert into public.space_recordings (id, space_id, recorded_by, storage_path, duration_ms)
+values ('d0000000-0000-0000-0000-000000000004', 'f0000000-0000-0000-0000-000000000001',
+        '22222222-2222-2222-2222-222222222222',
+        'f0000000-0000-0000-0000-000000000001/bob-2.webm', 3000);
 
 select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
 
@@ -193,6 +181,13 @@ select isnt_empty(
     where bucket_id = 'recordings' and name = 'f0000000-0000-0000-0000-000000000001/bob-2.webm'
     returning name$$,
   'Owners can delete any audio file in their space'
+);
+
+reset role;
+
+select is_empty(
+  $$select id from public.space_recordings where id = 'd0000000-0000-0000-0000-000000000004'$$,
+  'Deleting an audio file deletes its recording row'
 );
 
 select * from finish();

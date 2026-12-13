@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(20);
 
 -- Furniture is shared by alice (owner) and bob. Animals is alice's personal
 -- space; Recipes is bob's.
@@ -10,6 +10,8 @@ select tests.create_space('f0000000-0000-0000-0000-000000000001', 'Furniture', '
 select tests.create_space('a0000000-0000-0000-0000-000000000001', 'Animals', 'personal', '11111111-1111-1111-1111-111111111111');
 select tests.create_space('b0000000-0000-0000-0000-000000000001', 'Recipes', 'personal', '22222222-2222-2222-2222-222222222222');
 select tests.add_member('f0000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222');
+select tests.create_space('d0000000-0000-0000-0000-000000000001', 'Deleted', 'personal', '11111111-1111-1111-1111-111111111111');
+update public.spaces set deleted_at = now() where id = 'd0000000-0000-0000-0000-000000000001';
 
 -- Feeds
 select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
@@ -53,6 +55,30 @@ select throws_ok(
   '23505',
   null,
   'The same feed cannot be added to a space twice'
+);
+
+select throws_ok(
+  $$insert into public.feeds (user_id, space_id, url, post_cap)
+    values ('11111111-1111-1111-1111-111111111111', 'a0000000-0000-0000-0000-000000000001',
+            'https://example.com/flood.xml', 6)$$,
+  '23514',
+  null,
+  'A feed cap cannot go above feed_post_cap (RSS-2)'
+);
+
+select isnt_empty(
+  $$update public.feeds set post_cap = 3
+    where id = 'e0000000-0000-0000-0000-000000000001' returning id$$,
+  'Users can lower a feed''s cap'
+);
+
+select throws_ok(
+  $$insert into public.feeds (user_id, space_id, url)
+    values ('11111111-1111-1111-1111-111111111111', 'd0000000-0000-0000-0000-000000000001',
+            'https://example.com/gone.xml')$$,
+  'P0001',
+  'space not found',
+  'A feed cannot be routed into a deleted space'
 );
 
 select throws_ok(
