@@ -36,6 +36,17 @@ describe("ItemNoteSchema", () => {
     );
   });
 
+  // Postgres char_length counts characters; JavaScript's length counts UTF-16
+  // units, which would count each emoji twice.
+  it("counts characters as Postgres does", () => {
+    expect(ItemNoteSchema.safeParse("😀".repeat(MAX_NOTE_LENGTH)).success).toBe(
+      true,
+    );
+    expect(
+      ItemNoteSchema.safeParse("😀".repeat(MAX_NOTE_LENGTH + 1)).success,
+    ).toBe(false);
+  });
+
   it("rejects a note over the limit", () => {
     const result = ItemNoteSchema.safeParse("a".repeat(MAX_NOTE_LENGTH + 1));
     expect(result.success ? null : result.error.issues[0]?.message).toBe(
