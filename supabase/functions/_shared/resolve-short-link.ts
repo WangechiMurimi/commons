@@ -43,6 +43,8 @@ async function nextHop(url: URL, fetcher: typeof fetch): Promise<URL | null> {
 
   let response = await request("HEAD");
   if (response.status === 405 || response.status === 501) {
+    // Release the refused response's connection before opening another.
+    await response.body?.cancel();
     response = await request("GET");
   }
   await response.body?.cancel();

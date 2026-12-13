@@ -66,9 +66,8 @@ export function createInMemoryCaptureRepository(
   return {
     async saveItem(input) {
       const { spaceId, url } = SaveItemRequestSchema.parse(input);
-      const space = spaces.get(spaceId);
-      if (!space) throw new SaveItemError("space_not_found");
 
+      // The link first, then the space, as the Edge Function does.
       let normalizedUrl: string;
       try {
         normalizedUrl = normalizeUrl(url).normalizedUrl;
@@ -78,6 +77,9 @@ export function createInMemoryCaptureRepository(
           error instanceof Error ? error.message : undefined,
         );
       }
+
+      const space = spaces.get(spaceId);
+      if (!space) throw new SaveItemError("space_not_found");
 
       const key = `${spaceId} ${normalizedUrl}`;
       const existing = items.get(key);

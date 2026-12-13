@@ -48,6 +48,16 @@ describe("resolveShortLink", () => {
     );
   });
 
+  it("releases the refused HEAD response before retrying with GET", async () => {
+    const refused = new Response("Method Not Allowed", { status: 405 });
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(refused)
+      .mockResolvedValueOnce(redirect("https://example.com/c"));
+    await resolveShortLink("https://vm.tiktok.com/abc", fetcher);
+    expect(refused.bodyUsed || refused.body?.locked).toBe(true);
+  });
+
   it("retries with GET when a shortener refuses HEAD", async () => {
     const fetcher = vi
       .fn<typeof fetch>()
