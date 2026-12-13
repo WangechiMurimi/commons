@@ -1,10 +1,12 @@
 # 0015. Data model
 
-Status: proposed · 2026-12-10 · amended 2026-12-13 to match the canvas build (#92) and the #83 and #84 reviews (#85)
+Status: accepted · 2026-12-13 (#85) · proposed 2026-12-10, amended 2026-12-13 to match the canvas build (#92) and the #83 and #84 reviews (#85)
+
+Supersedes the per-item timer in [0008](0008-item-timers-and-recently-deleted.md).
 
 ## Context
 
-Issue #23 creates the first Postgres schema in Supabase (ADR 0001), with data stored server-first (ADR 0011). Earlier ADRs fix some of its shape: items store links and metadata only (ADR 0005), capacity is a count of items (ADR 0007), items expire and wait 30 days in Recently Deleted (ADR 0008), and progress is kept per member (ADR 0009).
+Issue #23 creates the first Postgres schema in Supabase (ADR 0001), with data stored server-first (ADR 0011). Earlier ADRs fix some of its shape: items store links and metadata only (ADR 0005), capacity is a count of items that includes those on the in-progress shelf (ADR 0016), items expire and wait 30 days in Recently Deleted (ADR 0008), and progress is kept per member (ADR 0009).
 
 The team agreed on these points on 2026-12-10:
 
@@ -25,6 +27,7 @@ The team agreed on these points on 2026-12-10:
 - **A separate `item_notes` table, or a column.** Chosen: a `note` column on the member's state.
 - **The stop point in the item note, or beside it.** One field lets "where I stopped" overwrite why the item was saved, and the canvas build shows them apart. Chosen: a separate `stop_point`, held only while the item is on the shelf (amended 2026-12-13).
 - **A placeholder "deleted user" account, or a null `added_by`.** A placeholder needs a fake row in `auth.users`. Chosen: `added_by` becomes null, and the UI shows "Deleted user".
+- **On leaving a space, keep `added_by` or clear it.** Clearing it treats a member who left like a deleted account, though their account still exists and they may be invited back. Chosen: keep it. Remaining members can no longer read the profile of someone who left, so the UI shows "Former member" and the name stays private (decided 2026-12-13, #85).
 - **Invites by link, by email, or both (SHR-1).** Email needs a sending provider and a server function (ADR 0014). Chosen: links only for now.
 - **Single-use or reusable invite links.** A reusable link lets anyone it is forwarded to join. Chosen: single use, so each person gets their own link.
 - **A space's kind fixed at creation, or turning shared on first invite.** Turning shared would move its items out of the personal limit without warning. Chosen: fixed at creation.
@@ -69,6 +72,7 @@ The shared part of an item, its link and metadata, lives in `items`. Everything 
 - **Capacity and shelf:** personal capacity and the shelf are counted from the member's rows where `deleted_at` is null. A shared space's capacity counts each item that at least one member still holds, a row with `deleted_at` null (decided 2026-12-11, #28). Save, restore and RSS refill go through database functions that check the limit, so the client cannot skip the check.
 - **Daily jobs** (ADR 0014), run per user time zone: expire unopened rows past `expires_at`; permanently delete rows 30 days after `deleted_at`; delete items that every current member has permanently removed; permanently delete spaces 30 days after `deleted_at`, along with their audio files; skip feeds routed into deleted spaces; delete audio files left without a recording row, through the Storage API.
 - **Account deletion:** cascades from `auth.users` to the user's profile, memberships, member rows and feeds. `items.added_by` becomes null. The user's personal spaces are deleted at once.
+- **Member leaves:** a trigger on `space_members` removes the member's rows for the space's items and their feeds routed into it. The items they added stay (SHR-4), with `added_by` unchanged. Profiles are readable only by co-members, so the UI shows "Former member" for an `added_by` whose profile it can't read.
 - **Owner leaves:** a trigger on `space_members` passes the owner role to the member who joined earliest. If no members remain, the space is soft-deleted.
 - **Deleting a space:** the owner calls `delete_space`, which sets `deleted_at` to the current time; clients can't write it, so it can't be backdated (#85). Members' active rows move to Recently Deleted with reason space deleted. Their items can't be restored while the space is deleted.
 
@@ -93,7 +97,7 @@ Each one holds back only the migration it affects.
 
 ## Consequences
 
-- When this is accepted, ADR 0008 is superseded where it puts the timer on the item: timers are per member.
+- ADR 0008 is superseded where it puts the timer on the item: timers are per member. Its server jobs, 30-day Recently Deleted and timer rules still stand.
 - The deck query left-joins `items` with the signed-in member's `member_item_state` rows, because a member has no row for an item they haven't seen yet.
 - Each table gets a Zod schema, and Supabase repositories parse rows with it.
 - Policy tests need local Supabase with at least two users, and CI needs a Supabase step (ADR 0001, step 5).
