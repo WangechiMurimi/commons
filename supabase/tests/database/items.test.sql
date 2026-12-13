@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(26);
 
 -- Furniture is shared by alice (owner), bob and carol. Animals is alice's
 -- personal space. carol saved the chair; alice saved the cat.
@@ -140,6 +140,22 @@ select isnt_empty(
   $$select 1 from public.items where id = 'c0000000-0000-0000-0000-000000000001'$$,
   'Items a member added stay after they leave'
 );
+
+select is(
+  (select added_by from public.items where id = 'c0000000-0000-0000-0000-000000000001'),
+  '33333333-3333-3333-3333-333333333333'::uuid,
+  'Leaving a space keeps added_by on the items the member added'
+);
+
+-- The UI shows "Former member": bob can no longer read carol's profile
+select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
+
+select is_empty(
+  $$select 1 from public.profiles where id = '33333333-3333-3333-3333-333333333333'$$,
+  'Members cannot read the profile of someone who left'
+);
+
+reset role;
 
 -- Constraints
 select throws_ok(
