@@ -2,15 +2,18 @@ import { ZodError } from "zod";
 import { SpaceNotFoundError } from "./spaces-repository";
 import type { SpacesRepository } from "./spaces-repository";
 
-/** One suite for every SpacesRepository implementation (in-memory now, Supabase later). */
+/**
+ * One suite for every SpacesRepository implementation. The factory may sign in
+ * first, so it can be async; each test needs a repository with no spaces yet.
+ */
 export function describeSpacesRepositoryContract(
   name: string,
-  makeRepository: () => SpacesRepository,
+  makeRepository: () => SpacesRepository | Promise<SpacesRepository>,
 ) {
   describe(`${name} SpacesRepository contract`, () => {
     let repo: SpacesRepository;
-    beforeEach(() => {
-      repo = makeRepository();
+    beforeEach(async () => {
+      repo = await makeRepository();
     });
 
     it("lists nothing on a new repository", async () => {
