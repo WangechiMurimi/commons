@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(23);
 
 -- Furniture is shared by alice (owner), bob and carol. Animals is alice's
 -- personal space. carol saved the chair; alice saved the cat.
@@ -85,6 +85,14 @@ select throws_ok(
 );
 
 select throws_ok(
+  $$update public.member_item_state set restore_days_used = 0, swap_bonus_used = false
+    where user_id = '22222222-2222-2222-2222-222222222222'$$,
+  '42501',
+  null,
+  'Members cannot reset their bonuses or restore allowance directly'
+);
+
+select throws_ok(
   $$insert into public.items (space_id, url, normalized_url)
     values ('f0000000-0000-0000-0000-000000000001', 'https://example.com/x', 'https://example.com/x')$$,
   '42501',
@@ -156,11 +164,32 @@ select throws_ok(
   'An item in Recently Deleted needs a reason'
 );
 
+select throws_ok(
+  $$update public.member_item_state set stop_point = 'At 4:20'
+    where item_id = 'c0000000-0000-0000-0000-000000000002'$$,
+  '23514',
+  null,
+  'Only an item on the shelf has a stop point'
+);
+
+select throws_ok(
+  $$update public.items set kind = 'podcast'
+    where id = 'c0000000-0000-0000-0000-000000000002'$$,
+  '22P02',
+  null,
+  'An item is a video, visual, audio or article'
+);
+
 -- Deleting a space
 update public.member_item_state
 set deleted_at = now() - interval '1 day', deleted_reason = 'finished'
 where item_id = 'c0000000-0000-0000-0000-000000000001'
   and user_id = '22222222-2222-2222-2222-222222222222';
+
+update public.member_item_state
+set status = 'in_progress', stop_point = 'Stopped at sanding'
+where item_id = 'c0000000-0000-0000-0000-000000000001'
+  and user_id = '11111111-1111-1111-1111-111111111111';
 
 update public.spaces set deleted_at = now()
 where id = 'f0000000-0000-0000-0000-000000000001';
@@ -171,6 +200,14 @@ select results_eq(
   $$values ('11111111-1111-1111-1111-111111111111'::uuid, 'space_deleted'),
            ('22222222-2222-2222-2222-222222222222'::uuid, 'finished')$$,
   'Deleting a space moves active items to Recently Deleted and leaves finished ones alone'
+);
+
+select is(
+  (select stop_point from public.member_item_state
+   where item_id = 'c0000000-0000-0000-0000-000000000001'
+     and user_id = '11111111-1111-1111-1111-111111111111'),
+  null,
+  'Deleting a space takes its items off the shelf'
 );
 
 -- Account deletion

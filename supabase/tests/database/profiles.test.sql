@@ -1,5 +1,5 @@
 begin;
-select plan(7);
+select plan(10);
 
 -- alice and bob share no space.
 select tests.create_user('11111111-1111-1111-1111-111111111111', 'alice@example.test');
@@ -17,7 +17,31 @@ select is(
   'Time zone defaults to UTC'
 );
 
+select results_eq(
+  $$select notify_expiring, notify_shelf, notify_let_go, photo_path, cover_path
+    from public.profiles where id = '11111111-1111-1111-1111-111111111111'$$,
+  $$values (true, false, false, null::text, null::text)$$,
+  'A new profile notifies about expiring items only and has no images'
+);
+
 select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
+
+select isnt_empty(
+  $$update public.profiles
+    set photo_path = '11111111-1111-1111-1111-111111111111/photo.jpg',
+        notify_shelf = true
+    where id = '11111111-1111-1111-1111-111111111111' returning id$$,
+  'Users can set their photo and notification switches'
+);
+
+select throws_ok(
+  $$update public.profiles
+    set cover_path = '22222222-2222-2222-2222-222222222222/cover.jpg'
+    where id = '11111111-1111-1111-1111-111111111111'$$,
+  '23514',
+  null,
+  'A profile image must live in the user''s own folder'
+);
 
 select results_eq(
   'select id from public.profiles',
