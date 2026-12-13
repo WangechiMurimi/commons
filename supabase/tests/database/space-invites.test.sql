@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(20);
 
 -- alice owns Furniture (shared, bob is a member) and Animals (personal).
 -- carol and dave are outsiders.
@@ -149,6 +149,37 @@ select throws_ok(
   'P0001',
   'invalid invite',
   'Existing members cannot use an invite'
+);
+
+select tests.authenticate_as('44444444-4444-4444-4444-444444444444');
+
+select throws_ok(
+  $$select * from public.preview_invite('not-a-real-token')$$,
+  'P0001',
+  'invalid invite',
+  'Previewing an unknown link gives the same error'
+);
+
+-- A space deleted after its invite was made
+select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
+select set_config('tests.deleted_space_token', token, true)
+from public.create_invite('f0000000-0000-0000-0000-000000000001');
+select public.delete_space('f0000000-0000-0000-0000-000000000001');
+
+select throws_ok(
+  $$select public.create_invite('f0000000-0000-0000-0000-000000000001')$$,
+  '42501',
+  null,
+  'Owners cannot invite people into a deleted space'
+);
+
+select tests.authenticate_as('44444444-4444-4444-4444-444444444444');
+
+select throws_ok(
+  $$select public.accept_invite(current_setting('tests.deleted_space_token'))$$,
+  'P0001',
+  'invalid invite',
+  'An invite to a deleted space gives the same error'
 );
 
 select tests.become_anon();

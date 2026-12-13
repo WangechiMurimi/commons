@@ -1,6 +1,10 @@
 -- Shared helpers for the database tests. pg_prove runs files in name order, so
 -- this one runs first. It commits on purpose: every other file runs in its own
 -- rolled-back transaction and needs these functions.
+--
+-- Because it commits, the `tests` schema stays in whatever database it runs
+-- against, and tests.authenticate_as lets its caller act as any user. Run these
+-- tests only against local Supabase or CI, never against a hosted project.
 
 create extension if not exists pgtap with schema extensions;
 

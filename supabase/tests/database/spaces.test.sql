@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(24);
 
 -- alice owns Furniture (shared) and Animals (personal). bob joins Furniture
 -- after alice, carol after bob. dave belongs to nothing.
@@ -7,11 +7,13 @@ select tests.create_user('11111111-1111-1111-1111-111111111111', 'alice@example.
 select tests.create_user('22222222-2222-2222-2222-222222222222', 'bob@example.test');
 select tests.create_user('33333333-3333-3333-3333-333333333333', 'carol@example.test');
 select tests.create_user('44444444-4444-4444-4444-444444444444', 'dave@example.test');
+select tests.create_user('55555555-5555-5555-5555-555555555555', 'erin@example.test');
 
 select tests.create_space('f0000000-0000-0000-0000-000000000001', 'Furniture', 'shared', '11111111-1111-1111-1111-111111111111');
 select tests.create_space('a0000000-0000-0000-0000-000000000001', 'Animals', 'personal', '11111111-1111-1111-1111-111111111111');
 select tests.add_member('f0000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', now() + interval '1 hour');
 select tests.add_member('f0000000-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', now() + interval '2 hours');
+select tests.add_member('f0000000-0000-0000-0000-000000000001', '55555555-5555-5555-5555-555555555555', now() + interval '3 hours');
 
 -- As the owner
 select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
@@ -74,6 +76,30 @@ select is_empty(
   'Owners cannot leave a personal space'
 );
 
+select isnt_empty(
+  $$delete from public.space_members
+    where space_id = 'f0000000-0000-0000-0000-000000000001'
+      and user_id = '55555555-5555-5555-5555-555555555555'
+    returning user_id$$,
+  'Owners can remove a member from a shared space'
+);
+
+select throws_ok(
+  $$update public.spaces set deleted_at = '2000-01-01'
+    where id = 'f0000000-0000-0000-0000-000000000001'$$,
+  '42501',
+  null,
+  'Owners cannot set a space''s deletion time directly'
+);
+
+select public.delete_space((select id from public.spaces where name = 'Birds'));
+
+select is(
+  (select deleted_at from public.spaces where name = 'Birds'),
+  now(),
+  'Deleting a space always records the current time'
+);
+
 -- As a member
 select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
 
@@ -87,6 +113,13 @@ select is_empty(
   $$update public.spaces set name = 'Mine'
     where id = 'f0000000-0000-0000-0000-000000000001' returning id$$,
   'Members cannot rename a space'
+);
+
+select throws_ok(
+  $$select public.delete_space('f0000000-0000-0000-0000-000000000001')$$,
+  'P0001',
+  'space not found',
+  'Members cannot delete a space'
 );
 
 select results_eq(

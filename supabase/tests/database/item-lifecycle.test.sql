@@ -196,7 +196,7 @@ select is(
 );
 
 -- A deleted space, and an item past its 30 days in Recently Deleted
-update public.spaces set deleted_at = now() where id = 'f0000000-0000-0000-0000-000000000001';
+select public.delete_space('f0000000-0000-0000-0000-000000000001');
 
 select throws_ok(
   $$select public.restore_item('c0000000-0000-0000-0000-000000000003')$$,
