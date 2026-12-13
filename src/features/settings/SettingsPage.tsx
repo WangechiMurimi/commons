@@ -11,6 +11,7 @@ import {
   SHELF_SIZE,
   SWAP_BONUS_DAYS,
 } from "@/features/items/rules";
+import { useSignOut } from "@/features/auth/use-auth";
 import { useItems } from "@/features/items/use-items";
 import { personalSlotsUsed } from "@/features/spaces/space-counts";
 import { useSpaces } from "@/features/spaces/use-spaces";
@@ -599,6 +600,7 @@ function CapacitySection() {
 
 function PrivacySection() {
   const navigate = useNavigate();
+  const signOut = useSignOut();
 
   return (
     <div>
@@ -619,11 +621,21 @@ function PrivacySection() {
         <Button
           type="button"
           variant="outline"
-          onClick={() => void navigate("/login")}
+          disabled={signOut.isPending}
+          onClick={() =>
+            signOut.mutate(undefined, {
+              onSuccess: () => void navigate("/login"),
+            })
+          }
           className={cn(PILL_OUTLINE, "px-4.5")}
         >
-          Sign out
+          {signOut.isPending ? "Signing out…" : "Sign out"}
         </Button>
+        {signOut.isError && (
+          <p role="alert" className="text-destructive text-sm">
+            Couldn&apos;t sign out. Please try again.
+          </p>
+        )}
         <Button
           type="button"
           variant="destructive"

@@ -1,12 +1,16 @@
 import { render } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
 import { AppProviders } from "@/app/providers";
 
-/** Renders the whole app, seeded with the demo data, at a path. */
-export function renderAt(path: string) {
+/** Renders the whole app, seeded with the demo data unless a repository is given, at a path. */
+export function renderAt(
+  path: string,
+  providers: Omit<ComponentProps<typeof AppProviders>, "children"> = {},
+) {
   return render(
-    <AppProviders>
+    <AppProviders {...providers}>
       <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>

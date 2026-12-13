@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import { renderAt } from "@/test/render-app";
 
 async function openSection(name: string) {
@@ -100,6 +101,52 @@ describe("SettingsPage", () => {
     await user.click(screen.getByRole("button", { name: "Sign out" }));
     expect(
       await screen.findByRole("heading", { name: "Welcome back" }),
+    ).toBeInTheDocument();
+  });
+
+  it("signs out, ending the session, and returns to sign in", async () => {
+    const user = userEvent.setup();
+    const authRepository = createInMemoryAuthRepository({
+      accounts: [{ email: "reader@commons.test", password: "correct-horse" }],
+    });
+    await authRepository.signInWithPassword({
+      email: "reader@commons.test",
+      password: "correct-horse",
+    });
+    renderAt("/settings", { authRepository });
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Settings" })).getByRole(
+        "button",
+        { name: "Privacy and account" },
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(
+      await screen.findByRole("heading", { name: "Welcome back" }),
+    ).toBeInTheDocument();
+    expect(await authRepository.getSession()).toBeNull();
+  });
+
+  it("stays on settings and explains when sign-out fails", async () => {
+    const user = userEvent.setup();
+    renderAt("/settings", {
+      authRepository: {
+        ...createInMemoryAuthRepository(),
+        signOut: () => Promise.reject(new Error("offline")),
+      },
+    });
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Settings" })).getByRole(
+        "button",
+        { name: "Privacy and account" },
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't sign out. Please try again.",
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Profile and settings" }),
     ).toBeInTheDocument();
   });
 });
