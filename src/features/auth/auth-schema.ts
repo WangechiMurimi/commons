@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ZodError } from "zod";
 
 export const EmailSchema = z
   .string()
@@ -28,3 +29,17 @@ export const SessionSchema = z.object({
 });
 
 export type Session = z.infer<typeof SessionSchema>;
+
+export type CredentialErrors = { email?: string; password?: string };
+
+/** The first message for each credential field, for showing beside its input. */
+export function credentialErrors(error: ZodError): CredentialErrors {
+  const errors: CredentialErrors = {};
+  for (const issue of error.issues) {
+    const field = issue.path[0];
+    if ((field === "email" || field === "password") && !errors[field]) {
+      errors[field] = issue.message;
+    }
+  }
+  return errors;
+}

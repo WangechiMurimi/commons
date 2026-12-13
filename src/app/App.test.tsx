@@ -9,6 +9,7 @@ describe("App routes", () => {
     ["/save", "Save a link", "Save a link"],
     ["/settings", "Profile and settings", "Profile and settings"],
     ["/login", "Welcome back", "Sign in"],
+    ["/signup", "Create your account", "Create an account"],
   ])("renders %s with its heading and title", async (path, heading, title) => {
     renderAt(path);
     expect(
