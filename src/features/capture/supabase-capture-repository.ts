@@ -27,6 +27,8 @@ async function toSaveItemError(error: unknown): Promise<SaveItemError> {
     );
     if (body.success)
       return new SaveItemError(body.data.error, body.data.message);
+    // An expired token is refused by the gateway, which writes its own body.
+    if (error.context.status === 401) return new SaveItemError("unauthorized");
   }
   return new SaveItemError("server_error");
 }

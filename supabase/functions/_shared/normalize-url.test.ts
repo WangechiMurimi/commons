@@ -101,4 +101,20 @@ describe("normalizeUrl", () => {
       ).toBe("https://tiktok.com/@cat/video/1");
     });
   });
+
+  describe("database limits", () => {
+    it("rejects a link that cleaning makes longer than 2,048 characters", () => {
+      // Each "é" is percent-encoded to six characters.
+      expect(() => normalizeUrl(`https://e.com/${"é".repeat(400)}`)).toThrow(
+        "Enter a link of up to 2,048 characters",
+      );
+    });
+
+    it("rejects a site name longer than items.source allows", () => {
+      const host = `${"a".repeat(60)}.${"b".repeat(60)}.com`;
+      expect(() => normalizeUrl(`https://${host}/a`)).toThrow(
+        "This link's site name is too long to save",
+      );
+    });
+  });
 });

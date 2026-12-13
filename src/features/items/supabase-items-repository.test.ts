@@ -1,18 +1,42 @@
 // @vitest-environment node
 import { createClient } from "@supabase/supabase-js";
+import type { Session } from "@supabase/supabase-js";
 import { ZodError } from "zod";
 import { ItemNoteError } from "./items-repository";
 import { describeItemsRepositoryContract } from "./items-repository.contract";
 import { createSupabaseItemsRepository } from "./supabase-items-repository";
 
 const ITEM_ID = "c0000000-0000-0000-0000-000000000001";
+const USER_ID = "11111111-1111-1111-1111-111111111111";
 
-function clientReplying(response: () => Response) {
+const SESSION: Session = {
+  access_token: "user-jwt",
+  refresh_token: "refresh",
+  expires_in: 3600,
+  token_type: "bearer",
+  user: {
+    id: USER_ID,
+    aud: "authenticated",
+    app_metadata: {},
+    user_metadata: {},
+    created_at: "2026-12-01T00:00:00Z",
+  },
+};
+
+function clientReplying(
+  response: () => Response,
+  session: Session | null = SESSION,
+) {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => response());
   const client = createClient("http://supabase.test", "test-key", {
     auth: { persistSession: false },
     global: { fetch },
   });
+  vi.spyOn(client.auth, "getSession").mockResolvedValue(
+    session
+      ? { data: { session }, error: null }
+      : { data: { session: null }, error: null },
+  );
   return { client, fetch };
 }
 
@@ -38,6 +62,7 @@ describe("createSupabaseItemsRepository", () => {
     const [url, init] = fetch.mock.calls[0] ?? [];
     expect(String(url)).toContain("/rest/v1/member_item_state");
     expect(String(url)).toContain(`item_id=eq.${ITEM_ID}`);
+    expect(String(url)).toContain(`user_id=eq.${USER_ID}`);
     expect(init?.method).toBe("PATCH");
     expect(JSON.parse(String(init?.body))).toEqual({ note: "Hi" });
   });
@@ -63,6 +88,17 @@ describe("createSupabaseItemsRepository", () => {
         note: "a".repeat(2001),
       }),
     ).rejects.toBeInstanceOf(ZodError);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("asks for nothing without a signed-in user", async () => {
+    const { client, fetch } = clientReplying(() => json([]), null);
+    await expect(
+      createSupabaseItemsRepository(client).updateNote({
+        itemId: ITEM_ID,
+        note: "Hi",
+      }),
+    ).rejects.toMatchObject({ code: "item_not_found" });
     expect(fetch).not.toHaveBeenCalled();
   });
 

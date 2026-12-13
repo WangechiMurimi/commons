@@ -91,8 +91,12 @@ export async function handleSaveItem(
     return json({ error: "method_not_allowed" }, 405);
   }
 
-  const authorization = req.headers.get("authorization");
-  if (!authorization?.startsWith("Bearer ")) return fail("unauthorized");
+  // The scheme is case-insensitive (RFC 9110); pass it on in canonical form.
+  const token = req.headers
+    .get("authorization")
+    ?.match(/^bearer\s+(\S+)$/i)?.[1];
+  if (!token) return fail("unauthorized");
+  const authorization = `Bearer ${token}`;
 
   let body: unknown;
   try {
@@ -106,17 +110,22 @@ export async function handleSaveItem(
     return fail("invalid_request", parsed.error.issues[0]?.message);
   }
 
+  // Validate before any network request.
   let link;
   try {
-    // Validate before any network request, then normalise what the short
-    // link resolves to.
-    const cleaned = normalizeUrl(parsed.data.url);
-    link = normalizeUrl(await resolveShortLink(cleaned.url, deps.fetcher));
+    link = normalizeUrl(parsed.data.url);
   } catch (error) {
     return fail(
       "invalid_request",
       error instanceof Error ? error.message : undefined,
     );
+  }
+  // A destination that can't be saved isn't the user's mistake, so keep the
+  // short link they gave instead.
+  try {
+    link = normalizeUrl(await resolveShortLink(link.url, deps.fetcher));
+  } catch {
+    // Keep the validated short link.
   }
 
   const { data, error } = await deps.callSaveItem(authorization, {
