@@ -8,6 +8,14 @@ export class SpaceNotFoundError extends Error {
   }
 }
 
+/** A failure the server reported; `message` is safe to show the user. */
+export class SpacesServerError extends Error {
+  constructor() {
+    super("Couldn't reach your spaces. Try again.");
+    this.name = "SpacesServerError";
+  }
+}
+
 export interface SpacesRepository {
   /** Oldest first. */
   list(): Promise<Space[]>;
