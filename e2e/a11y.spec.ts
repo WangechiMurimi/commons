@@ -7,7 +7,7 @@ async function expectNoViolations(page: Page) {
   expect(results.violations).toEqual([]);
 }
 
-for (const path of ["/", "/nope", "/login"]) {
+for (const path of ["/", "/nope", "/login", "/signup"]) {
   test(`has no axe violations at ${path}`, async ({ page }) => {
     await page.goto(path);
     // "/" redirects to the first space on desktop; scan the settled page.
@@ -33,5 +33,25 @@ test("has no axe violations on /login after a failed sign-in", async ({
   await page.getByLabel("Password").fill("not-the-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toHaveText("Invalid email or password");
+  await expectNoViolations(page);
+});
+
+test("has no axe violations on /signup with validation errors", async ({
+  page,
+}) => {
+  await page.goto("/signup");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(2);
+  await expectNoViolations(page);
+});
+
+test("has no axe violations on /signup while waiting for email", async ({
+  page,
+}) => {
+  await page.goto("/signup");
+  await page.getByLabel("Email").fill("reader@commons.example");
+  await page.getByLabel("Password").fill("a-long-password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("status")).not.toBeEmpty();
   await expectNoViolations(page);
 });
