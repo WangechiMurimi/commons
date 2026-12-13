@@ -1,6 +1,8 @@
 # 0008. Per-item timers and a 30-day Recently Deleted, run by server jobs
 
-Status: accepted · 2026-12-06
+Status: accepted · 2026-12-06 · partly superseded by [0015](0015-data-model.md) · 2026-12-13
+
+Timers are per member, not per item (ADR 0015): an item can expire for one member of a shared space and stay for the others. The rest of this decision stands.
 
 ## Context
 
