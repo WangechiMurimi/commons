@@ -1,35 +1,86 @@
-import { SignInSchema } from "./auth-schema";
-import type { Session, SignIn } from "./auth-schema";
+import { EmailSchema, SignInSchema, SignUpSchema } from "./auth-schema";
+import type { Session, SignIn, SignUp } from "./auth-schema";
 
 export type Account = { email: string; password: string };
 
 // One message for every credential failure, so the UI cannot reveal whether an account exists.
 export const GENERIC_SIGN_IN_ERROR = "Invalid email or password";
 
+type SessionListener = (session: Session | null) => void;
+
 export interface AuthRepository {
   /** Validates with SignInSchema (throws ZodError); any credential failure throws GENERIC_SIGN_IN_ERROR. */
   signInWithPassword(input: SignIn): Promise<Session>;
   signInWithGoogle(): Promise<Session>;
+  /**
+   * Validates with SignUpSchema (throws ZodError). Resolves null, with no session,
+   * when the email is taken, so sign-up cannot reveal whether an account exists.
+   */
+  signUp(input: SignUp): Promise<Session | null>;
+  signOut(): Promise<void>;
+  /** Validates the email (throws ZodError); resolves the same way whether or not the account exists. */
+  requestPasswordReset(email: string): Promise<void>;
+  getSession(): Promise<Session | null>;
+  /** Called on every sign-in and sign-out. Returns an unsubscribe function. */
+  onSessionChange(listener: SessionListener): () => void;
 }
 
 export function createInMemoryAuthRepository(
   opts: { accounts?: Account[] } = {},
 ): AuthRepository {
-  const accounts = opts.accounts ?? [];
+  const accounts = (opts.accounts ?? []).map((a) => ({
+    ...a,
+    userId: crypto.randomUUID(),
+  }));
+  const listeners = new Set<SessionListener>();
+  let session: Session | null = null;
+
+  function findAccount(email: string) {
+    return accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
+  }
+
+  function setSession<T extends Session | null>(next: T): T {
+    session = next;
+    for (const listener of listeners) listener(next);
+    return next;
+  }
 
   return {
     async signInWithPassword(input) {
       const { email, password } = SignInSchema.parse(input);
-      const account = accounts.find(
-        (a) => a.email.toLowerCase() === email.toLowerCase(),
-      );
+      const account = findAccount(email);
       if (!account || account.password !== password) {
         throw new Error(GENERIC_SIGN_IN_ERROR);
       }
-      return { userId: crypto.randomUUID(), email: account.email };
+      return setSession({ userId: account.userId, email: account.email });
     },
     async signInWithGoogle() {
-      return { userId: crypto.randomUUID(), email: "reader@gmail.example" };
+      return setSession({
+        userId: crypto.randomUUID(),
+        email: "reader@gmail.example",
+      });
+    },
+    async signUp(input) {
+      const { email, password } = SignUpSchema.parse(input);
+      if (findAccount(email)) return null;
+      const account = { email, password, userId: crypto.randomUUID() };
+      accounts.push(account);
+      return setSession({ userId: account.userId, email });
+    },
+    async signOut() {
+      setSession(null);
+    },
+    async requestPasswordReset(email) {
+      EmailSchema.parse(email);
+    },
+    async getSession() {
+      return session;
+    },
+    onSessionChange(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
   };
 }

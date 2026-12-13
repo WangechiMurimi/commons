@@ -1,8 +1,13 @@
 import { ZodError } from "zod";
+import { describeAuthRepositoryContract } from "./auth-repository.contract";
 import {
   GENERIC_SIGN_IN_ERROR,
   createInMemoryAuthRepository,
 } from "./auth-repository";
+
+describeAuthRepositoryContract("in-memory", () =>
+  createInMemoryAuthRepository(),
+);
 
 const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
 
