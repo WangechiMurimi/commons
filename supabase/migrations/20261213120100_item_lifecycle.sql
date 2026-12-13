@@ -173,6 +173,22 @@ declare
   target_space public.spaces;
   result public.member_item_state;
 begin
+  -- Take the capacity lock before locking the member's row, the same order as
+  -- save_item, so a restore and a save of the same link at once can't
+  -- deadlock. The space is looked up only through the caller's own row, so an
+  -- outsider learns nothing about the item.
+  select s.* into target_space
+  from public.items i
+  join public.spaces s on s.id = i.space_id
+  join public.member_item_state m on m.item_id = i.id and m.user_id = current_user_id
+  where i.id = target_item_id;
+
+  if not found then
+    raise exception 'item not found';
+  end if;
+
+  perform private.lock_capacity(target_space.kind, target_space.id);
+
   select m.* into mine
   from public.member_item_state m
   where m.item_id = target_item_id
@@ -184,11 +200,6 @@ begin
   if not found then
     raise exception 'item not found';
   end if;
-
-  select s.* into target_space
-  from public.spaces s
-  join public.items i on i.space_id = s.id
-  where i.id = target_item_id;
 
   if target_space.deleted_at is not null then
     raise exception 'space deleted';
@@ -202,8 +213,6 @@ begin
   ) then
     raise exception 'restore not allowed';
   end if;
-
-  perform private.lock_capacity(target_space.kind, target_space.id);
 
   if not (
     (target_space.kind = 'shared' and private.held_by_others(target_item_id))
