@@ -152,6 +152,44 @@ describe("handleSaveItem", () => {
     );
   });
 
+  it("keeps the short link when its destination can't be saved", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(null, {
+        status: 301,
+        headers: { location: `https://example.com/${"a".repeat(2100)}` },
+      }),
+    );
+    const d = deps(undefined, fetcher);
+    const response = await handleSaveItem(
+      request({ spaceId: SPACE_ID, url: "https://bit.ly/abc" }),
+      d,
+    );
+    expect(response.status).toBe(201);
+    expect(d.callSaveItem).toHaveBeenCalledWith(
+      "Bearer user-jwt",
+      expect.objectContaining({
+        item_url: "https://bit.ly/abc",
+        item_source: "bit.ly",
+      }),
+    );
+  });
+
+  it("accepts the Bearer scheme in any case (RFC 9110)", async () => {
+    const d = deps();
+    const response = await handleSaveItem(
+      request(
+        { spaceId: SPACE_ID, url: "https://e.com/a" },
+        { authorization: "bearer   user-jwt" },
+      ),
+      d,
+    );
+    expect(response.status).toBe(201);
+    expect(d.callSaveItem).toHaveBeenCalledWith(
+      "Bearer user-jwt",
+      expect.anything(),
+    );
+  });
+
   it.each([
     ["already_saved", 200],
     ["revisited", 201],
