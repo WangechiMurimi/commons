@@ -1,6 +1,6 @@
 # 0015. Data model
 
-Status: proposed · 2026-12-10
+Status: proposed · 2026-12-10 · amended 2026-12-13 to match the canvas build (#92)
 
 ## Context
 
@@ -22,7 +22,8 @@ The team agreed on these points on 2026-12-10:
 ## Options considered
 
 - **Timer and deletion on the item, or on the member's state.** On the item, one member's choices would remove the item for everyone, which breaks SHR-3. Chosen: on the member's state.
-- **A separate `item_notes` table, or a column.** LIFE-3 saves the stop point as the item note, so they are one field. Chosen: one `note` column on the member's state.
+- **A separate `item_notes` table, or a column.** Chosen: a `note` column on the member's state.
+- **The stop point in the item note, or beside it.** One field lets "where I stopped" overwrite why the item was saved, and the canvas build shows them apart. Chosen: a separate `stop_point`, held only while the item is on the shelf (amended 2026-12-13).
 - **A placeholder "deleted user" account, or a null `added_by`.** A placeholder needs a fake row in `auth.users`. Chosen: `added_by` becomes null, and the UI shows "Deleted user".
 - **Invites by link, by email, or both (SHR-1).** Email needs a sending provider and a server function (ADR 0014). Chosen: links only for now.
 - **Single-use or reusable invite links.** A reusable link lets anyone it is forwarded to join. Chosen: single use, so each person gets their own link.
@@ -35,38 +36,41 @@ The shared part of an item, its link and metadata, lives in `items`. Everything 
 
 ### Tables
 
-| Table               | Holds                                | Key columns                                                                                                                                     | Access (RLS)                                                                                               |
-| ------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `profiles`          | Per-user settings                    | `id` (= `auth.users.id`), `display_name`, `time_zone`                                                                                           | Read: self and co-members. Write: self                                                                     |
-| `spaces`            | Spaces                               | `id`, `kind` (personal, shared), `name`, `created_at`, `deleted_at`                                                                             | Read: members. Create: `create_space` function. Rename, delete: owner                                      |
-| `space_members`     | Who belongs to a space               | `space_id`, `user_id`, `role` (owner, member), `joined_at`, `last_opened_at`                                                                    | Read: co-members. Join: `accept_invite`. Leave: self. Remove: owner                                        |
-| `items`             | A link saved to a space              | `id`, `space_id`, `url`, `normalized_url`, `title`, `thumbnail_url`, `source`, `added_by` (null when deleted), `created_at`, `gone_at`          | Read: members. Add and update: lifecycle functions only                                                    |
-| `member_item_state` | One member's progress on one item    | `item_id` + `user_id` (key), `status`, `read_later_passes`, `note`, `expires_at`, `opened_at`, `deleted_at`, `deleted_reason`                   | Read: own rows. Edit `note`: own rows. Other changes: lifecycle functions only                             |
-| `space_notes`       | One running note per space           | `space_id` (key), `body`, `version`, `updated_by`, `updated_at`                                                                                 | Members; updates check `version` (ADR 0012)                                                                |
-| `space_recordings`  | Audio in a space note                | `id`, `space_id`, `recorded_by`, `storage_path`, `duration_ms`, `created_at`                                                                    | Read, add: members. Delete: recorder or owner                                                              |
-| `feeds`             | A user's RSS or Atom subscription    | `id`, `user_id`, `space_id`, `url`, `title`, `post_cap`, `created_at`                                                                           | Own rows only; `space_id` must be a space the user is a member of. Removed when the user leaves that space |
-| `feed_entries`      | The queue of unseen posts (ADR 0010) | `id`, `feed_id`, `guid`, `url`, `title`, `published_at`, `item_id`, `delivered_at` (kept when the item is deleted, so a post is never refilled) | Read: the feed's owner. Writes: server jobs only                                                           |
-| `space_invites`     | A pending invite link to a space     | `id`, `space_id`, `created_by`, `token_hash`, `expires_at`, `revoked_at`, `accepted_by`, `accepted_at`                                          | Read, create, revoke: owner. Accept: `accept_invite` function only                                         |
+| Table               | Holds                                | Key columns                                                                                                                                                                               | Access (RLS)                                                                                               |
+| ------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `profiles`          | Per-user settings                    | `id` (= `auth.users.id`), `display_name`, `time_zone`, `photo_path`, `cover_path`, `notify_expiring`, `notify_shelf`, `notify_let_go`                                                     | Read: self and co-members. Write: self                                                                     |
+| `spaces`            | Spaces                               | `id`, `kind` (personal, shared), `name`, `colour` (ADR 0017), `created_at`, `deleted_at`                                                                                                  | Read: members. Create: `create_space` function. Rename, delete: owner                                      |
+| `space_members`     | Who belongs to a space               | `space_id`, `user_id`, `role` (owner, member), `joined_at`, `last_opened_at`                                                                                                              | Read: co-members. Join: `accept_invite`. Leave: self. Remove: owner                                        |
+| `items`             | A link saved to a space              | `id`, `space_id`, `url`, `normalized_url`, `title`, `thumbnail_url`, `source`, `kind`, `meta`, `excerpt`, `added_by` (null when deleted), `created_at`, `gone_at`                         | Read: members. Add and update: lifecycle functions only                                                    |
+| `member_item_state` | One member's progress on one item    | `item_id` + `user_id` (key), `status`, `note`, `stop_point`, `expires_at`, `opened_at`, `deleted_at`, `deleted_reason`, `swap_bonus_used`, `not_finished_bonus_used`, `restore_days_used` | Read: own rows. Edit `note`: own rows. Other changes: lifecycle functions only                             |
+| `space_notes`       | One running note per space           | `space_id` (key), `body`, `version`, `updated_by`, `updated_at`                                                                                                                           | Members; updates check `version` (ADR 0012)                                                                |
+| `space_recordings`  | Audio in a space note                | `id`, `space_id`, `recorded_by`, `storage_path`, `duration_ms`, `created_at`                                                                                                              | Read, add: members. Delete: recorder or owner                                                              |
+| `feeds`             | A user's RSS or Atom subscription    | `id`, `user_id`, `space_id`, `url`, `title`, `post_cap`, `created_at`                                                                                                                     | Own rows only; `space_id` must be a space the user is a member of. Removed when the user leaves that space |
+| `feed_entries`      | The queue of unseen posts (ADR 0010) | `id`, `feed_id`, `guid`, `url`, `title`, `published_at`, `item_id`, `delivered_at` (kept when the item is deleted, so a post is never refilled)                                           | Read: the feed's owner. Writes: server jobs only                                                           |
+| `space_invites`     | A pending invite link to a space     | `id`, `space_id`, `created_by`, `token_hash`, `expires_at`, `revoked_at`, `accepted_by`, `accepted_at`                                                                                    | Read, create, revoke: owner. Accept: `accept_invite` function only                                         |
 
-- `status` is one of unopened, read later, in progress or finished. `deleted_reason` is one of finished, released, expired or space deleted.
+- `status` is one of unopened, read later, in progress or finished. Unopened means the item is in the deck (the front end's "waiting"), including after a swap or restore; read later is unused since DECK-3 was retired. `deleted_reason` is one of finished, released, expired or space deleted.
+- `items.kind` is video, visual, audio or article; `meta` is the length or size as the source gives it, such as "12 min".
 - `unique (space_id, normalized_url)` stops the same link being saved twice in one space (CAP-4). `unique (feed_id, guid)` stops a post being queued twice.
-- Audio files sit in a private Storage bucket at `{space_id}/{recording_id}`, with Storage policies that match `space_recordings`.
+- Audio files sit in a private Storage bucket at `{space_id}/{recording_id}`, with Storage policies that match `space_recordings`. Profile photos and covers sit in a private `profile-images` bucket at `{user_id}/…`, readable by the user and their co-members.
 - A partial unique index allows one owner per space. Personal spaces can't have a second member or an invite.
 - Every table has RLS enabled. Membership checks go through `security definer` functions such as `is_space_member(space_id)`, so `space_members` policies don't query themselves recursively.
-- Limits the PRD still marks \[TBD\] (timer length, capacity, shelf size, feed cap) are stored as configuration, not hard-coded in check constraints.
+- Limits the PRD still marks \[TBD\] (timer length, capacity, shelf size, feed cap) are stored as configuration, not hard-coded in check constraints. They are kept in days, the unit `src/features/items/rules.ts` uses, so the database and the card agree to the day.
 
 ### Lifecycle rules
 
 - **First view:** a member's `member_item_state` row is created the first time an item is shown to them, with `expires_at` set from the timer. Until then the item has no timer for that member.
-- **Save:** the item is inserted, or reused if its link is already in the space, together with the saver's `member_item_state` row. Its `expires_at` is set from the timer, and a note given at capture goes in `note`. Saving an item the member had finished, released or let expire is a revisit: their row leaves Recently Deleted, the timer restarts, `status` returns to unopened, `read_later_passes` returns to 0, and the existing note is kept unless a new one is given. A revisit counts against capacity like a new save, and the save reports it as revisited (decided 2026-12-11, #28).
-- **Swipe right:** `read_later_passes` goes up by one and `expires_at` is unchanged.
-- **Not finished:** `status` becomes in progress, `note` holds the stop point, and `expires_at` moves one month later.
-- **Finish, release or expire:** set `deleted_at` and `deleted_reason` on the member's row only. Restoring clears them.
+- **Save:** the item is inserted, or reused if its link is already in the space, together with the saver's `member_item_state` row. Its `expires_at` is set from the timer, and a note given at capture goes in `note`. Saving an item the member had finished, released or let expire is a revisit: their row leaves Recently Deleted, the timer restarts, `status` returns to unopened, the stop point, both bonuses and the restore allowance reset (ADR 0018), and the existing note is kept unless a new one is given. A revisit counts against capacity like a new save, and the save reports it as revisited (decided 2026-12-11, #28).
+- **Swipe right:** nothing is stored; the card moves to the back of the deck for this pass and `expires_at` is unchanged.
+- **Not finished** (`mark_item_not_finished`): `status` becomes in progress and `stop_point` holds where the member stopped. `expires_at` moves 30 days later the first time only. The shelf holds 8 items per member per space.
+- **Swap** (`set_item_back`): the item leaves the shelf for the deck and gets 15 days the first time only.
+- **Finish, release or expire** (`finish_item`, `release_item`, the daily job): set `deleted_at` and `deleted_reason` on the member's row only, and clear `stop_point`.
+- **Restore** (`restore_item`): clears them, back into the deck, if the space still exists and has a free slot. A released or finished item keeps its timer; an expired one spends 7 or 14 days from a 14-day allowance (ADR 0018).
 - **Capacity and shelf:** personal capacity and the shelf are counted from the member's rows where `deleted_at` is null. A shared space's capacity counts each item that at least one member still holds, a row with `deleted_at` null (decided 2026-12-11, #28). Save, restore and RSS refill go through database functions that check the limit, so the client cannot skip the check.
 - **Daily jobs** (ADR 0014), run per user time zone: expire unopened rows past `expires_at`; permanently delete rows 30 days after `deleted_at`; delete items that every current member has permanently removed; permanently delete spaces 30 days after `deleted_at`, along with their audio files.
 - **Account deletion:** cascades from `auth.users` to the user's profile, memberships, member rows and feeds. `items.added_by` becomes null. The user's personal spaces are deleted at once.
 - **Owner leaves:** a trigger on `space_members` passes the owner role to the member who joined earliest. If no members remain, the space is soft-deleted.
-- **Deleting a space:** the owner sets `deleted_at`. Members' active rows move to Recently Deleted with reason space deleted. Restoring any item clears `deleted_at` on the space.
+- **Deleting a space:** the owner sets `deleted_at`. Members' active rows move to Recently Deleted with reason space deleted. Their items can't be restored while the space is deleted.
 
 ### Invites
 

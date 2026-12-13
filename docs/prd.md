@@ -29,7 +29,7 @@ It addresses one problem: saved content is scattered across each platform's own 
 | Item              | A saved link with its metadata and optional note                                                                                                             |
 | Space             | A user's own category of items, such as animals or furniture                                                                                                 |
 | Space note        | A running note on a space, written or recorded as audio                                                                                                      |
-| Item note         | An optional note on an item, also used to mark where the user stopped                                                                                        |
+| Item note         | An optional note on an item, such as why the user saved it                                                                                                   |
 | Shared space      | A space whose owner has invited specific people in                                                                                                           |
 | Card deck         | The view that shows a space's items one card at a time                                                                                                       |
 | Read later        | Swiping right on a card; the card moves to the back of the deck and its timer keeps running                                                                  |
@@ -222,7 +222,7 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 - The user can record, play back and delete recordings in a space note.
 - Recordings are listed in the order they were made.
 
-**SPC-4 Item note.** As a user, I want to add a note to an item, so that I remember why I saved it or where I stopped.
+**SPC-4 Item note.** As a user, I want to add a note to an item, so that I remember why I saved it.
 
 - The user can add or edit a note on any item.
 - The note shows on the front of the item's card.
@@ -267,7 +267,7 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 
 **LIFE-3 Unfinished items.** As a user, I want to pick up where I stopped, so that unfinished items don't become a burden.
 
-- Marking an item not finished asks where the user stopped and saves it as the item note.
+- Marking an item not finished asks where the user stopped and saves it with the item, apart from the item note.
 - The item moves to the in-progress shelf of eight slots and gets one extra month.
 - When the shelf is full, opening another item offers a swap: the user sends an in-progress item back to the deck. A swapped item gets 15 extra days, once.
 

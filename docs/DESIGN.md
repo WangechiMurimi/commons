@@ -50,7 +50,6 @@ As of #92. Each row is resolved by the issue named.
 | ----------------- | ------------------------------------------------------------ | ---------------------------------------------------------- | ----- |
 | Phone in progress | The notes and in-progress panel opens below the deck         | A separate `MobileInProgress.dc.html` sheet over the space | #41   |
 | Phone deck        | Deck/List switch shown on phone too                          | No switch on phone                                         | #81   |
-| Let go countdown  | "30 days left" on every row (no let-go timestamp yet)        | Per-item days left                                         | #53   |
 | Space note audio  | Left out (no recording model in the client)                  | Recordings with a player                                   | #39   |
 | Settings          | Opens on Personal information; install and shortcut disabled | Opens on Send to Commons setup                             | #24   |
 
@@ -64,7 +63,7 @@ Where they disagree, and which one the build follows. The PRD wins unless a row 
 | Space note               | A list of separate thoughts                                | PRD: one continuous note that autosaves (SPC-2), in the canvas panel style           |
 | Restore                  | Always restores                                            | PRD: only into a space with a free slot (LIFE-4)                                     |
 | Not finished             | No extra month                                             | PRD: one extra month (LIFE-3); stacking with the swap is an open question            |
-| Item note                | Editable only through "Where did you stop?"                | PRD: add or edit on any item (SPC-4)                                                 |
+| Item note                | Editable only through "Where did you stop?"                | PRD: add or edit on any item (SPC-4); the stop point is kept apart from it (LIFE-3)  |
 | Removed content          | No "gone" card                                             | PRD: shows as gone, releasable in one tap (EMB-3)                                    |
 | Full space in save sheet | "Review a space →" only when all personal spaces are full  | PRD: a full space offers to review that space (CAP-4)                                |
 | Let go countdown         | Same days left on every row                                | PRD: per-item days left before permanent deletion (LIFE-4)                           |
