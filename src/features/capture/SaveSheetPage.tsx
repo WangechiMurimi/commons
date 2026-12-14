@@ -18,6 +18,7 @@ import type { Space } from "@/features/spaces/space-schema";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
+import { Bookmarklet } from "./Bookmarklet";
 import { previewFromUrl } from "./link-preview";
 import type { LinkPreview } from "./link-preview";
 import { linkFromShareParams } from "./share-params";
@@ -359,24 +360,9 @@ function SavedPanel({ space, onAgain }: { space: Space; onAgain: () => void }) {
 }
 
 function BookmarkletChip() {
-  const anchor = useRef<HTMLAnchorElement>(null);
-  // React 19 refuses javascript: URLs in JSX, so the href is set on the node.
-  useEffect(() => {
-    const target = `${window.location.origin}/save?url=`;
-    anchor.current?.setAttribute(
-      "href",
-      `javascript:window.location.href=${JSON.stringify(target)}+encodeURIComponent(window.location.href)`,
-    );
-  }, []);
   return (
     <div className="border-line flex flex-wrap items-center gap-3 border-t pt-4">
-      <a
-        ref={anchor}
-        href="/save"
-        className="border-border bg-background rounded-chip focus-visible:outline-ring inline-flex min-h-11 items-center border border-dashed px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
-      >
-        + Send to Commons
-      </a>
+      <Bookmarklet />
       <small className="text-muted-foreground min-w-55 flex-1 text-sm">
         Drag this to your bookmarks bar to save any page you’re on.
       </small>
