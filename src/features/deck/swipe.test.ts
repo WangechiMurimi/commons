@@ -5,6 +5,7 @@ import {
   commitDistance,
   swipeOutcome,
   swipeProgress,
+  swipeSlide,
   swipeTilt,
 } from "./swipe";
 
@@ -120,5 +121,17 @@ describe("swipeProgress", () => {
     expect(swipeProgress(0, WIDTH)).toBe(0);
     expect(swipeProgress(60, WIDTH)).toBe(0.5);
     expect(swipeProgress(-240, WIDTH)).toBe(1);
+  });
+});
+
+describe("swipeSlide", () => {
+  it("follows a drag that is mostly sideways", () => {
+    expect(swipeSlide(150, 40)).toBe(150);
+    expect(swipeSlide(-150, -40)).toBe(-150);
+  });
+
+  it("stays at rest for a drag at least as steep as it is wide, which can't commit", () => {
+    expect(swipeSlide(200, 250)).toBe(0);
+    expect(swipeSlide(-200, 200)).toBe(0);
   });
 });

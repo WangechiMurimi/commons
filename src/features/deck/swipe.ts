@@ -41,6 +41,14 @@ export function swipeOutcome({
   return flick ? side : "none";
 }
 
+/**
+ * How far the card follows the pointer. A drag at least as steep as it is wide
+ * can't commit, so the card stays put and no hint promises otherwise.
+ */
+export function swipeSlide(dx: number, dy: number) {
+  return Math.abs(dx) > Math.abs(dy) ? dx : 0;
+}
+
 export function swipeTilt(dx: number, width: number) {
   const tilt = (dx / Math.max(width, 1)) * MAX_TILT;
   return Math.max(-MAX_TILT, Math.min(MAX_TILT, tilt));
