@@ -4,11 +4,18 @@ import type { ReactNode } from "react";
 import { AppProviders } from "@/app/providers";
 import {
   GENERIC_SIGN_IN_ERROR,
+  UPDATE_PASSWORD_ERROR,
   createInMemoryAuthRepository,
 } from "./auth-repository";
 import type { AuthRepository } from "./auth-repository";
 import type { Session } from "./auth-schema";
-import { useGoogleSignIn, useSignIn, useSignOut, useSignUp } from "./use-auth";
+import {
+  useGoogleSignIn,
+  useSignIn,
+  useSignOut,
+  useSignUp,
+  useUpdatePassword,
+} from "./use-auth";
 
 const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
 
@@ -136,5 +143,40 @@ describe("useSignOut", () => {
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(await repository.getSession()).toBeNull();
+  });
+});
+
+describe("useUpdatePassword", () => {
+  it("sets the new password for the signed-in user", async () => {
+    const repository = createInMemoryAuthRepository({ accounts });
+    await repository.signInWithPassword({
+      email: "reader@commons.test",
+      password: "correct-horse",
+    });
+    const { result } = renderHook(() => useUpdatePassword(), {
+      wrapper: ({ children }) => (
+        <AppProviders authRepository={repository}>{children}</AppProviders>
+      ),
+    });
+    act(() => {
+      result.current.mutate("battery-staple");
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await repository.signOut();
+    await expect(
+      repository.signInWithPassword({
+        email: "reader@commons.test",
+        password: "battery-staple",
+      }),
+    ).resolves.toMatchObject({ email: "reader@commons.test" });
+  });
+
+  it("surfaces the error when no one is signed in", async () => {
+    const { result } = renderHook(() => useUpdatePassword(), { wrapper });
+    act(() => {
+      result.current.mutate("battery-staple");
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error?.message).toBe(UPDATE_PASSWORD_ERROR);
   });
 });

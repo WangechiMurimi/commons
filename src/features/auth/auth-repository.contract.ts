@@ -1,5 +1,9 @@
 import { ZodError } from "zod";
-import { GENERIC_SIGN_IN_ERROR } from "./auth-repository";
+import {
+  GENERIC_SIGN_IN_ERROR,
+  SAME_PASSWORD_ERROR,
+  UPDATE_PASSWORD_ERROR,
+} from "./auth-repository";
 import type { AuthRepository } from "./auth-repository";
 import type { Session } from "./auth-schema";
 
@@ -11,7 +15,7 @@ function freshEmail() {
 }
 
 /**
- * One suite for every AuthRepository implementation (in-memory now, Supabase later).
+ * One suite for every AuthRepository implementation (in-memory and Supabase).
  * Assumes email confirmation is off, as it is in local Supabase, so sign-up starts a session.
  * Google sign-in is left out: on Supabase it is a browser redirect.
  */
@@ -134,7 +138,16 @@ export function describeAuthRepositoryContract(
     });
 
     it("rejects a password update without a session", async () => {
-      await expect(repo.updatePassword("a-new-password")).rejects.toThrow();
+      await expect(repo.updatePassword("a-new-password")).rejects.toThrow(
+        UPDATE_PASSWORD_ERROR,
+      );
+    });
+
+    it("refuses the current password as the new one", async () => {
+      await repo.signUp({ email: freshEmail(), password: PASSWORD });
+      await expect(repo.updatePassword(PASSWORD)).rejects.toThrow(
+        SAME_PASSWORD_ERROR,
+      );
     });
 
     it("isn't recovering after an ordinary sign-in", async () => {
