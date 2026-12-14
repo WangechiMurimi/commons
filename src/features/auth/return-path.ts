@@ -10,7 +10,14 @@ export function returnPath(state: unknown): string {
   // Let the URL parser decide the origin: it reads "/\" as "//" and drops tabs and
   // newlines, so a string check alone would let "/\evil.example" through.
   const origin = window.location.origin;
-  const url = new URL(parsed.data.from, origin);
+  let url: URL;
+  try {
+    url = new URL(parsed.data.from, origin);
+  } catch {
+    // RequireAuth saves the pathname as-is, and some (such as "//[x") aren't valid
+    // URLs; throwing here would leave the user on the sign-in page.
+    return "/";
+  }
   if (url.origin !== origin) return "/";
   return `${url.pathname}${url.search}${url.hash}`;
 }
