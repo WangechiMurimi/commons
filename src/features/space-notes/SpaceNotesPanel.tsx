@@ -65,9 +65,11 @@ export function SpaceNotesPanel({
     clearTimeout(timer.current);
     const body = latest.current;
     if (body === null || !SpaceNoteBodySchema.safeParse(body).success) return;
+    // Recorded before sending: the hook writes the saved note to the cache first, and a render
+    // between that and any later bookkeeping would take the user's own typing for an entry.
+    setOwnSave(body);
     mutate(body, {
       onSuccess: () => {
-        setOwnSave(body);
         if (latest.current === body) {
           latest.current = null;
           setDraft(null);
