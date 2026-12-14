@@ -112,7 +112,8 @@ type StoredInvite = {
 };
 
 export type SeededSpace = { id: string; name: string } & (
-  { ownerEmail: string } | { owner: Person; memberEmails: string[] }
+  | { ownerEmail: string; lastOpenedAt?: string }
+  | { owner: Person; memberEmails: string[] }
 );
 
 export const INVITE_DAYS = 7;
@@ -146,7 +147,12 @@ export function createInMemorySharingWorld(
   const members = new Map<string, Membership[]>();
   const people = new Map<string, Person>();
   const invites: StoredInvite[] = [];
-  const pendingOwners: { id: string; name: string; ownerEmail: string }[] = [];
+  const pendingOwners: {
+    id: string;
+    name: string;
+    ownerEmail: string;
+    lastOpenedAt?: string;
+  }[] = [];
   const pendingMembers: { spaceId: string; email: string }[] = [];
   for (const seeded of opts.seed ?? []) {
     if ("ownerEmail" in seeded) pendingOwners.push(seeded);
@@ -167,6 +173,8 @@ export function createInMemorySharingWorld(
     )) {
       pendingOwners.splice(pendingOwners.indexOf(seeded), 1);
       addSpace(person, seeded.name, "shared", seeded.id);
+      const owner = members.get(seeded.id)?.[0];
+      if (owner) owner.lastOpenedAt = seeded.lastOpenedAt ?? null;
     }
     for (const pending of pendingMembers.filter(
       (m) => m.email.toLowerCase() === email,

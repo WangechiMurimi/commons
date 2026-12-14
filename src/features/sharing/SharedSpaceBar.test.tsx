@@ -125,7 +125,8 @@ describe("SharedSpaceBar", () => {
     ).toBeInTheDocument();
   });
 
-  it("counts everything others added on a first visit", async () => {
+  // With no earlier visit there is nothing to be new since, and the deck shows it all.
+  it("says nothing about new items on a first visit", async () => {
     const scene = createSharingScene();
     const id = await scene.readerJoinedSpace();
     const items = [
@@ -137,9 +138,14 @@ describe("SharedSpaceBar", () => {
     ];
     await renderBar(scene, id, items);
 
-    expect(
-      await screen.findByText("1 new since you last opened"),
-    ).toBeInTheDocument();
+    await screen.findByRole("button", { name: "People" });
+    await vi.waitFor(async () => {
+      const mine = (await scene.sharing.listMembers(id)).find(
+        (m) => m.name === "Reader",
+      );
+      expect(mine?.lastOpenedAt).not.toBeNull();
+    });
+    expect(screen.queryByText(/new since/)).not.toBeInTheDocument();
   });
 
   it("records the visit, so the next one counts from now", async () => {

@@ -91,6 +91,8 @@ export function AppProviders({
           id: DEMO_SPACE_IDS.travels,
           name: "Our travels",
           ownerEmail: DEMO_ACCOUNT.email,
+          // Before Kamau's items, so the demo shows what is new since then.
+          lastOpenedAt: "2026-12-09T09:00:00.000Z",
         },
         {
           id: DEMO_SPACE_IDS.club,
