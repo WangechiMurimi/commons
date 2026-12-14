@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import type { AuthRepository } from "@/features/auth/auth-repository";
@@ -61,9 +61,32 @@ export function AppProviders({
     }),
   );
 
+  const client = queryClient ?? defaultClient;
+  const auth = authRepository ?? defaultAuth;
+
+  // Cached queries belong to whoever was signed in, so another account (or a
+  // signed-out visitor) must never see them, even for a moment.
+  useEffect(() => {
+    let userId: string | null | undefined;
+    let changed = false;
+    const unsubscribe = auth.onSessionChange((session) => {
+      changed = true;
+      const next = session?.userId ?? null;
+      if (next !== userId) client.clear();
+      userId = next;
+    });
+    auth.getSession().then(
+      (session) => {
+        if (!changed) userId = session?.userId ?? null;
+      },
+      () => {},
+    );
+    return unsubscribe;
+  }, [auth, client]);
+
   return (
-    <QueryClientProvider client={queryClient ?? defaultClient}>
-      <AuthRepositoryContext.Provider value={authRepository ?? defaultAuth}>
+    <QueryClientProvider client={client}>
+      <AuthRepositoryContext.Provider value={auth}>
         <SpacesRepositoryContext.Provider
           value={spacesRepository ?? defaultSpaces}
         >

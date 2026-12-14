@@ -18,12 +18,13 @@ function renderUseSession(repository: AuthRepository) {
 describe("useSession", () => {
   it("is loading until the session has been read", async () => {
     let resolve: (session: Session | null) => void = () => {};
+    // One promise for every caller: the providers read the session too.
+    const pending = new Promise<Session | null>((r) => {
+      resolve = r;
+    });
     const { result } = renderUseSession({
       ...createInMemoryAuthRepository(),
-      getSession: () =>
-        new Promise((r) => {
-          resolve = r;
-        }),
+      getSession: () => pending,
     });
     expect(result.current).toEqual({ isLoading: true, session: null });
     await act(async () => {
