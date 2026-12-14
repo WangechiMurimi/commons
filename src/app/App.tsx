@@ -1,5 +1,6 @@
 import { Outlet, Route, Routes } from "react-router";
 import { LoginPage } from "@/features/auth/LoginPage";
+import { RequireAuth } from "@/features/auth/RequireAuth";
 import { SignUpPage } from "@/features/auth/SignUpPage";
 import { SaveSheetPage } from "@/features/capture/SaveSheetPage";
 import { SpacePage } from "@/features/deck/SpacePage";
@@ -22,23 +23,25 @@ function WorkspaceLayout() {
 export function App() {
   return (
     <Routes>
-      <Route element={<AppShell />}>
-        <Route path="/" element={<SpacesHomePage />} />
-        <Route element={<SpacesLayout />}>
-          <Route path="/s/:spaceId" element={<SpacePage />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<SpacesHomePage />} />
+          <Route element={<SpacesLayout />}>
+            <Route path="/s/:spaceId" element={<SpacePage />} />
+            <Route element={<WorkspaceLayout />}>
+              <Route path="/let-go" element={<RecentlyDeletedPage />} />
+            </Route>
+          </Route>
           <Route element={<WorkspaceLayout />}>
-            <Route path="/let-go" element={<RecentlyDeletedPage />} />
+            <Route path="/save" element={<SaveSheetPage />} />
+            <Route path="/spaces" element={<ManageSpacesPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Route>
-        <Route element={<WorkspaceLayout />}>
-          <Route path="/save" element={<SaveSheetPage />} />
-          <Route path="/spaces" element={<ManageSpacesPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-        </Route>
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignUpPage />} />
-      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
