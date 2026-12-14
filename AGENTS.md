@@ -114,7 +114,7 @@ docs/adr/           architecture decisions
 
 - Write tests first. Every feature ships with tests.
 - Query by role, label, or text. Use a test-id only when an element has no accessible name.
-- Run one contract suite against every repository implementation (in-memory and Supabase). Supabase runs need `SUPABASE_TEST_URL` and `SUPABASE_TEST_ANON_KEY` (from `supabase status`) and the functions served; CI's `database` job does this.
+- Run one contract suite against every repository implementation (in-memory and Supabase). Supabase runs need `SUPABASE_TEST_URL`, `SUPABASE_TEST_ANON_KEY` and `SUPABASE_TEST_SERVICE_ROLE_KEY` (from `supabase status`) and the functions served; CI's `database` job does this.
 - Keep Edge Function handlers free of Deno APIs so Vitest covers them; `index.ts` only wires `Deno.serve`.
 
 ## Conventions
