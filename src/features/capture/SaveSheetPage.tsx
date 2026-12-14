@@ -18,10 +18,8 @@ import type { Space } from "@/features/spaces/space-schema";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
-import { Bookmarklet } from "./Bookmarklet";
-import { previewFromUrl } from "./link-preview";
+import { LinkSchema, previewFromUrl } from "./link-preview";
 import type { LinkPreview } from "./link-preview";
-import { linkFromShareParams } from "./share-params";
 
 // TODO(LIFE-5): shared spaces get their own limit; reuse the personal number until it is decided.
 const SHARED_CAPACITY = PERSONAL_CAPACITY;
@@ -29,6 +27,11 @@ const SHARED_CAPACITY = PERSONAL_CAPACITY;
 const PILL = "h-11 rounded-full px-5 text-sm font-semibold";
 const FIELD =
   "border-border bg-muted rounded-xl border px-3.5 text-base md:text-sm";
+
+function initialLink(params: URLSearchParams) {
+  const parsed = LinkSchema.safeParse(params.get("url"));
+  return parsed.success ? parsed.data : "";
+}
 
 export function SaveSheetPage() {
   usePageTitle("Save a link");
@@ -52,7 +55,7 @@ export function SaveSheetPage() {
       <SaveForm
         spaces={spaces.data}
         items={items.data}
-        defaultLink={linkFromShareParams(params)}
+        defaultLink={initialLink(params)}
       />
     </PageFrame>
   );
@@ -360,9 +363,24 @@ function SavedPanel({ space, onAgain }: { space: Space; onAgain: () => void }) {
 }
 
 function BookmarkletChip() {
+  const anchor = useRef<HTMLAnchorElement>(null);
+  // React 19 refuses javascript: URLs in JSX, so the href is set on the node.
+  useEffect(() => {
+    const target = `${window.location.origin}/save?url=`;
+    anchor.current?.setAttribute(
+      "href",
+      `javascript:window.location.href=${JSON.stringify(target)}+encodeURIComponent(window.location.href)`,
+    );
+  }, []);
   return (
     <div className="border-line flex flex-wrap items-center gap-3 border-t pt-4">
-      <Bookmarklet />
+      <a
+        ref={anchor}
+        href="/save"
+        className="border-border bg-background rounded-chip focus-visible:outline-ring inline-flex min-h-11 items-center border border-dashed px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        + Send to Commons
+      </a>
       <small className="text-muted-foreground min-w-55 flex-1 text-sm">
         Drag this to your bookmarks bar to save any page you’re on.
       </small>
