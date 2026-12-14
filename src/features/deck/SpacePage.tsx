@@ -110,8 +110,18 @@ function SpaceWorkspace({
 
   function onUndo() {
     setUndoTakesFocus(false);
-    if (!deck.undo) return;
-    restore.mutate({ id: deck.undo.id });
+    const { undo } = deck;
+    if (!undo) return;
+    const { id, stop } = undo;
+    restore.mutate(
+      { id },
+      {
+        // Restore returns an item to the deck; one released from the shelf goes back there.
+        onSuccess: () => {
+          if (stop !== undefined) markUnfinished.mutate({ id, stop });
+        },
+      },
+    );
     deck.undoRelease();
   }
 
