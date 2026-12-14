@@ -39,7 +39,25 @@ export function SpaceNotesPanel({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef<string | null>(null);
 
-  const value = draft ?? note.data?.body ?? "";
+  // Entries from a card or the finish prompt reach the cache while the panel is open. With nothing
+  // unsaved the field follows the cache; with typing unsaved, an entry is added after the typing,
+  // so the next autosave keeps both. The panel's own saves are not entries and are skipped.
+  const cached = note.data === undefined ? null : (note.data?.body ?? "");
+  const [seen, setSeen] = useState(cached);
+  const [ownSave, setOwnSave] = useState<string | null>(null);
+  if (cached !== seen) {
+    setSeen(cached);
+    if (
+      draft !== null &&
+      seen !== null &&
+      cached !== null &&
+      cached !== ownSave &&
+      cached.startsWith(seen)
+    )
+      setDraft(draft + cached.slice(seen.length));
+  }
+
+  const value = draft ?? cached ?? "";
   const parsed = SpaceNoteBodySchema.safeParse(value);
   const error = parsed.success ? null : parsed.error.issues[0]?.message;
 
@@ -49,6 +67,7 @@ export function SpaceNotesPanel({
     if (body === null || !SpaceNoteBodySchema.safeParse(body).success) return;
     mutate(body, {
       onSuccess: () => {
+        setOwnSave(body);
         if (latest.current === body) {
           latest.current = null;
           setDraft(null);
@@ -59,6 +78,14 @@ export function SpaceNotesPanel({
 
   // Leaving the space within the debounce window must not lose the last words.
   useEffect(() => flush, [flush]);
+
+  // A draft changed by an added entry still has to be saved.
+  useEffect(() => {
+    if (draft === null || latest.current === draft) return;
+    latest.current = draft;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flush, AUTOSAVE_DELAY_MS);
+  }, [draft, flush]);
 
   function edit(next: string) {
     latest.current = next;
