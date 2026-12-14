@@ -5,7 +5,7 @@ import type { Embed } from "@/features/items/embed";
 import type { Item } from "@/features/items/item-schema";
 import { cn } from "@/lib/utils";
 import { OUTLINE_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "./buttons";
-import { DaysLeft, PlayMark } from "./ItemCard";
+import { DaysLeft, GoneNotice, PlayMark } from "./ItemCard";
 import { kindMeta } from "./item-display";
 
 type Phase = "choice" | "stop" | "note";
@@ -28,6 +28,7 @@ export type OpenItemProps = {
   onFinish: () => void;
   onSaveStop: (stop: string) => void;
   onAddToNote: (text: string) => void;
+  onRelease: () => void;
   onDone: () => void;
 };
 
@@ -85,6 +86,12 @@ function Player({ item, embed }: { item: Item; embed: Embed }) {
 }
 
 function Stage({ item }: { item: Item }) {
+  if (item.goneAt)
+    return (
+      <GoneNotice>
+        {item.source} no longer has this. Release it to free the slot.
+      </GoneNotice>
+    );
   if (item.kind === "article")
     return (
       <>
@@ -107,6 +114,7 @@ export function OpenItem({
   onFinish,
   onSaveStop,
   onAddToNote,
+  onRelease,
   onDone,
 }: OpenItemProps) {
   const [phase, setPhase] = useState<Phase>("choice");
@@ -163,7 +171,19 @@ export function OpenItem({
         )}
       </article>
 
-      {phase === "choice" && (
+      {phase === "choice" && item.goneAt && (
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={onRelease}
+            className={cn(PRIMARY_BUTTON, "px-5")}
+          >
+            Release
+          </button>
+        </div>
+      )}
+
+      {phase === "choice" && !item.goneAt && (
         <div className="flex flex-wrap gap-2.5">
           <button
             type="button"

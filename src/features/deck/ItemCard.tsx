@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { ReactNode } from "react";
 import type { Item } from "@/features/items/item-schema";
 import { daysLeft, isExpiringSoon } from "@/features/items/rules";
 import type { SpaceColour } from "@/features/spaces/space-schema";
@@ -32,6 +33,16 @@ export function DaysLeft({ item }: { item: Pick<Item, "expiresAt"> }) {
     <span className="text-muted-foreground text-sm whitespace-nowrap">
       {days} days left
     </span>
+  );
+}
+
+/** Shown when the source no longer returns the content (EMB-3); the item can only be let go. */
+export function GoneNotice({ children }: { children: ReactNode }) {
+  return (
+    <div className="bg-muted mt-2.5 rounded-lg p-2.5">
+      <b className="block">Gone from the source</b>
+      <span className="text-muted-foreground text-sm">{children}</span>
+    </div>
   );
 }
 
@@ -137,6 +148,7 @@ export function ItemCard({ item, tint }: { item: Item; tint: SpaceColour }) {
           Added by {item.addedBy.name || "a member"}
         </small>
       )}
+      {item.goneAt && <GoneNotice>Release it to free the slot.</GoneNotice>}
       {item.note && (
         <div className="bg-muted mt-2.5 rounded-lg p-2.5">
           <small className="text-label text-muted-foreground block uppercase">
