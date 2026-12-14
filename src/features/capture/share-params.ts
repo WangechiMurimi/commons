@@ -16,18 +16,23 @@ const LINK_IN_TEXT = /https?:\/\/[^\s<>"]+/gi;
 // words such as "Node.js" aren't mistaken for links.
 const BARE_LINK_IN_TEXT =
   /(?<![\w@/.-])(?:www\.[^\s<>"]+|(?:[a-z\d-]+\.)+[a-z]{2,}\/[^\s<>"]*)/gi;
-const TRAILING_PUNCTUATION = /[.,;:!?\]}'"]+$/;
+const TRAILING_PUNCTUATION = /[.,;:!?'"]+$/;
+const BRACKET_PAIRS: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
 
 function count(text: string, char: string) {
   return text.split(char).length - 1;
 }
 
-// A ")" ends the link only if the link has no "(" for it, as in Foo_(bar).
+// A closing bracket ends the link only if the link has no opener for it, as in
+// Foo_(bar) or a[1].
 function trimTrailing(link: string): string {
   let trimmed = link;
   for (;;) {
     const next = trimmed.replace(TRAILING_PUNCTUATION, "");
-    const unmatched = next.endsWith(")") && count(next, ")") > count(next, "(");
+    const last = next.at(-1) ?? "";
+    const opener = BRACKET_PAIRS[last];
+    const unmatched =
+      opener !== undefined && count(next, last) > count(next, opener);
     const result = unmatched ? next.slice(0, -1) : next;
     if (result === trimmed) return trimmed;
     trimmed = result;

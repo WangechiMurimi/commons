@@ -36,6 +36,24 @@ describe("linkFromShareParams", () => {
     );
   });
 
+  it("keeps a closing square or curly bracket that belongs to the link", () => {
+    expect(at("text=See+https://example.com/a[1]")).toBe(
+      "https://example.com/a[1]",
+    );
+    expect(at("text=See+https://example.com/a{1}.")).toBe(
+      "https://example.com/a{1}",
+    );
+  });
+
+  it("drops a closing square or curly bracket that only ends the sentence", () => {
+    expect(at("text=[see+https://example.com/x]")).toBe(
+      "https://example.com/x",
+    );
+    expect(at("text={see+https://example.com/a[1]}")).toBe(
+      "https://example.com/a[1]",
+    );
+  });
+
   it("finds a link without a scheme when it has a path or www", () => {
     expect(at("text=Look+at+example.com/x")).toBe("https://example.com/x");
     expect(at("text=Try+www.example.com.")).toBe("https://www.example.com");
