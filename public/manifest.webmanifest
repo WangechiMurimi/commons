@@ -1,0 +1,13 @@
+{
+  "name": "Commons",
+  "short_name": "Commons",
+  "description": "Save links from anywhere and work through them, one card at a time.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#29372e",
+  "background_color": "#f5f4ef",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
