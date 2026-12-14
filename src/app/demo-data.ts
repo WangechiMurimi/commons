@@ -294,7 +294,8 @@ function toItem(spaceId: string, { daysLeft, gone, ...sample }: Sample): Item {
     expiresAt: addDays(LOADED_AT, daysLeft),
     ...(gone && { goneAt: addDays(LOADED_AT, -1) }),
     swapBonusUsed: false,
-    notFinishedBonusUsed: false,
+    // Going on the shelf spends the not-finished month, as markUnfinished does.
+    notFinishedBonusUsed: Boolean(sample.stop),
     restoreDaysUsed: 0,
     ...sample,
   };
