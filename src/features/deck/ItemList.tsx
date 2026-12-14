@@ -39,6 +39,11 @@ export function ItemList({
             <small className="text-muted-foreground text-sm">
               {item.source} · {item.meta}
             </small>
+            {item.addedBy && (
+              <small className="text-muted-foreground block text-sm">
+                Added by {item.addedBy.name}
+              </small>
+            )}
           </span>
           <DaysLeft item={item} />
           <button

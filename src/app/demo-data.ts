@@ -58,10 +58,16 @@ type SpaceKey = keyof typeof DEMO_SPACE_IDS;
 const SPACE_KEYS: SpaceKey[] = ["design", "read", "world", "joys", "travels"];
 
 type Sample = Pick<Item, "source" | "kind" | "title" | "meta"> &
-  Partial<Pick<Item, "note" | "excerpt" | "stop">> & {
+  Partial<Pick<Item, "note" | "excerpt" | "stop" | "addedBy" | "addedAt">> & {
     /** Days until expiry, counted from when the demo loads. */
     daysLeft: number;
   };
+
+// A fictional second member of "Our travels", so the demo shows who added what.
+const TRAVEL_PARTNER = {
+  userId: "5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f",
+  name: "Kamau",
+};
 
 const WAITING: Record<keyof typeof DEMO_SPACE_IDS, Sample[]> = {
   design: [
@@ -202,6 +208,8 @@ const WAITING: Record<keyof typeof DEMO_SPACE_IDS, Sample[]> = {
       title: "Packing light for two weeks",
       meta: "14 min",
       daysLeft: 19,
+      addedBy: TRAVEL_PARTNER,
+      addedAt: "2026-12-10T09:00:00.000Z",
     },
     {
       source: "RSS",
@@ -209,6 +217,8 @@ const WAITING: Record<keyof typeof DEMO_SPACE_IDS, Sample[]> = {
       title: "Ferry routes on the Kenyan coast",
       meta: "6 min read",
       daysLeft: 8,
+      addedBy: TRAVEL_PARTNER,
+      addedAt: "2026-12-11T09:00:00.000Z",
       note: "For the April trip.",
       excerpt: "Timetables change with the tides, so plan a day either side.",
     },
