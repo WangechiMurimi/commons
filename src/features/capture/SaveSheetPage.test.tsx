@@ -110,6 +110,33 @@ describe("SaveSheetPage", () => {
     );
   });
 
+  it("prefills the link from a share's ?text= when url is missing", async () => {
+    renderAt(`/save?title=Slow&text=${encodeURIComponent(`Look ${YOUTUBE}`)}`);
+    await waitFor(() =>
+      expect(screen.getByLabelText("Link")).toHaveValue(YOUTUBE),
+    );
+    expect(screen.getByText("Slow design")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("leaves the link empty, with no error, when ?text= has no link", async () => {
+    renderAt("/save?text=nothing+to+see");
+    expect(await screen.findByLabelText("Link")).toHaveValue("");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("saves a pasted link", async () => {
+    const user = userEvent.setup();
+    renderAt("/save");
+    await user.click(await screen.findByLabelText("Link"));
+    await user.paste(YOUTUBE);
+    expect(screen.getByLabelText("Link")).toHaveValue(YOUTUBE);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByRole("heading", { name: /Saved to/ }),
+    ).toBeInTheDocument();
+  });
+
   it("ignores a ?url= that is not an http link", async () => {
     renderAt(`/save?url=${encodeURIComponent("javascript:alert(1)")}`);
     expect(await screen.findByLabelText("Link")).toHaveValue("");
