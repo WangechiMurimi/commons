@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DEMO_ITEMS, DEMO_SPACE_IDS } from "@/app/demo-data";
@@ -176,5 +177,64 @@ describe("SpacePage with a gone item", () => {
     expect(
       await screen.findByRole("button", { name: `Resume ${shelved.title}` }),
     ).toBeVisible();
+  });
+
+  it("returns a shelf item to the top of the deck on Undo when the shelf has filled up", async () => {
+    const user = userEvent.setup();
+    const designItems = DEMO_ITEMS.filter(
+      (i) => i.spaceId === DEMO_SPACE_IDS.design,
+    );
+    const shelved = designItems.find((i) => i.status === "in-progress");
+    const [first, second] = designItems.filter((i) => i.status === "waiting");
+    if (!shelved || !first || !second)
+      throw new Error("The demo Design space changed");
+    const itemsRepository = createInMemoryItemsRepository({
+      seed: DEMO_ITEMS.map((i) =>
+        i.id === shelved.id ? { ...i, goneAt: GONE_AT } : i,
+      ),
+    });
+    const queryClient = new QueryClient();
+    await renderAt(`/s/${DEMO_SPACE_IDS.design}`, {
+      itemsRepository,
+      queryClient,
+    });
+
+    await user.click(
+      await screen.findByRole("button", { name: `Resume ${shelved.title}` }),
+    );
+    await user.click(within(main()).getByRole("button", { name: "Release" }));
+    const undo = await screen.findByRole("button", { name: "Undo" });
+
+    // The demo shelf holds 7, so 6 after the release; another device fills it while
+    // Undo is still on offer.
+    await itemsRepository.markUnfinished(first.id, "Partway");
+    await itemsRepository.markUnfinished(second.id, "Partway");
+    await queryClient.invalidateQueries();
+    expect(
+      await screen.findByRole("button", { name: "In progress, 8 of 8" }),
+    ).toBeInTheDocument();
+
+    await user.click(undo);
+
+    await waitFor(async () => {
+      const item = (await itemsRepository.list()).find(
+        (i) => i.id === shelved.id,
+      );
+      expect(item).toMatchObject({
+        status: "waiting",
+        stop: undefined,
+        expiresAt: shelved.expiresAt,
+      });
+    });
+    const deck = await screen.findByRole("group", { name: /card deck/i });
+    expect(
+      await within(deck).findByRole("heading", {
+        level: 2,
+        name: shelved.title,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "In progress, 8 of 8" }),
+    ).toBeInTheDocument();
   });
 });
