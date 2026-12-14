@@ -7,6 +7,7 @@ import {
 } from "./items-repository";
 import type { ItemsRepository } from "./items-repository";
 import { describeItemsRepositoryContract } from "./items-repository.contract";
+import { testItem } from "./test-item";
 import {
   DAY_MS,
   ITEM_TIMER_DAYS,
@@ -239,12 +240,17 @@ describe("in-memory items repository", () => {
   });
 });
 
-// item(2) is never seeded, so it stands in for another member's item.
-describeItemsRepositoryContract("in-memory", async () => ({
-  repository: repoWith([item(1)]),
-  itemId: item(1).id,
-  othersItemId: item(2).id,
-}));
+// On the real clock, like a database, with an item that won't expire during
+// the run. item(2) is never seeded, so it stands in for another member's item.
+describeItemsRepositoryContract("in-memory", async () => {
+  const seeded = testItem(item(1).id);
+  return {
+    repository: createInMemoryItemsRepository({ seed: [seeded] }),
+    spaceId: seeded.spaceId,
+    itemId: seeded.id,
+    othersItemId: item(2).id,
+  };
+});
 
 describe("in-memory item notes", () => {
   it("replaces a seeded note and shows it on the item", async () => {

@@ -19,8 +19,9 @@ export const StopSchema = z
   .max(500, "Keep it to 500 characters or fewer");
 
 export const ItemSchema = z.object({
-  id: z.uuid(),
-  spaceId: z.uuid(),
+  // guid, not uuid: seeded and test ids don't carry an RFC version digit.
+  id: z.guid(),
+  spaceId: z.guid(),
   url: z.url(),
   title: z.string().trim().min(1),
   source: z.string().trim().min(1),
