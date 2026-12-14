@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 const TRAVELS = "/s/00000000-0000-4000-8000-a00000000005";
+const BOOK_CLUB = "/s/00000000-0000-4000-8000-a00000000006";
 
 async function expectNoViolations(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
@@ -15,6 +16,22 @@ async function goInApp(page: Page, path: string) {
   await page.evaluate(
     `history.pushState({}, "", ${JSON.stringify(path)}); dispatchEvent(new PopStateEvent("popstate"));`,
   );
+}
+
+async function openPeople(page: Page, spaceName: string) {
+  await page.getByRole("button", { name: "People" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: `People in ${spaceName}`,
+  });
+  await expect(dialog.getByRole("list", { name: "Members" })).toBeVisible();
+  return dialog;
+}
+
+async function createLink(dialog: Locator) {
+  await dialog.getByRole("button", { name: "Create invite link" }).click();
+  const link = dialog.getByLabel("Invite link");
+  await expect(link).toHaveValue(/\/invite\/\S+$/);
+  return new URL(await link.inputValue()).pathname;
 }
 
 test.describe("shared spaces", () => {
@@ -31,28 +48,90 @@ test.describe("shared spaces", () => {
     await expectNoViolations(page);
   });
 
-  test("the owner creates a link, which previews as the invitee will see it", async ({
+  test("the owner creates a single-use link and sees who is in the space", async ({
     page,
   }) => {
     await page.goto(TRAVELS);
-    await page.getByRole("button", { name: "People" }).click();
-    const dialog = page.getByRole("dialog", { name: "People in Our travels" });
-    await expect(dialog.getByRole("list", { name: "Members" })).toBeVisible();
+    const dialog = await openPeople(page, "Our travels");
     await expectNoViolations(page);
 
-    await dialog.getByRole("button", { name: "Create invite link" }).click();
-    const link = dialog.getByLabel("Invite link");
-    await expect(link).toHaveValue(/\/invite\/\S+$/);
+    await createLink(dialog);
+    await expect(dialog.getByLabel("Invite link")).toBeFocused();
     await expect(dialog).toContainText("works once and expires in 7 days");
     await expectNoViolations(page);
+  });
 
-    const url = new URL(await link.inputValue());
+  test("the owner opening their own link is told they are already in", async ({
+    page,
+  }) => {
+    await page.goto(TRAVELS);
+    const dialog = await openPeople(page, "Our travels");
+    const path = await createLink(dialog);
     await page.keyboard.press("Escape");
-    await goInApp(page, url.pathname);
+
+    await goInApp(page, path);
+    await expect(
+      page.getByRole("heading", { name: "You're already in Our travels" }),
+    ).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  // SHR-1: another account follows the owner's link and joins.
+  test("an invitee previews the link, joins, and lands on a focused confirmation", async ({
+    page,
+  }) => {
+    await page.goto(TRAVELS);
+    const dialog = await openPeople(page, "Our travels");
+    const path = await createLink(dialog);
+    await page.keyboard.press("Escape");
+
+    // In-app, not page.goto: a reload would forget the invite.
+    await goInApp(page, "/settings");
+    await page
+      .getByRole("navigation", { name: "Settings" })
+      .getByRole("button", { name: "Privacy and account" })
+      .click();
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    await goInApp(page, path);
+    // The demo's space list is shared by every account, so it already has a space
+    // with this name; say it is a different one to reach the Join step.
+    await page
+      .getByRole("button", { name: "This is a different space" })
+      .click();
     await expect(
       page.getByRole("heading", { name: "Join Our travels" }),
     ).toBeVisible();
     await expectNoViolations(page);
+
+    await page.getByRole("button", { name: "Join space" }).click();
+    const joined = page.getByRole("heading", {
+      name: "You've joined Our travels",
+    });
+    await expect(joined).toBeFocused();
+    await expectNoViolations(page);
+  });
+
+  // SHR-4: a member leaves a space someone else owns.
+  test("a member leaves after confirming, and lands back on the page", async ({
+    page,
+  }) => {
+    await page.goto(BOOK_CLUB);
+    await expect(page.getByText("Added by Njeri").first()).toBeVisible();
+    const dialog = await openPeople(page, "Book club");
+    await expect(dialog.getByRole("listitem")).toHaveCount(2);
+    await expectNoViolations(page);
+
+    await dialog.getByRole("button", { name: "Leave space" }).click();
+    await expect(dialog).toContainText("Items you added stay");
+    await expectNoViolations(page);
+    await dialog.getByRole("button", { name: "Leave Book club" }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page).not.toHaveURL(new RegExp(`${BOOK_CLUB}$`));
+    await expect(page.locator("#content")).toBeFocused();
   });
 
   test("a link that doesn't work says so, with no axe violations", async ({
@@ -65,18 +144,20 @@ test.describe("shared spaces", () => {
     await expectNoViolations(page);
   });
 
-  test("fits a 360 px phone without sideways scrolling", async ({ page }) => {
+  test("the people dialog fits a 360 px phone", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(TRAVELS);
-    await page.getByRole("button", { name: "People" }).click();
-    const dialog = page.getByRole("dialog", { name: "People in Our travels" });
-    await dialog.getByRole("button", { name: "Create invite link" }).click();
-    await expect(dialog.getByLabel("Invite link")).toBeVisible();
+    const dialog = await openPeople(page, "Our travels");
+    await createLink(dialog);
 
-    const overflow = await page.evaluate<number>(
-      "document.documentElement.scrollWidth - document.documentElement.clientWidth",
+    const box = await dialog.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(360);
+    const sideways = await dialog.evaluate(
+      (el) => el.scrollWidth - el.clientWidth,
     );
-    expect(overflow).toBeLessThanOrEqual(0);
+    expect(sideways).toBeLessThanOrEqual(0);
     await expectNoViolations(page);
   });
 });
