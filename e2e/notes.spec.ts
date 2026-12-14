@@ -1,0 +1,77 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+async function expectNoViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+}
+
+const main = (page: Page) => page.getByRole("main");
+const spaceNote = (page: Page) =>
+  page
+    .getByRole("complementary", { name: "Space notes and in progress" })
+    .getByRole("textbox", { name: "Space note" });
+
+test("adds a note when saving a link, under its title and link in the space note", async ({
+  page,
+}) => {
+  await page.goto("/save");
+  await page
+    .getByRole("textbox", { name: "Link" })
+    .fill("https://www.youtube.com/watch?v=slow-design");
+  await page
+    .getByRole("group", { name: "Space" })
+    .getByText("Little joys", { exact: true })
+    .click();
+
+  const toggle = page.getByRole("button", { name: "Add a note" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByLabel(/^Note/)).toHaveCount(0);
+  await expectNoViolations(page);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByLabel(/^Note/)).toBeFocused();
+  await page.getByLabel(/^Note/).fill("For the bread weekend");
+  await expectNoViolations(page);
+
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved to Little joys")).toBeVisible();
+  await expectNoViolations(page);
+
+  await page.getByRole("link", { name: "Go to Little joys" }).click();
+  await expect(spaceNote(page)).toHaveValue(
+    /From "Slow design" · https:\/\/www\.youtube\.com\/watch\?v=slow-design\nFor the bread weekend$/,
+  );
+});
+
+test("adds a note from an open card, and the open space note shows it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    main(page).getByText("Paper prototyping in 60 seconds"),
+  ).toBeVisible();
+  await expect(main(page).getByText("My note")).toHaveCount(0);
+  await main(page).getByRole("button", { name: "Open now" }).click();
+
+  const toggle = main(page).getByRole("button", { name: "Add a note" });
+  await expectNoViolations(page);
+  await toggle.click();
+  const box = main(page).getByRole("textbox", {
+    name: "Note for the Design note",
+  });
+  await expect(box).toBeFocused();
+  await expectNoViolations(page);
+
+  await box.fill("Sketch first, then pixels");
+  await main(page).getByRole("button", { name: "Add to note" }).click();
+  await expect(main(page).getByText("Added to the Design note")).toBeVisible();
+  await expect(toggle).toBeFocused();
+  await expectNoViolations(page);
+
+  await expect(spaceNote(page)).toHaveValue(
+    /From "Paper prototyping in 60 seconds" · \S+\nSketch first, then pixels$/,
+  );
+});
