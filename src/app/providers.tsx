@@ -19,10 +19,9 @@ import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
 import { DEMO_ITEMS, DEMO_SPACE_NOTES, DEMO_SPACES } from "./demo-data";
 
 // Placeholder account until Supabase Auth replaces the in-memory repository (ADR 0003).
-const DEMO_ACCOUNT = {
-  email: "reader@commons.example",
-  password: "commons-demo",
-};
+const DEMO_ACCOUNTS = [
+  { email: "reader@commons.example", password: "commons-demo" },
+];
 
 export function AppProviders({
   children,
@@ -54,11 +53,7 @@ export function AppProviders({
   // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
   const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
   const [defaultAuth] = useState(() =>
-    // Signed in from the start so the demo and its tests open any page directly.
-    createInMemoryAuthRepository({
-      accounts: [DEMO_ACCOUNT],
-      signedInAs: DEMO_ACCOUNT.email,
-    }),
+    createInMemoryAuthRepository({ accounts: DEMO_ACCOUNTS }),
   );
 
   return (

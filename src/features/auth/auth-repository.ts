@@ -1,9 +1,4 @@
-import {
-  EmailSchema,
-  PasswordSchema,
-  SignInSchema,
-  SignUpSchema,
-} from "./auth-schema";
+import { EmailSchema, SignInSchema, SignUpSchema } from "./auth-schema";
 import type { Session, SignIn, SignUp } from "./auth-schema";
 
 export type Account = { email: string; password: string };
@@ -25,36 +20,23 @@ export interface AuthRepository {
   signOut(): Promise<void>;
   /** Validates the email (throws ZodError); resolves the same way whether or not the account exists. */
   requestPasswordReset(email: string): Promise<void>;
-  /**
-   * Sets a new password for the signed-in account, as after following a reset link.
-   * Validates with PasswordSchema (throws ZodError); rejects when there is no session.
-   */
-  updatePassword(password: string): Promise<void>;
   getSession(): Promise<Session | null>;
   /** Called on every sign-in and sign-out. Returns an unsubscribe function. */
   onSessionChange(listener: SessionListener): () => void;
 }
 
 export function createInMemoryAuthRepository(
-  opts: { accounts?: Account[]; signedInAs?: string } = {},
+  opts: { accounts?: Account[] } = {},
 ): AuthRepository {
   const accounts = (opts.accounts ?? []).map((a) => ({
     ...a,
     userId: crypto.randomUUID(),
   }));
   const listeners = new Set<SessionListener>();
+  let session: Session | null = null;
 
   function findAccount(email: string) {
     return accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
-  }
-
-  let session: Session | null = null;
-  if (opts.signedInAs !== undefined) {
-    const account = findAccount(opts.signedInAs);
-    if (!account) {
-      throw new Error(`No account for signedInAs: ${opts.signedInAs}`);
-    }
-    session = { userId: account.userId, email: account.email };
   }
 
   function setSession<T extends Session | null>(next: T): T {
@@ -90,12 +72,6 @@ export function createInMemoryAuthRepository(
     },
     async requestPasswordReset(email) {
       EmailSchema.parse(email);
-    },
-    async updatePassword(password) {
-      const next = PasswordSchema.parse(password);
-      const account = accounts.find((a) => a.userId === session?.userId);
-      if (!account) throw new Error("Not signed in");
-      account.password = next;
     },
     async getSession() {
       return session;

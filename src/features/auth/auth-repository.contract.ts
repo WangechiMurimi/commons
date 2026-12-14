@@ -113,29 +113,5 @@ export function describeAuthRepositoryContract(
         ZodError,
       );
     });
-
-    it("updates the password of the signed-in account", async () => {
-      const email = freshEmail();
-      await repo.signUp({ email, password: PASSWORD });
-      await repo.updatePassword("a-new-password");
-      await repo.signOut();
-      await expect(
-        repo.signInWithPassword({ email, password: PASSWORD }),
-      ).rejects.toThrow(GENERIC_SIGN_IN_ERROR);
-      await expect(
-        repo.signInWithPassword({ email, password: "a-new-password" }),
-      ).resolves.toMatchObject({ email });
-    });
-
-    it("rejects a password update without a session", async () => {
-      await expect(repo.updatePassword("a-new-password")).rejects.toThrow();
-    });
-
-    it("rejects a short new password with a ZodError", async () => {
-      await repo.signUp({ email: freshEmail(), password: PASSWORD });
-      await expect(repo.updatePassword("short")).rejects.toBeInstanceOf(
-        ZodError,
-      );
-    });
   });
 }

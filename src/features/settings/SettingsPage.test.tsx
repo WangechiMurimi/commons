@@ -5,7 +5,7 @@ import { renderAt } from "@/test/render-app";
 
 async function openSection(name: string) {
   const user = userEvent.setup();
-  await renderAt("/settings");
+  renderAt("/settings");
   await user.click(
     within(screen.getByRole("navigation", { name: "Settings" })).getByRole(
       "button",
@@ -21,7 +21,7 @@ describe("SettingsPage", () => {
   });
 
   it("shows the profile with live counts and the page title", async () => {
-    await renderAt("/settings");
+    renderAt("/settings");
     expect(
       screen.getByRole("heading", { level: 1, name: "Profile and settings" }),
     ).toBeInTheDocument();
@@ -33,7 +33,7 @@ describe("SettingsPage", () => {
 
   it("edits the name shown in the profile", async () => {
     const user = userEvent.setup();
-    await renderAt("/settings");
+    renderAt("/settings");
     const field = screen.getByLabelText("Name");
     await user.clear(field);
     await user.type(field, "Amani");
@@ -113,7 +113,7 @@ describe("SettingsPage", () => {
       email: "reader@commons.test",
       password: "correct-horse",
     });
-    await renderAt("/settings", { authRepository });
+    renderAt("/settings", { authRepository });
     await user.click(
       within(screen.getByRole("navigation", { name: "Settings" })).getByRole(
         "button",
@@ -129,14 +129,9 @@ describe("SettingsPage", () => {
 
   it("stays on settings and explains when sign-out fails", async () => {
     const user = userEvent.setup();
-    await renderAt("/settings", {
+    renderAt("/settings", {
       authRepository: {
-        ...createInMemoryAuthRepository({
-          accounts: [
-            { email: "reader@commons.test", password: "correct-horse" },
-          ],
-          signedInAs: "reader@commons.test",
-        }),
+        ...createInMemoryAuthRepository(),
         signOut: () => Promise.reject(new Error("offline")),
       },
     });

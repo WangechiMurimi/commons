@@ -20,7 +20,7 @@ async function cardTitle(name: string) {
 describe("SpacePage", () => {
   it("deals the most urgent card first and Later moves to the next", async () => {
     const user = userEvent.setup();
-    await renderAt(DESIGN);
+    renderAt(DESIGN);
     expect(
       await screen.findByRole("heading", { level: 1, name: "Design" }),
     ).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe("SpacePage", () => {
 
   it("ends the pass with Saved for later once every card is put off, then goes round again", async () => {
     const user = userEvent.setup();
-    await renderAt(DESIGN);
+    renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     const later = within(main()).getByRole("button", { name: "Later" });
     for (let i = 0; i < 5; i++) await user.click(later);
@@ -67,7 +67,7 @@ describe("SpacePage", () => {
 
   it("says Saved for later when the cards left were put off and the rest released", async () => {
     const user = userEvent.setup();
-    await renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
+    renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
     await cardTitle("Ferry routes on the Kenyan coast");
     await user.click(within(main()).getByRole("button", { name: "Later" }));
     await user.click(within(main()).getByRole("button", { name: "Release" }));
@@ -78,7 +78,7 @@ describe("SpacePage", () => {
 
   it("says All done once every card is handled, with nothing to go round", async () => {
     const user = userEvent.setup();
-    await renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
+    renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
     await cardTitle("Ferry routes on the Kenyan coast");
     await user.click(within(main()).getByRole("button", { name: "Release" }));
     await user.click(within(main()).getByRole("button", { name: "Release" }));
@@ -92,7 +92,7 @@ describe("SpacePage", () => {
 
   it("reaches the end card and goes round again from the keyboard", async () => {
     const user = userEvent.setup();
-    await renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
+    renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
     await cardTitle("Ferry routes on the Kenyan coast");
     within(main())
       .getByRole("group", { name: /Card deck/ })
@@ -114,7 +114,7 @@ describe("SpacePage", () => {
 
   it("releases a card and puts it back on Undo", async () => {
     const user = userEvent.setup();
-    await renderAt(DESIGN);
+    renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     await user.click(within(main()).getByRole("button", { name: "Release" }));
     await cardTitle("Defaults are decisions");
@@ -130,7 +130,7 @@ describe("SpacePage", () => {
 
   it("drives the deck with the arrow keys and Enter", async () => {
     const user = userEvent.setup();
-    await renderAt(DESIGN);
+    renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     within(main())
       .getByRole("group", { name: /Card deck/ })
@@ -151,7 +151,7 @@ describe("SpacePage", () => {
 
   it("keeps a not-finished item in progress with where the person stopped", async () => {
     const user = userEvent.setup();
-    await renderAt(DESIGN);
+    renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     expect(
       within(main()).getByRole("button", { name: "In progress, 7 of 8" }),
@@ -190,7 +190,7 @@ describe("SpacePage", () => {
 
   it("returns an opened card to the top of the deck on Back", async () => {
     const user = userEvent.setup();
-    await renderAt(DESIGN);
+    renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     await user.click(within(main()).getByRole("button", { name: "Open now" }));
     await user.click(
@@ -229,7 +229,7 @@ describe("SpacePage", () => {
 
   it("switches between deck and list, and keeps the choice across spaces", async () => {
     const user = userEvent.setup();
-    await renderAt(DESIGN);
+    renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     const deckView = within(main()).getByRole("button", { name: "Deck view" });
     expect(deckView).toHaveAttribute("aria-pressed", "true");

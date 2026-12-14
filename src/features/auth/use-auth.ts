@@ -5,7 +5,7 @@ import type { SignIn, SignUp } from "./auth-schema";
 
 export const AuthRepositoryContext = createContext<AuthRepository | null>(null);
 
-export function useAuthRepository(hook: string): AuthRepository {
+function useAuthRepository(hook: string): AuthRepository {
   const repository = useContext(AuthRepositoryContext);
   if (!repository)
     throw new Error(`${hook} must be used inside <AppProviders>`);
@@ -34,18 +34,4 @@ export function useSignUp() {
 export function useSignOut() {
   const repository = useAuthRepository("useSignOut");
   return useMutation({ mutationFn: () => repository.signOut() });
-}
-
-export function useRequestPasswordReset() {
-  const repository = useAuthRepository("useRequestPasswordReset");
-  return useMutation({
-    mutationFn: (email: string) => repository.requestPasswordReset(email),
-  });
-}
-
-export function useUpdatePassword() {
-  const repository = useAuthRepository("useUpdatePassword");
-  return useMutation({
-    mutationFn: (password: string) => repository.updatePassword(password),
-  });
 }
