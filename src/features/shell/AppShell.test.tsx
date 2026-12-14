@@ -25,6 +25,13 @@ describe("AppShell", () => {
     ).toHaveAttribute("href", "/settings");
   });
 
+  it("links to Feeds, and marks it current on its page", async () => {
+    await renderAt("/feeds");
+    const link = within(nav()).getByRole("link", { name: "Feeds" });
+    expect(link).toHaveAttribute("href", "/feeds");
+    expect(link).toHaveAttribute("aria-current", "page");
+  });
+
   it("keeps Spaces current inside a space and in Let go", async () => {
     for (const path of [`/s/${DEMO_SPACE_IDS.design}`, "/let-go"]) {
       const { unmount } = await renderAt(path);
