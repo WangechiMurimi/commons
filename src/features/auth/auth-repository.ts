@@ -33,7 +33,8 @@ export interface AuthRepository {
   /**
    * Whether this session was opened by a password reset link and its new password
    * isn't set yet. Only then may the reset form change the password without the
-   * current one. On Supabase this follows the PASSWORD_RECOVERY event.
+   * current one. On Supabase this follows the PASSWORD_RECOVERY event, which fires
+   * only after the client has read the link, so wait for that (getSession) first.
    */
   isRecovering(): Promise<boolean>;
   getSession(): Promise<Session | null>;
