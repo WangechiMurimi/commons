@@ -5,8 +5,8 @@ import { renderAt } from "@/test/render-app";
 const nav = () => screen.getByRole("navigation", { name: "Main" });
 
 describe("AppShell", () => {
-  it("links to the four destinations from the canvas rail", () => {
-    renderAt("/");
+  it("links to the four destinations from the canvas rail", async () => {
+    await renderAt("/");
     const links = within(nav());
     expect(links.getByRole("link", { name: "Spaces" })).toHaveAttribute(
       "href",
@@ -25,9 +25,9 @@ describe("AppShell", () => {
     ).toHaveAttribute("href", "/settings");
   });
 
-  it("keeps Spaces current inside a space and in Let go", () => {
+  it("keeps Spaces current inside a space and in Let go", async () => {
     for (const path of [`/s/${DEMO_SPACE_IDS.design}`, "/let-go"]) {
-      const { unmount } = renderAt(path);
+      const { unmount } = await renderAt(path);
       expect(
         within(nav()).getByRole("link", { name: "Spaces" }),
       ).toHaveAttribute("aria-current", "page");
@@ -35,8 +35,8 @@ describe("AppShell", () => {
     }
   });
 
-  it("marks only the current destination", () => {
-    renderAt("/spaces");
+  it("marks only the current destination", async () => {
+    await renderAt("/spaces");
     const links = within(nav());
     expect(links.getByRole("link", { name: "Manage spaces" })).toHaveAttribute(
       "aria-current",
@@ -47,16 +47,16 @@ describe("AppShell", () => {
     );
   });
 
-  it("offers a skip link to the page's main landmark", () => {
-    renderAt("/spaces");
+  it("offers a skip link to the page's main landmark", async () => {
+    await renderAt("/spaces");
     expect(
       screen.getByRole("link", { name: "Skip to content" }),
     ).toHaveAttribute("href", "#content");
     expect(screen.getByRole("main")).toHaveAttribute("id", "content");
   });
 
-  it("does not wrap the sign-in page in the shell", () => {
-    renderAt("/login");
+  it("does not wrap the sign-in page in the shell", async () => {
+    await renderAt("/login");
     expect(
       screen.queryByRole("navigation", { name: "Main" }),
     ).not.toBeInTheDocument();

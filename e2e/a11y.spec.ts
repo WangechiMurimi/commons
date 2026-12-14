@@ -7,7 +7,14 @@ async function expectNoViolations(page: Page) {
   expect(results.violations).toEqual([]);
 }
 
-for (const path of ["/", "/nope", "/login", "/signup"]) {
+for (const path of [
+  "/",
+  "/nope",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+]) {
   test(`has no axe violations at ${path}`, async ({ page }) => {
     await page.goto(path);
     // "/" redirects to the first space on desktop; scan the settled page.
@@ -53,5 +60,34 @@ test("has no axe violations on /signup while waiting for email", async ({
   await page.getByLabel("Password").fill("a-long-password");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("status")).not.toBeEmpty();
+  await expectNoViolations(page);
+});
+
+test("has no axe violations on /forgot-password with a validation error", async ({
+  page,
+}) => {
+  await page.goto("/forgot-password");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(1);
+  await expectNoViolations(page);
+});
+
+test("has no axe violations on /forgot-password after sending", async ({
+  page,
+}) => {
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill("reader@commons.example");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("status")).not.toBeEmpty();
+  await expectNoViolations(page);
+});
+
+test("has no axe violations on /reset-password with a validation error", async ({
+  page,
+}) => {
+  await page.goto("/reset-password");
+  await page.getByLabel("New password").fill("short");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(1);
   await expectNoViolations(page);
 });

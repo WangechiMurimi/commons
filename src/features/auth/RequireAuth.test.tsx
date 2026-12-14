@@ -1,0 +1,112 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { App } from "@/app/App";
+import { AppProviders } from "@/app/providers";
+import { renderAt } from "@/test/render-app";
+import { createInMemoryAuthRepository } from "./auth-repository";
+import type { Session } from "./auth-schema";
+
+const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
+
+function signedOut() {
+  return createInMemoryAuthRepository({ accounts });
+}
+
+describe("RequireAuth", () => {
+  it("sends a signed-out visitor to sign in", async () => {
+    await renderAt("/settings", { authRepository: signedOut() });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Welcome back" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Profile and settings" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders the page for a signed-in user", async () => {
+    await renderAt("/settings", {
+      authRepository: createInMemoryAuthRepository({
+        accounts,
+        signedInAs: "reader@commons.test",
+      }),
+    });
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Profile and settings",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows only a status while the session is being read", () => {
+    // Not renderAt: it waits for the session, which never arrives here.
+    render(
+      <AppProviders
+        authRepository={{
+          ...signedOut(),
+          getSession: () => new Promise<Session | null>(() => {}),
+        }}
+      >
+        <MemoryRouter initialEntries={["/settings"]}>
+          <App />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Checking your session…",
+    );
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  });
+
+  it("returns to the page first asked for after signing in", async () => {
+    const user = userEvent.setup();
+    await renderAt("/settings?tab=privacy", { authRepository: signedOut() });
+    await user.type(
+      await screen.findByLabelText("Email"),
+      "reader@commons.test",
+    );
+    await user.type(screen.getByLabelText("Password"), "correct-horse");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Profile and settings",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("doesn't return to a page the user signed out from", async () => {
+    // Signing out isn't an attempt to open the page, so signing back in starts at home.
+    const user = userEvent.setup();
+    await renderAt("/settings", {
+      authRepository: createInMemoryAuthRepository({
+        accounts,
+        signedInAs: "reader@commons.test",
+      }),
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Privacy and account" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await user.type(
+      await screen.findByLabelText("Email"),
+      "reader@commons.test",
+    );
+    await user.type(screen.getByLabelText("Password"), "correct-horse");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "My spaces" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the sign-in and sign-up pages open to a signed-in user", async () => {
+    await renderAt("/signup");
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Create your account",
+      }),
+    ).toBeInTheDocument();
+  });
+});
