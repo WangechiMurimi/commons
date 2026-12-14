@@ -76,6 +76,30 @@ describe("RequireAuth", () => {
     ).toBeInTheDocument();
   });
 
+  it("doesn't return to a page the user signed out from", async () => {
+    // Signing out isn't an attempt to open the page, so signing back in starts at home.
+    const user = userEvent.setup();
+    await renderAt("/settings", {
+      authRepository: createInMemoryAuthRepository({
+        accounts,
+        signedInAs: "reader@commons.test",
+      }),
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Privacy and account" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await user.type(
+      await screen.findByLabelText("Email"),
+      "reader@commons.test",
+    );
+    await user.type(screen.getByLabelText("Password"), "correct-horse");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "My spaces" }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the sign-in and sign-up pages open to a signed-in user", async () => {
     await renderAt("/signup");
     expect(

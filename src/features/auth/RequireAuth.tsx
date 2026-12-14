@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useSession } from "./use-session";
 
@@ -5,6 +6,9 @@ import { useSession } from "./use-session";
 export function RequireAuth() {
   const { isLoading, session } = useSession();
   const location = useLocation();
+  // Set once a session has been seen here, so losing it later means the user signed out.
+  const [hadSession, setHadSession] = useState(false);
+  if (session && !hadSession) setHadSession(true);
 
   if (isLoading) {
     // Nothing visible, so a signed-in user doesn't see the sign-in page flash past.
@@ -15,6 +19,9 @@ export function RequireAuth() {
     );
   }
   if (!session) {
+    // Signing out isn't an attempt to open this page, so only a visitor who arrived
+    // signed out is sent back to it after signing in.
+    if (hadSession) return <Navigate to="/login" replace />;
     const from = `${location.pathname}${location.search}${location.hash}`;
     return <Navigate to="/login" replace state={{ from }} />;
   }
