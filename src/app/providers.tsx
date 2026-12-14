@@ -18,7 +18,8 @@ import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
 import { DEMO_ITEMS, DEMO_SPACE_NOTES, DEMO_SPACES } from "./demo-data";
 
-// Placeholder account until Supabase Auth replaces the in-memory repository (ADR 0003).
+// The in-memory fallback's account, used when Supabase isn't configured (tests,
+// CI, fresh clones); main.tsx passes the Supabase repository when it is.
 const DEMO_ACCOUNT = {
   email: "reader@commons.example",
   password: "commons-demo",
