@@ -12,5 +12,8 @@ export default defineConfig({
     url: "http://localhost:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Set variables win over .env files in Vite, so a local .env.local can't
+    // move these journeys off the in-memory demo account.
+    env: { VITE_SUPABASE_URL: "", VITE_SUPABASE_PUBLISHABLE_KEY: "" },
   },
 });
