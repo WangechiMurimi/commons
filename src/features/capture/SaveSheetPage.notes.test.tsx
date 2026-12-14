@@ -130,4 +130,22 @@ describe("SaveSheetPage notes", () => {
     await user.click(screen.getByRole("button", { name: "Add a note" }));
     expect(screen.getByLabelText(/^Note/)).toHaveValue("");
   });
+
+  it("adds nothing for a note that was typed and then collapsed, and brings the text back when it is reopened", async () => {
+    const { user, append } = setup();
+    await fillLink(user);
+    const toggle = screen.getByRole("button", { name: "Add a note" });
+    await user.click(toggle);
+    await user.type(screen.getByLabelText(/^Note/), "Changed my mind");
+    await user.click(toggle);
+    expect(screen.queryByLabelText(/^Note/)).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(screen.getByLabelText(/^Note/)).toHaveValue("Changed my mind");
+    await user.click(toggle);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByRole("heading", { name: "Saved to Little joys" });
+    expect(append).not.toHaveBeenCalled();
+  });
 });
