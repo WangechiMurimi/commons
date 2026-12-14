@@ -27,5 +27,33 @@ export function createSharingScene(opts: { signedIn?: boolean } = {}) {
     return { id: session.userId, name: "Reader" };
   });
   const ownerRepository = world.repositoryFor(OWNER);
-  return { world, spaceId, auth, sharing, ownerRepository, reader: READER };
+
+  /** A shared space the signed-in reader owns. */
+  async function readerOwnedSpace() {
+    const session = await auth.getSession();
+    if (!session) throw new Error("Not signed in");
+    return world.addSpace(
+      { id: session.userId, name: "Reader" },
+      "Reading group",
+      "shared",
+    );
+  }
+
+  /** The OWNER's shared space, joined by the signed-in reader. */
+  async function readerJoinedSpace() {
+    const { token } = await ownerRepository.createInvite(spaceId);
+    await sharing.acceptInvite(token);
+    return spaceId;
+  }
+
+  return {
+    world,
+    spaceId,
+    auth,
+    sharing,
+    ownerRepository,
+    reader: READER,
+    readerOwnedSpace,
+    readerJoinedSpace,
+  };
 }
