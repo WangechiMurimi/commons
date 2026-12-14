@@ -251,6 +251,8 @@ describe("LoginPage return path", () => {
   it.each([
     ["a protocol-relative URL", { from: "//evil.example" }],
     ["an absolute URL", { from: "https://evil.example" }],
+    ["a backslash URL", { from: "/\\evil.example" }],
+    ["a URL with a tab between slashes", { from: "/\t/evil.example" }],
     ["a malformed state", { from: 42 }],
   ])("goes home instead of following %s", async (_, state) => {
     const user = userEvent.setup();
