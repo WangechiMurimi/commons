@@ -1,0 +1,103 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
+import { testItem } from "@/features/items/test-item";
+import { OpenItem } from "./OpenItem";
+
+function renderOpen(props: Partial<ComponentProps<typeof OpenItem>> = {}) {
+  const handlers = {
+    onBack: vi.fn(),
+    onFinish: vi.fn(),
+    onSaveStop: vi.fn(),
+    onAddToNote: vi.fn().mockResolvedValue(undefined),
+    onRelease: vi.fn(),
+    onDone: vi.fn(),
+  };
+  render(
+    <OpenItem
+      item={testItem("one")}
+      spaceName="Design"
+      {...handlers}
+      {...props}
+    />,
+  );
+  return { ...handlers, user: userEvent.setup() };
+}
+
+describe("OpenItem notes", () => {
+  it("offers an optional Add a note, and adds to the space note", async () => {
+    const { user, onAddToNote } = renderOpen();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Note for the Design note" }),
+      "Compare with the card deck idea.",
+    );
+    await user.click(screen.getByRole("button", { name: "Add to note" }));
+
+    expect(onAddToNote).toHaveBeenCalledWith(
+      "Compare with the card deck idea.",
+    );
+    expect(await screen.findByText("Added to the Design note")).toBeVisible();
+  });
+
+  it("does not show a note on the item itself", () => {
+    renderOpen();
+    expect(screen.queryByText("My note")).not.toBeInTheDocument();
+  });
+
+  describe("the finish prompt", () => {
+    async function finish(
+      props: Partial<ComponentProps<typeof OpenItem>> = {},
+    ) {
+      const view = renderOpen(props);
+      await view.user.click(screen.getByRole("button", { name: "Finished" }));
+      return view;
+    }
+
+    it("adds what is written to the space note, then finishes", async () => {
+      const { user, onAddToNote, onFinish, onDone } = await finish();
+      expect(onFinish).toHaveBeenCalledTimes(1);
+      // The prompt replaces the Add a note action, so there is one place to write.
+      expect(
+        screen.queryByRole("button", { name: "Add a note" }),
+      ).not.toBeInTheDocument();
+
+      await user.type(
+        screen.getByRole("textbox", { name: /anything to add/i }),
+        "Worth rereading",
+      );
+      await user.click(screen.getByRole("button", { name: "Add to note" }));
+
+      expect(onAddToNote).toHaveBeenCalledWith("Worth rereading");
+      await vi.waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    });
+
+    it("skips without adding anything", async () => {
+      const { user, onAddToNote, onDone } = await finish();
+      await user.click(screen.getByRole("button", { name: "Skip" }));
+      expect(onAddToNote).not.toHaveBeenCalled();
+      expect(onDone).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the prompt and the text open when adding fails", async () => {
+      const { user, onDone } = await finish({
+        onAddToNote: vi.fn().mockRejectedValue(new Error("offline")),
+      });
+      await user.type(
+        screen.getByRole("textbox", { name: /anything to add/i }),
+        "Don't lose me",
+      );
+      await user.click(screen.getByRole("button", { name: "Add to note" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        /couldn.t add to the note/i,
+      );
+      expect(
+        screen.getByRole("textbox", { name: /anything to add/i }),
+      ).toHaveValue("Don't lose me");
+      expect(onDone).not.toHaveBeenCalled();
+    });
+  });
+});

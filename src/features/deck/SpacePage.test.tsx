@@ -224,7 +224,9 @@ describe("SpacePage", () => {
 
     await cardTitle("Defaults are decisions");
     const note = await spaceNotesRepository.get(DEMO_SPACE_IDS.design);
-    expect(note?.body).toMatch(/attention\.\n\nSketch before pixels\.$/);
+    expect(note?.body).toMatch(
+      /attention\.\n\nFrom "Paper prototyping in 60 seconds" · https:\/\/example\.com\/\S+\nSketch before pixels\.$/,
+    );
   });
 
   it("switches between deck and list, and keeps the choice across spaces", async () => {
