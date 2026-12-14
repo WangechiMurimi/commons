@@ -59,7 +59,7 @@ async function fillTheShelf(user: ReturnType<typeof userEvent.setup>) {
 describe("SpacePage with a full shelf", () => {
   it("asks the shelf to swap one out, then opens the waiting card", async () => {
     const user = userEvent.setup();
-    await renderAt(`/s/${DEMO_SPACE_IDS.design}`);
+    renderAt(`/s/${DEMO_SPACE_IDS.design}`);
     await fillTheShelf(user);
     await cardTitle("Defaults are decisions");
 
@@ -96,7 +96,7 @@ describe("SpacePage with a full shelf", () => {
 
   it("cancels a swap from the shelf", async () => {
     const user = userEvent.setup();
-    await renderAt(`/s/${DEMO_SPACE_IDS.design}`);
+    renderAt(`/s/${DEMO_SPACE_IDS.design}`);
     await fillTheShelf(user);
     within(main())
       .getByRole("group", { name: /Card deck/ })
@@ -112,7 +112,7 @@ describe("SpacePage with a full shelf", () => {
 
   it("resumes a shelf item with where the person stopped", async () => {
     const user = userEvent.setup();
-    await renderAt(`/s/${DEMO_SPACE_IDS.design}`);
+    renderAt(`/s/${DEMO_SPACE_IDS.design}`);
     await cardTitle("Paper prototyping in 60 seconds");
     await user.click(
       within(panel()).getByRole("button", {

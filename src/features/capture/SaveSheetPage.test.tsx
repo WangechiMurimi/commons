@@ -37,7 +37,7 @@ function renderFull(extra: Item[]) {
 describe("SaveSheetPage", () => {
   it("shows a preview for a pasted YouTube link", async () => {
     const user = userEvent.setup();
-    await renderAt("/save");
+    renderAt("/save");
     await user.type(await screen.findByLabelText("Link"), YOUTUBE);
     expect(screen.getByText("Slow design")).toBeInTheDocument();
     expect(screen.getByText("YouTube · Video")).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe("SaveSheetPage", () => {
 
   it("saves to a space, confirms, and resets on Save another", async () => {
     const user = userEvent.setup();
-    await renderAt("/save");
+    renderAt("/save");
     await user.type(await screen.findByLabelText("Link"), YOUTUBE);
     await user.click(screen.getByRole("radio", { name: /Little joys/ }));
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -62,7 +62,7 @@ describe("SaveSheetPage", () => {
 
   it("refuses a link already in the chosen space", async () => {
     const user = userEvent.setup();
-    await renderAt("/save");
+    renderAt("/save");
     await user.type(await screen.findByLabelText("Link"), YOUTUBE);
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: /Saved to/ });
@@ -104,14 +104,14 @@ describe("SaveSheetPage", () => {
   });
 
   it("prefills the link from ?url=", async () => {
-    await renderAt(`/save?url=${encodeURIComponent(YOUTUBE)}`);
+    renderAt(`/save?url=${encodeURIComponent(YOUTUBE)}`);
     await waitFor(() =>
       expect(screen.getByLabelText("Link")).toHaveValue(YOUTUBE),
     );
   });
 
   it("ignores a ?url= that is not an http link", async () => {
-    await renderAt(`/save?url=${encodeURIComponent("javascript:alert(1)")}`);
+    renderAt(`/save?url=${encodeURIComponent("javascript:alert(1)")}`);
     expect(await screen.findByLabelText("Link")).toHaveValue("");
   });
 });

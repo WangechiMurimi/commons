@@ -1,13 +1,12 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/lib/use-page-title";
 import { GENERIC_SIGN_IN_ERROR } from "./auth-repository";
 import { AUTH_LINK_CLASS, AuthField, AuthLayout } from "./AuthLayout";
 import { SignInSchema, credentialErrors } from "./auth-schema";
 import type { CredentialErrors } from "./auth-schema";
-import { returnPath } from "./return-path";
 import { useGoogleSignIn, useSignIn } from "./use-auth";
 
 export function LoginPage() {
@@ -18,13 +17,12 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<CredentialErrors>({});
   const navigate = useNavigate();
-  const location = useLocation();
   const signIn = useSignIn();
   const googleSignIn = useGoogleSignIn();
   const busy = signIn.isPending || googleSignIn.isPending;
 
-  function goBack() {
-    void navigate(returnPath(location.state), { replace: true });
+  function goHome() {
+    void navigate("/");
   }
 
   function handleSubmit(event: FormEvent) {
@@ -33,7 +31,7 @@ export function LoginPage() {
     if (parsed.success) {
       setErrors({});
       googleSignIn.reset();
-      signIn.mutate(parsed.data, { onSuccess: goBack });
+      signIn.mutate(parsed.data, { onSuccess: goHome });
       return;
     }
     const next = credentialErrors(parsed.error);
@@ -106,7 +104,7 @@ export function LoginPage() {
         disabled={busy}
         onClick={() => {
           signIn.reset();
-          googleSignIn.mutate(undefined, { onSuccess: goBack });
+          googleSignIn.mutate(undefined, { onSuccess: goHome });
         }}
         className="h-11 w-full text-base"
       >
