@@ -1,6 +1,6 @@
 # 0015. Data model
 
-Status: accepted · 2026-12-13 (#85) · proposed 2026-12-10, amended 2026-12-13 to match the canvas build (#92) and the #83 and #84 reviews (#85)
+Status: accepted · 2026-12-13 (#85) · proposed 2026-12-10, amended 2026-12-13 to match the canvas build (#92) and the #83 and #84 reviews (#85) · partly superseded by [0019](0019-item-notes-in-the-space-note.md) · 2026-12-14
 
 Supersedes the per-item timer in [0008](0008-item-timers-and-recently-deleted.md).
 

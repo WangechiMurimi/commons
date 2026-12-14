@@ -1,0 +1,42 @@
+# 0019. Item notes live in the space note; no audio
+
+Status: accepted · 2026-12-14 · partly supersedes [0015](0015-data-model.md)
+
+## Context
+
+ADR 0015 keeps an item note in `member_item_state.note`. The note shows on the card as "My note" and the save sheet always shows a note field. When the card is released, finished or expires, its note goes to Recently Deleted with it and is deleted with it 30 days later. Whatever the user wrote about an item is lost unless they type it again into the space note when they finish.
+
+Commons keeps items finite on purpose, so cards leave. The thinking about them should stay, and it belongs with the space, where SPC-2 already collects what the user learns.
+
+Audio recordings in the space note (SPC-3) need a Storage bucket, a recorder, a player and a policy for a deleted member's recordings (ADR 0015, open question 3). They are not needed to work through a space.
+
+## Decision
+
+- An item note is written into its space's note, never onto the card. Each one is added as an entry at the end of the note, headed with the item it came from:
+
+  ```
+  From "<item title>" · <item url>
+  <the note>
+  ```
+
+  The title and link are copied when the entry is written, so the entry still says where it came from after the card is deleted.
+
+- Writing a note is optional everywhere: "Add a note" in the save sheet, an "Add a note" action on an open item, and the finish prompt (LIFE-2). All three add an entry the same way.
+- Cards and list rows show no note. The stop point (LIFE-3) is unchanged and stays on the member's item state.
+- Adding an entry is one atomic step on the server, so two members of a shared space adding at once don't overwrite each other. Editing the note body directly keeps its version check (ADR 0012).
+- Audio notes are dropped (SPC-3 removed).
+
+## Options considered
+
+- **Keep the note on the card, and copy it to the space note when the card leaves.** Two places to edit one note, and the copy happens at the moment the user is least likely to check it.
+- **A list of note entries linked to items.** A cleaner model, but the space note is one continuous text today (SPC-2) and the deadline favours the existing model.
+- **Entries appended to the one space note.** Chosen: one place to read and edit, and nothing is lost when a card leaves.
+
+## Consequences
+
+- `SpaceNotesRepository` gains `append(spaceId, { text, title, url })`. The Supabase version calls a new `append_space_note(space_id, text)` function that appends and bumps `version` in one statement, for members only.
+- `save_item` appends a capture note through `append_space_note` instead of writing `member_item_state.note`.
+- A migration copies each existing `member_item_state.note` into its space's note as an entry, then drops the column.
+- `space_recordings`, its policies and the `recordings` Storage bucket are dropped. ADR 0015's open question 3 no longer applies.
+- The space note can reach its 100,000-character limit sooner. Appending past it fails with the same message as typing past it.
+- An entry added from a card must appear in an open space-note panel without being overwritten by that panel's next autosave.
