@@ -1,4 +1,5 @@
 import { ZodError } from "zod";
+import { SPACE_NOTE_MAX } from "./space-note-schema";
 import type { SpaceNotesRepository } from "./space-notes-repository";
 
 const SPACE_A = "3f0c9a52-7d1e-4b8a-9c2f-1a2b3c4d5e6f";
@@ -54,6 +55,79 @@ export function describeSpaceNotesRepositoryContract(
       await repo.save(SPACE_A, "Gone soon");
       await repo.remove(SPACE_A);
       expect(await repo.get(SPACE_A)).toBeNull();
+    });
+
+    describe("append", () => {
+      const entry = {
+        text: "Revisit the idea of intentional design.",
+        title: "The art of slowing down",
+        url: "https://example.com/a",
+      };
+      const header = 'From "The art of slowing down" · https://example.com/a';
+
+      it("starts the note with the entry when there is none", async () => {
+        const repo = make();
+        const saved = await repo.append(SPACE_A, entry);
+        expect(saved).toEqual({
+          spaceId: SPACE_A,
+          body: `${header}\n${entry.text}`,
+          updatedAt: now.toISOString(),
+        });
+        expect(await repo.get(SPACE_A)).toEqual(saved);
+      });
+
+      it("adds the entry after what is already written, after a blank line", async () => {
+        const repo = make();
+        await repo.save(SPACE_A, "My own thoughts.");
+        const saved = await repo.append(SPACE_A, entry);
+        expect(saved.body).toBe(`My own thoughts.\n\n${header}\n${entry.text}`);
+      });
+
+      it("adds entries in the order they were made", async () => {
+        const repo = make();
+        await repo.append(SPACE_A, entry);
+        const saved = await repo.append(SPACE_A, {
+          text: "Second",
+          title: "Other",
+          url: "https://example.com/b",
+        });
+        expect(saved.body).toBe(
+          `${header}\n${entry.text}\n\nFrom "Other" · https://example.com/b\nSecond`,
+        );
+      });
+
+      it("trims the text", async () => {
+        const saved = await make().append(SPACE_A, {
+          ...entry,
+          text: `  ${entry.text}\n\n`,
+        });
+        expect(saved.body).toBe(`${header}\n${entry.text}`);
+      });
+
+      it("leaves other spaces alone", async () => {
+        const repo = make();
+        await repo.append(SPACE_A, entry);
+        expect(await repo.get(SPACE_B)).toBeNull();
+      });
+
+      it("rejects a blank entry and keeps the note", async () => {
+        const repo = make();
+        await repo.save(SPACE_A, "Kept");
+        await expect(
+          repo.append(SPACE_A, { ...entry, text: "  \n" }),
+        ).rejects.toBeInstanceOf(ZodError);
+        expect((await repo.get(SPACE_A))?.body).toBe("Kept");
+      });
+
+      it("rejects an entry that would take the note past its limit, and keeps the note", async () => {
+        const repo = make();
+        const nearlyFull = "a".repeat(SPACE_NOTE_MAX - 10);
+        await repo.save(SPACE_A, nearlyFull);
+        await expect(repo.append(SPACE_A, entry)).rejects.toBeInstanceOf(
+          ZodError,
+        );
+        expect((await repo.get(SPACE_A))?.body).toBe(nearlyFull);
+      });
     });
   });
 }
