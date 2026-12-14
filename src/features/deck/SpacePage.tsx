@@ -215,6 +215,10 @@ function SpaceWorkspace({
                 setOpened(null);
               }}
               onAddToNote={addToNote}
+              onRelease={() => {
+                release.mutate(openedItem.id);
+                setOpened(null);
+              }}
               onDone={() => setOpened(null)}
             />
           )
