@@ -19,19 +19,36 @@ const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
 // Podcasts only: tracks, albums, playlists and artists get a link card.
 const SPOTIFY_KINDS = new Set(["episode", "show"]);
 
+const YOUTUBE_HOSTS = new Set([
+  "youtu.be",
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+]);
+// "90", "90s", "1m30s" or "1h2m3s"; anything else is dropped rather than guessed at.
+const YOUTUBE_TIME = /^(?:(\d{1,5})h)?(?:(\d{1,5})m)?(?:(\d{1,6})s?)?$/;
+
+function startSeconds(url: URL): number | null {
+  const value = url.searchParams.get("t") ?? url.searchParams.get("start");
+  const match = value ? YOUTUBE_TIME.exec(value) : null;
+  if (!match) return null;
+  const [, h = "0", m = "0", sec = "0"] = match;
+  const total = Number(h) * 3600 + Number(m) * 60 + Number(sec);
+  return total > 0 ? total : null;
+}
+
 function youtube(url: URL, segments: string[]): Embed | null {
-  const host = url.hostname;
   let id: string | undefined;
-  if (host === "youtu.be") id = segments[0];
-  else if (["www.youtube.com", "youtube.com", "m.youtube.com"].includes(host)) {
-    if (segments[0] === "watch") id = url.searchParams.get("v") ?? undefined;
-    else if (segments[0] === "shorts" || segments[0] === "embed")
-      id = segments[1];
-  }
+  if (url.hostname === "youtu.be") id = segments[0];
+  else if (segments[0] === "watch") id = url.searchParams.get("v") ?? undefined;
+  else if (["shorts", "embed", "live"].includes(segments[0] ?? ""))
+    id = segments[1];
   if (!id || !YOUTUBE_ID.test(id)) return null;
+  const start = startSeconds(url);
   return {
     provider: "YouTube",
-    src: `https://www.youtube-nocookie.com/embed/${id}`,
+    src: `https://www.youtube-nocookie.com/embed/${id}${start ? `?start=${start}` : ""}`,
     shape: "video",
   };
 }
@@ -71,20 +88,22 @@ function spotify(segments: string[]): Embed | null {
 
 /**
  * Maps a saved link to its provider's official embed, or null when no allowlisted
- * provider matches. Only https links on exact provider hosts are accepted, and the
- * embed URL is rebuilt from the parsed id, never copied from the saved link.
+ * provider matches. Only links on exact provider hosts are accepted, over https (or
+ * http for YouTube), and the embed URL is rebuilt on https from the parsed id and
+ * start time, never copied from the saved link.
  */
 export function embedFor(link: string): Embed | null {
   if (!URL.canParse(link)) return null;
   const url = new URL(link);
-  if (url.protocol !== "https:" || url.username || url.password) return null;
+  if (url.username || url.password) return null;
   const segments = url.pathname.split("/").filter(Boolean);
+  // Old YouTube shares are often plain http; the embed is rebuilt on https regardless.
+  if (YOUTUBE_HOSTS.has(url.hostname))
+    return url.protocol === "https:" || url.protocol === "http:"
+      ? youtube(url, segments)
+      : null;
+  if (url.protocol !== "https:") return null;
   switch (url.hostname) {
-    case "youtu.be":
-    case "youtube.com":
-    case "www.youtube.com":
-    case "m.youtube.com":
-      return youtube(url, segments);
     case "tiktok.com":
     case "www.tiktok.com":
       return tiktok(segments);
