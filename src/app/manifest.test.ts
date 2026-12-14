@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ShareParamsSchema } from "@/features/capture/share-params";
 import manifestText from "../../public/manifest.webmanifest?raw";
 
 const ManifestSchema = z.object({
@@ -11,6 +12,11 @@ const ManifestSchema = z.object({
   icons: z
     .array(z.object({ src: z.string(), sizes: z.string(), type: z.string() }))
     .min(1),
+  share_target: z.object({
+    action: z.string(),
+    method: z.string(),
+    params: z.record(z.string(), z.string()),
+  }),
 });
 
 describe("web app manifest", () => {
@@ -33,5 +39,16 @@ describe("web app manifest", () => {
       sizes: "any",
       type: "image/svg+xml",
     });
+  });
+
+  it("is an Android share target that opens the save sheet (CAP-1)", () => {
+    expect(manifest.share_target).toEqual({
+      action: "/save",
+      method: "GET",
+      params: { title: "title", text: "text", url: "url" },
+    });
+    expect(Object.keys(manifest.share_target.params).sort()).toEqual(
+      Object.keys(ShareParamsSchema.shape).sort(),
+    );
   });
 });
