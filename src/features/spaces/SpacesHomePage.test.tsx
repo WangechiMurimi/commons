@@ -6,7 +6,7 @@ describe("SpacesHomePage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("lists spaces with slots in use on a phone", async () => {
-    renderAt("/");
+    await renderAt("/");
     expect(
       screen.getByRole("heading", { level: 1, name: "My spaces" }),
     ).toBeInTheDocument();
@@ -28,7 +28,7 @@ describe("SpacesHomePage", () => {
 
   it("opens the first space on desktop", async () => {
     stubDesktop();
-    renderAt("/");
+    await renderAt("/");
     expect(
       await screen.findByRole("heading", { level: 1, name: "Design" }),
     ).toBeInTheDocument();

@@ -73,3 +73,36 @@ describe("createInMemoryAuthRepository", () => {
     expect(session.email).toContain("@");
   });
 });
+
+describe("createInMemoryAuthRepository signedInAs", () => {
+  it("starts signed in as the given account", async () => {
+    const repo = createInMemoryAuthRepository({
+      accounts,
+      signedInAs: "reader@commons.test",
+    });
+    expect(await repo.getSession()).toMatchObject({
+      email: "reader@commons.test",
+    });
+  });
+
+  it("keeps the same user when that account signs in again", async () => {
+    const repo = createInMemoryAuthRepository({
+      accounts,
+      signedInAs: "reader@commons.test",
+    });
+    const first = await repo.getSession();
+    await repo.signOut();
+    expect(
+      await repo.signInWithPassword({
+        email: "reader@commons.test",
+        password: "correct-horse",
+      }),
+    ).toEqual(first);
+  });
+
+  it("refuses an account it does not hold", () => {
+    expect(() =>
+      createInMemoryAuthRepository({ accounts, signedInAs: "x@commons.test" }),
+    ).toThrow();
+  });
+});

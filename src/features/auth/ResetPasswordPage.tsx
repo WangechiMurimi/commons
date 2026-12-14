@@ -1,0 +1,77 @@
+import { useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+import { Button } from "@/components/ui/button";
+import { usePageTitle } from "@/lib/use-page-title";
+import { AUTH_LINK_CLASS, AuthField, AuthLayout } from "./AuthLayout";
+import { NewPasswordSchema, credentialErrors } from "./auth-schema";
+import { useUpdatePassword } from "./use-auth";
+
+/** Where the reset link lands; the link has already signed the user in. */
+export function ResetPasswordPage() {
+  usePageTitle("Choose a new password");
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string>();
+  const navigate = useNavigate();
+  const updatePassword = useUpdatePassword();
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const parsed = NewPasswordSchema.safeParse({ password });
+    if (parsed.success) {
+      setError(undefined);
+      updatePassword.mutate(parsed.data.password, {
+        onSuccess: () => void navigate("/", { replace: true }),
+      });
+      return;
+    }
+    setError(credentialErrors(parsed.error).password);
+    passwordRef.current?.focus();
+  }
+
+  return (
+    <AuthLayout heading="Choose a new password">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        aria-busy={updatePassword.isPending}
+        className="space-y-6"
+      >
+        <AuthField
+          id="reset-password"
+          label="New password"
+          hint="At least 8 characters"
+          inputRef={passwordRef}
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={setPassword}
+          error={error}
+        />
+
+        {updatePassword.isError && (
+          <p role="alert" className="text-destructive text-sm">
+            Couldn&apos;t update your password. The link may have expired.
+          </p>
+        )}
+
+        <Button
+          type="submit"
+          disabled={updatePassword.isPending}
+          className="h-11 w-full text-base"
+        >
+          {updatePassword.isPending ? "Updating…" : "Update password"}
+        </Button>
+      </form>
+
+      <p className="text-muted-foreground text-sm">
+        Link not working?{" "}
+        <Link to="/forgot-password" className={AUTH_LINK_CLASS}>
+          Request a new link
+        </Link>
+      </p>
+    </AuthLayout>
+  );
+}
