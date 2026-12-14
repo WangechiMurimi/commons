@@ -35,3 +35,17 @@ export function useSignOut() {
   const repository = useAuthRepository("useSignOut");
   return useMutation({ mutationFn: () => repository.signOut() });
 }
+
+export function useRequestPasswordReset() {
+  const repository = useAuthRepository("useRequestPasswordReset");
+  return useMutation({
+    mutationFn: (email: string) => repository.requestPasswordReset(email),
+  });
+}
+
+export function useUpdatePassword() {
+  const repository = useAuthRepository("useUpdatePassword");
+  return useMutation({
+    mutationFn: (password: string) => repository.updatePassword(password),
+  });
+}
