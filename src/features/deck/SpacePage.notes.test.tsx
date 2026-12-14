@@ -10,6 +10,7 @@ import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
 import { AppProviders } from "@/app/providers";
 import { DEMO_ITEMS, DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
+import { testItem } from "@/features/items/test-item";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import { DAY_MS, LET_GO_RETENTION_DAYS } from "@/features/items/rules";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
@@ -24,7 +25,17 @@ describe("a note added from a card", () => {
     const user = userEvent.setup();
     let clock = new Date();
     const itemsRepository = createInMemoryItemsRepository({
-      seed: DEMO_ITEMS,
+      seed: [
+        ...DEMO_ITEMS,
+        // Not due for deletion for a long time: once it is listed, the list has loaded.
+        testItem("00000000-0000-4000-8000-0000000000e1", {
+          spaceId: DEMO_SPACE_IDS.design,
+          title: "Still resting",
+          status: "let-go",
+          letGoReason: "Released",
+          deletedAt: "2099-01-01T00:00:00.000Z",
+        }),
+      ],
       now: () => clock,
     });
     const spaceNotesRepository = createInMemorySpaceNotesRepository({
@@ -77,7 +88,7 @@ describe("a note added from a card", () => {
     letGo.unmount();
     clock = new Date(clock.getTime() + (LET_GO_RETENTION_DAYS + 1) * DAY_MS);
     openApp("/let-go");
-    await screen.findByRole("heading", { level: 1, name: /let go/i });
+    expect(await screen.findByLabelText("Restore Still resting")).toBeVisible();
     expect(screen.queryByLabelText(`Restore ${TITLE}`)).toBeNull();
     cleanup();
 
