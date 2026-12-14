@@ -27,11 +27,19 @@ export interface FeedsRepository {
   /** select from feeds, newest created_at first. */
   list(): Promise<Feed[]>;
   /**
-   * insert into feeds (user_id defaults to auth.uid()). Validates with
-   * NewFeedSchema (throws ZodError). `title` stays null until the server fills
-   * it. Postgres error 23505 (unique user_id, space_id, url) becomes
-   * DuplicateFeedError; the insert policy needs a space the user belongs to,
-   * and its violation (42501) is a failed add, not a duplicate.
+   * insert into feeds with user_id = the signed-in user's id (the column has
+   * no default). Validates with NewFeedSchema (throws ZodError). `title` stays
+   * null until the server fills it. Postgres error 23505 (unique user_id,
+   * space_id, url) becomes DuplicateFeedError; the insert policy needs a space
+   * the user belongs to, and its violation (42501) is a failed add, not a
+   * duplicate.
+   *
+   * Duplicates compare the trimmed URL as typed, on both sides. Nobody should
+   * normalise one side only, or the unique index and the check disagree.
+   *
+   * For the fetcher (#64): the URL is user-supplied and fetched server-side,
+   * so it needs an SSRF guard: block private and loopback addresses, and limit
+   * redirects and response size.
    */
   add(newFeed: NewFeed): Promise<Feed>;
   /**
