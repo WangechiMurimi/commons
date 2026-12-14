@@ -159,7 +159,7 @@ describe("SpacePage", () => {
 
     await user.click(within(main()).getByRole("button", { name: "Open now" }));
     expect(
-      within(main()).getByText("Plays here through the official TikTok player"),
+      within(main()).getByRole("link", { name: /open on tiktok/i }),
     ).toBeInTheDocument();
     await user.click(
       within(main()).getByRole("button", { name: "Not finished" }),
