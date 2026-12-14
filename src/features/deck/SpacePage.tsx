@@ -215,8 +215,9 @@ function SpaceWorkspace({
           )
         ) : view === "deck" ? (
           // A dragged or flying card reaches past the column; clip it so the page
-          // never scrolls sideways, with room left for the deck's focus outline.
-          <div className="flex flex-1 flex-col items-center justify-center overflow-x-clip [overflow-clip-margin:--spacing(2)]">
+          // never scrolls sideways. Padding, not overflow-clip-margin, leaves room for
+          // the deck's focus outline, since Safari doesn't support the margin.
+          <div className="flex flex-1 flex-col items-center justify-center overflow-x-clip px-2">
             {items === undefined ? (
               <p role="status" className="text-sm text-muted-foreground">
                 Loading cards…
