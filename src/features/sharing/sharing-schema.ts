@@ -1,32 +1,38 @@
 import { z } from "zod";
 
+// profiles.display_name is `not null default ''`, so a person without a name is normal.
+export const DisplayNameSchema = z.string().max(80);
+
+/** Postgres writes timestamptz with an offset ("+00:00"), not a trailing "Z". */
+const TimestampSchema = z.iso.datetime({ offset: true });
+
 export const MemberRoleSchema = z.enum(["owner", "member"]);
 
 /** What create_invite returns. The token is shown once; only its hash is stored. */
 export const InviteSchema = z.object({
   inviteId: z.uuid(),
   token: z.string().min(20),
-  expiresAt: z.iso.datetime(),
+  expiresAt: TimestampSchema,
 });
 
 /** What preview_invite returns: where the link leads, before the invitee accepts. */
 export const InvitePreviewSchema = z.object({
   spaceName: z.string().min(1),
-  ownerName: z.string().min(1),
+  ownerName: DisplayNameSchema,
 });
 
 /** A space_members row joined to the member's profile name. */
 export const MemberSchema = z.object({
   userId: z.uuid(),
-  name: z.string().min(1),
+  name: DisplayNameSchema,
   role: MemberRoleSchema,
-  joinedAt: z.iso.datetime(),
-  lastOpenedAt: z.iso.datetime().nullable(),
+  joinedAt: TimestampSchema,
+  lastOpenedAt: TimestampSchema.nullable(),
 });
 
 /** The member's last_opened_at from before this visit, which the "new" count is measured from. */
 export const OpenedSchema = z.object({
-  previousOpenedAt: z.iso.datetime().nullable(),
+  previousOpenedAt: TimestampSchema.nullable(),
 });
 
 export const InviteTokenSchema = z.string().trim().min(1);
