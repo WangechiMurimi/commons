@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/features/auth/use-session";
 import { useItems } from "@/features/items/use-items";
 import type { Space } from "@/features/spaces/space-schema";
+import { countNewSince } from "./new-since";
 import { SpacePeople } from "./SpacePeople";
 import { useMarkOpened } from "./use-sharing";
 
@@ -31,14 +32,7 @@ function SharedBar({ space }: { space: Space }) {
   const newCount =
     previous === undefined || !session
       ? 0
-      : (items ?? []).filter(
-          (item) =>
-            item.spaceId === space.id &&
-            item.addedBy !== undefined &&
-            item.addedBy.userId !== session.userId &&
-            item.addedAt !== undefined &&
-            (previous === null || item.addedAt > previous),
-        ).length;
+      : countNewSince(items ?? [], space.id, session.userId, previous);
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">

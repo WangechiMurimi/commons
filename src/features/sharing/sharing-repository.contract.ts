@@ -30,6 +30,12 @@ export type SharingFixture = {
   };
   sharedSpaceId: string;
   personalSpaceId: string;
+  /** Someone whose profile has no display name, who owns a shared space of their own. */
+  unnamed: {
+    repository: SharingRepository;
+    person: SharingPerson;
+    sharedSpaceId: string;
+  };
   /** Moves the implementation's clock on. A database version backdates invite expiry instead. */
   advanceDays(days: number): Promise<void>;
 };
@@ -288,6 +294,29 @@ export function describeSharingRepositoryContract(
         await expect(
           f.outsider.leaveSpace(f.sharedSpaceId),
         ).rejects.toBeInstanceOf(SharingNotAllowedError);
+      });
+    });
+
+    describe("people without a display name", () => {
+      it("lists a member whose name is empty", async () => {
+        const { token } = await f.owner.createInvite(f.sharedSpaceId);
+        await f.unnamed.repository.acceptInvite(token);
+        const members = (await f.owner.listMembers(f.sharedSpaceId)).map((m) =>
+          MemberSchema.parse(m),
+        );
+        expect(
+          members.find((m) => m.userId === f.unnamed.person.id)?.name,
+        ).toBe("");
+      });
+
+      it("previews an invite from an owner whose name is empty", async () => {
+        const { token } = await f.unnamed.repository.createInvite(
+          f.unnamed.sharedSpaceId,
+        );
+        const preview = InvitePreviewSchema.parse(
+          await f.member.previewInvite(token),
+        );
+        expect(preview.ownerName).toBe("");
       });
     });
 

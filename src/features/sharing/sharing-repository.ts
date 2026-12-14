@@ -31,6 +31,10 @@ export class InviteNotRevocableError extends Error {
   }
 }
 
+/**
+ * Timestamps are ISO 8601 with an offset, as Postgres writes them ("...00.123456+00:00"),
+ * so compare them with Date.parse, never as strings. Names may be empty (profiles.display_name).
+ */
 export interface SharingRepository {
   /**
    * RPC create_invite. Owner of a shared space only; the link works once and expires
@@ -51,16 +55,19 @@ export interface SharingRepository {
   /**
    * Table space_members, delete by the owner (policy "Members leave and owners remove
    * members of shared spaces"). Throws SharingNotAllowedError for anyone but the owner.
+   * RLS removes 0 rows without an error, so check the deleted row count.
    */
   removeMember(spaceId: string, userId: string): Promise<void>;
   /**
    * Table space_members, delete of the caller's own row, shared spaces only. Items the
-   * member added stay. Throws SharingNotAllowedError for a personal space or a non-member.
+   * member added stay. Throws SharingNotAllowedError for a personal space or a non-member;
+   * RLS removes 0 rows without an error, so check the deleted row count.
    */
   leaveSpace(spaceId: string): Promise<void>;
   /**
    * Table space_members, update of the caller's last_opened_at. Resolves the value from
-   * before this call. Throws SharingNotAllowedError for a non-member.
+   * before this call: select first, then update, or use a small RPC, because UPDATE ...
+   * RETURNING gives the new value. Throws SharingNotAllowedError for a non-member.
    */
   markOpened(spaceId: string): Promise<Opened>;
 }
@@ -209,7 +216,7 @@ export function createInMemorySharingWorld(
           (m) => m.role === "owner",
         );
         const ownerName = owner && people.get(owner.userId)?.name;
-        if (!space || !ownerName) throw new InvalidInviteError();
+        if (!space || ownerName === undefined) throw new InvalidInviteError();
         return { spaceName: space.name, ownerName };
       },
       async acceptInvite(token) {
@@ -245,7 +252,7 @@ export function createInMemorySharingWorld(
         if (!list.some((m) => m.userId === user.id)) return [];
         return list.map((m) => ({
           userId: m.userId,
-          name: people.get(m.userId)?.name ?? "Member",
+          name: people.get(m.userId)?.name ?? "",
           role: m.role,
           joinedAt: m.joinedAt,
           lastOpenedAt: m.lastOpenedAt,
