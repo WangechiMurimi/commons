@@ -100,6 +100,7 @@ Each area lists the stories it covers. Values marked \[TBD\] are open questions 
 
 - A space owner must be able to invite specific people by single-use link (email invites deferred, ADR 0015).
 - Invitees must see only the spaces they were invited to.
+- Before a space's note is first shown to invitees, the owner must choose whether to show it. If not, it must be copied into a personal space the owner picks and cleared from the shared space.
 - Each item must show who added it, and each space must show items new since the member last opened it.
 - Item progress must be per member: finishing an item hides it for that member only.
 - When a member leaves, the items they added must stay.
@@ -288,6 +289,7 @@ There are 27 stories across nine areas. Each ID is referenced by the requirement
 
 - The owner can invite by a single-use link that expires after 7 days. Email invites come later (ADR 0015).
 - Invitees see only the space they were invited to.
+- When the owner creates the first invite for a space whose note has text, Commons asks whether invited members may see it. If not, the note is copied into a personal space the owner picks and the shared note is cleared (ADR 0019).
 
 **SHR-2 See activity.** As a member, I want to see who added what and what's new, so that I can follow the space without a feed.
 
