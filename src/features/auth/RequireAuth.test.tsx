@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { App } from "@/app/App";
@@ -132,5 +132,36 @@ describe("RequireAuth", () => {
         name: "Create your account",
       }),
     ).toBeInTheDocument();
+  });
+
+  describe("after a password reset link", () => {
+    function fromResetLink() {
+      return createInMemoryAuthRepository({
+        accounts,
+        signedInAs: "reader@commons.test",
+        recovering: true,
+      });
+    }
+
+    it("ends recovery once the user goes into the app instead", async () => {
+      const repository = fromResetLink();
+      await renderAt("/settings", { authRepository: repository });
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Profile and settings",
+        }),
+      ).toBeInTheDocument();
+      await waitFor(async () =>
+        expect(await repository.isRecovering()).toBe(false),
+      );
+    });
+
+    it("keeps recovery on the reset page itself", async () => {
+      const repository = fromResetLink();
+      await renderAt("/reset-password", { authRepository: repository });
+      expect(await screen.findByLabelText("New password")).toBeInTheDocument();
+      expect(await repository.isRecovering()).toBe(true);
+    });
   });
 });

@@ -158,6 +158,15 @@ export function describeAuthRepositoryContract(
       expect(await fromLink.isRecovering()).toBe(false);
     });
 
+    it("stops recovering, still signed in, when the user goes into the app instead", async () => {
+      const email = freshEmail();
+      await repo.signUp({ email, password: PASSWORD });
+      const fromLink = await followResetLink(email, PASSWORD);
+      await fromLink.endRecovery();
+      expect(await fromLink.isRecovering()).toBe(false);
+      expect(await fromLink.getSession()).toMatchObject({ email });
+    });
+
     it("stops recovering on sign-out", async () => {
       const email = freshEmail();
       await repo.signUp({ email, password: PASSWORD });
