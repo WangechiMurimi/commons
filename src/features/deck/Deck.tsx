@@ -5,6 +5,7 @@ import type { SpaceColour } from "@/features/spaces/space-schema";
 import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON, QUIET_BUTTON, WARN_BUTTON } from "./buttons";
 import { ItemCard } from "./ItemCard";
+import { SwipeCard } from "./SwipeCard";
 import type { DeckEnd } from "./use-deck";
 
 export type DeckProps = {
@@ -112,7 +113,15 @@ export function Deck({
         className="focus-visible:outline-ring relative isolate mt-3 mb-4 w-full max-w-110 rounded-panel pt-7.5 focus-visible:outline-2 focus-visible:outline-offset-4"
       >
         {stack}
-        <ItemCard item={top} tint={tint} />
+        {/* Keyed so a new top card starts at rest, not mid-swipe. */}
+        <SwipeCard
+          key={top.id}
+          onLater={onLater}
+          onRelease={() => onRelease(top)}
+          onOpen={() => onOpen(top)}
+        >
+          <ItemCard item={top} tint={tint} />
+        </SwipeCard>
       </div>
       <div className="flex w-full max-w-110 items-center justify-between gap-2.5">
         <button
