@@ -56,6 +56,15 @@ describe("createInMemorySharingWorld seed", () => {
     expect(members).toMatchObject([{ userId: READER.id, role: "owner" }]);
   });
 
+  it("gives the seeded owner the earlier visit the seed names", async () => {
+    const repo = createInMemorySharingWorld({
+      seed: [{ ...OWNED, lastOpenedAt: "2026-12-09T09:00:00.000Z" }],
+    }).repositoryFor(READER);
+    expect(await repo.markOpened(OWNED.id)).toEqual({
+      previousOpenedAt: "2026-12-09T09:00:00.000Z",
+    });
+  });
+
   it("makes a seeded member a member of a space someone else owns", async () => {
     const repo = createInMemorySharingWorld({
       seed: [JOINED],

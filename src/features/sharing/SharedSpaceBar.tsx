@@ -29,8 +29,9 @@ function SharedBar({ space }: { space: Space }) {
     });
   }, [markOpened]);
 
+  // On a first visit (null) there is no earlier visit to count from, so say nothing.
   const newCount =
-    previous === undefined || !session
+    previous == null || !session
       ? 0
       : countNewSince(items ?? [], space.id, session.userId, previous);
 
