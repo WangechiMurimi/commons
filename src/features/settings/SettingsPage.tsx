@@ -352,10 +352,10 @@ function SendSection() {
         <NotYet id="shortcut-note" label="Get the shortcut" />
       </SetupCard>
       <SetupCard title="Desktop">
-        <p className="text-muted-foreground mt-1.5 mb-3">
+        <p id="bookmarklet-note" className="text-muted-foreground mt-1.5 mb-3">
           Drag this to your bookmarks bar, or paste links into Save.
         </p>
-        <Bookmarklet />
+        <Bookmarklet describedBy="bookmarklet-note" />
       </SetupCard>
     </ul>
   );

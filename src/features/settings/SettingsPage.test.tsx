@@ -95,9 +95,7 @@ describe("SettingsPage", () => {
     expect(link.getAttribute("href")).toMatch(
       new RegExp(`^javascript:.*${window.location.origin}/save\\?url=`),
     );
-    expect(
-      within(desktop).getByText(/Drag this to your bookmarks bar/),
-    ).toBeInTheDocument();
+    expect(link).toHaveAccessibleDescription(/Drag this to your bookmarks bar/);
     expect(within(desktop).queryByText("Not available yet")).toBeNull();
   });
 

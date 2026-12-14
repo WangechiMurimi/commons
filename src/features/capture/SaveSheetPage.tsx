@@ -368,10 +368,14 @@ function SavedPanel({ space, onAgain }: { space: Space; onAgain: () => void }) {
 }
 
 function BookmarkletChip() {
+  const hint = useId();
   return (
     <div className="border-line flex flex-wrap items-center gap-3 border-t pt-4">
-      <Bookmarklet />
-      <small className="text-muted-foreground min-w-55 flex-1 text-sm">
+      <Bookmarklet describedBy={hint} />
+      <small
+        id={hint}
+        className="text-muted-foreground min-w-55 flex-1 text-sm"
+      >
         Drag this to your bookmarks bar to save any page you’re on.
       </small>
     </div>
