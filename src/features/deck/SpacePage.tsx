@@ -12,10 +12,7 @@ import {
 } from "@/features/items/use-items";
 import { Workspace } from "@/features/shell/AppShell";
 import { SpaceNotesPanel } from "@/features/space-notes/SpaceNotesPanel";
-import {
-  useSaveSpaceNote,
-  useSpaceNote,
-} from "@/features/space-notes/use-space-note";
+import { useAppendSpaceNote } from "@/features/space-notes/use-space-note";
 import type { Space } from "@/features/spaces/space-schema";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { usePageTitle } from "@/lib/use-page-title";
@@ -92,8 +89,7 @@ function SpaceWorkspace({
   const finish = useFinishItem();
   const markUnfinished = useMarkUnfinished();
   const setBack = useSetBackItem();
-  const note = useSpaceNote(space.id);
-  const saveNote = useSaveSpaceNote(space.id);
+  const appendNote = useAppendSpaceNote();
 
   const shelfFull = inProgress.length >= SHELF_SIZE;
   const openedItem = opened && items?.find((i) => i.id === opened.id);
@@ -140,9 +136,12 @@ function SpaceWorkspace({
     setOpened({ id, from: "shelf" });
   }
 
-  function addToNote(text: string) {
-    const body = note.data?.body.trim();
-    saveNote.mutate(body ? `${body}\n\n${text}` : text);
+  // The entry is headed with the item's title and link as they are now (SPC-4).
+  async function addToNote(item: Item, text: string) {
+    await appendNote.mutateAsync({
+      spaceId: space.id,
+      entry: { text, title: item.title, url: item.url },
+    });
   }
 
   const shelfLabel = `In progress, ${inProgress.length} of ${SHELF_SIZE}`;
@@ -209,7 +208,7 @@ function SpaceWorkspace({
                 markUnfinished.mutate({ id: openedItem.id, stop });
                 setOpened(null);
               }}
-              onAddToNote={addToNote}
+              onAddToNote={(text) => addToNote(openedItem, text)}
               onDone={() => setOpened(null)}
             />
           )

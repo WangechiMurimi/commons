@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import type { Item } from "@/features/items/item-schema";
+import { AddNote } from "@/features/space-notes/AddNote";
 import { cn } from "@/lib/utils";
 import { OUTLINE_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "./buttons";
 import { DaysLeft, PlayMark } from "./ItemCard";
@@ -24,7 +25,8 @@ export type OpenItemProps = {
   onBack: () => void;
   onFinish: () => void;
   onSaveStop: (stop: string) => void;
-  onAddToNote: (text: string) => void;
+  /** Adds an entry to the space note; rejects when it can't, so the text can be kept. */
+  onAddToNote: (text: string) => Promise<void>;
   onDone: () => void;
 };
 
@@ -41,8 +43,10 @@ export function OpenItem({
   const [phase, setPhase] = useState<Phase>("choice");
   const [stopDraft, setStopDraft] = useState("");
   const [noteDraft, setNoteDraft] = useState("");
+  const [noteError, setNoteError] = useState<string | null>(null);
   const stopId = useId();
   const noteId = useId();
+  const noteErrorId = useId();
   const stop = item.status === "in-progress" ? item.stop : undefined;
 
   return (
@@ -133,6 +137,10 @@ export function OpenItem({
         </div>
       )}
 
+      {phase !== "note" && (
+        <AddNote spaceName={spaceName} onAdd={onAddToNote} />
+      )}
+
       {phase === "stop" && (
         <form
           onSubmit={(event) => {
@@ -160,10 +168,20 @@ export function OpenItem({
 
       {phase === "note" && (
         <form
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
             const text = noteDraft.trim();
-            if (text) onAddToNote(text);
+            if (text) {
+              try {
+                await onAddToNote(text);
+              } catch {
+                // Stay here with the text, so nothing written is lost.
+                setNoteError(
+                  "Couldn't add to the note. Your text is still here; try again, or skip.",
+                );
+                return;
+              }
+            }
             onDone();
           }}
           className="bg-card text-card-foreground flex flex-col gap-2 rounded-2xl p-4"
@@ -175,9 +193,22 @@ export function OpenItem({
             id={noteId}
             rows={3}
             value={noteDraft}
-            onChange={(e) => setNoteDraft(e.target.value)}
+            onChange={(e) => {
+              setNoteDraft(e.target.value);
+              setNoteError(null);
+            }}
+            aria-describedby={noteError ? noteErrorId : undefined}
             className={cn(FIELD, "resize-y")}
           />
+          {noteError && (
+            <p
+              id={noteErrorId}
+              role="alert"
+              className="text-destructive text-sm"
+            >
+              {noteError}
+            </p>
+          )}
           <div className="flex gap-2.5">
             <button type="submit" className={PRIMARY_BUTTON}>
               Add to note
