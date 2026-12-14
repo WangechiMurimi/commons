@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/lib/use-page-title";
 import { AUTH_LINK_CLASS, AuthField, AuthLayout } from "./AuthLayout";
 import { SignUpSchema, credentialErrors } from "./auth-schema";
 import type { CredentialErrors } from "./auth-schema";
+import { returnPath } from "./return-path";
 import { useSignUp } from "./use-auth";
 
 export function SignUpPage() {
@@ -16,6 +17,7 @@ export function SignUpPage() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<CredentialErrors>({});
   const navigate = useNavigate();
+  const location = useLocation();
   const signUp = useSignUp();
 
   function handleSubmit(event: FormEvent) {
@@ -25,7 +27,8 @@ export function SignUpPage() {
       setErrors({});
       signUp.mutate(parsed.data, {
         onSuccess: (session) => {
-          if (session) void navigate("/");
+          if (session)
+            void navigate(returnPath(location.state), { replace: true });
         },
       });
       return;
@@ -93,7 +96,7 @@ export function SignUpPage() {
 
       <p className="text-muted-foreground text-sm">
         Already have an account?{" "}
-        <Link to="/login" className={AUTH_LINK_CLASS}>
+        <Link to="/login" state={location.state} className={AUTH_LINK_CLASS}>
           Sign in
         </Link>
       </p>
