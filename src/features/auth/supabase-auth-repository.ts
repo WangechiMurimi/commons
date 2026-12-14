@@ -52,7 +52,12 @@ function toSession(session: SupabaseSession | null): Session | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** Lets a timer queued earlier run first: Supabase announces a reset link that way. */
+/**
+ * Lets a timer queued earlier run first. supabase-js (auth-js 2.x, in
+ * GoTrueClient's _initialize) reads a reset link from the URL, saves the session,
+ * then fires PASSWORD_RECOVERY from a zero-delay setTimeout. That is internal, so
+ * recheck this after a supabase-js upgrade; only the mocked unit test covers it.
+ */
 function afterQueuedTimers() {
   return new Promise<void>((resolve) => setTimeout(resolve, 0));
 }
@@ -131,7 +136,8 @@ export function createSupabaseAuthRepository(
       // Supabase refuses only when it tries to send, which it does only for a
       // real account (rate limits, a failed send), so a refusal resolves like
       // success. Only an unreachable server, which says nothing about the
-      // account, is reported.
+      // account, is reported. The cost: a user over the email rate limit
+      // (over_email_send_rate_limit) is told an email is coming when none is.
       if (error && !isAuthApiError(error)) {
         throw new Error("Could not send the reset email");
       }
