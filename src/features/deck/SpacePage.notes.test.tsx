@@ -178,9 +178,11 @@ describe("a note added from a card", () => {
 
       await waitFor(() =>
         expect(spaceNote()).toHaveDisplayValue(
-          /From "[^"\n]+" · \S+ · reader\nBook the ferry$/,
+          /From "[^"\n]+" · \S+ · A member\nBook the ferry$/,
         ),
       );
+      // Other members read this header: nothing of the writer's email is in it.
+      expect(spaceNote()).not.toHaveDisplayValue(/reader/);
     });
 
     it("names the writer in the header of a note added in the finish prompt", async () => {
@@ -198,7 +200,7 @@ describe("a note added from a card", () => {
 
       await waitFor(() =>
         expect(spaceNote()).toHaveDisplayValue(
-          /From "[^"\n]+" · \S+ · reader\nDone and dusted$/,
+          /From "[^"\n]+" · \S+ · A member\nDone and dusted$/,
         ),
       );
     });

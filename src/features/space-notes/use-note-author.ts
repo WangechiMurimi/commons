@@ -1,19 +1,18 @@
-import { useSession } from "@/features/auth/use-session";
-import type { Session } from "@/features/auth/auth-schema";
-
 const FALLBACK_NAME = "A member";
 
-/** No profile name exists yet, so the writer is the part of their email before the @. */
-export function writerName(session: Session | null): string {
-  const local = session?.email.split("@")[0]?.trim();
-  return local ? local : FALLBACK_NAME;
+/**
+ * The name an entry is credited to. Other members read it in the header, and nothing else in
+ * the app shows them a writer's email, so a missing name is "A member", never part of an email.
+ */
+export function writerName(name?: string | null): string {
+  return name?.trim() || FALLBACK_NAME;
 }
 
 /**
- * Who an entry is credited to: the signed-in writer in a shared space (ADR 0019), nobody in a
- * personal one. Spread into the entry, so a personal space's entry carries no author at all.
+ * Who an entry is credited to: the writer in a shared space (ADR 0019), nobody in a personal
+ * one. Spread into the entry, so a personal space's entry carries no author at all.
+ * The session has no display name yet; it comes from the member's profile (#117) later.
  */
 export function useNoteAuthor(space: { shared?: boolean } | undefined) {
-  const { session } = useSession();
-  return space?.shared ? { author: writerName(session) } : {};
+  return space?.shared ? { author: writerName() } : {};
 }

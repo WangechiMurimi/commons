@@ -1,13 +1,14 @@
 import { writerName } from "./use-note-author";
 
 describe("writerName", () => {
-  it("is the part of the email before the @", () => {
-    expect(writerName({ userId: "u", email: "reader@commons.example" })).toBe(
-      "reader",
-    );
+  it("is the display name when there is one", () => {
+    expect(writerName("Wangechi")).toBe("Wangechi");
   });
 
-  it("falls back to A member without a session", () => {
-    expect(writerName(null)).toBe("A member");
-  });
+  it.each([undefined, null, "", "   "])(
+    "is A member without a name (%j)",
+    (name) => {
+      expect(writerName(name)).toBe("A member");
+    },
+  );
 });
