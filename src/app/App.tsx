@@ -1,6 +1,8 @@
 import { Outlet, Route, Routes } from "react-router";
+import { ForgotPasswordPage } from "@/features/auth/ForgotPasswordPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { RequireAuth } from "@/features/auth/RequireAuth";
+import { ResetPasswordPage } from "@/features/auth/ResetPasswordPage";
 import { SignUpPage } from "@/features/auth/SignUpPage";
 import { SaveSheetPage } from "@/features/capture/SaveSheetPage";
 import { SpacePage } from "@/features/deck/SpacePage";
@@ -42,6 +44,8 @@ export function App() {
       </Route>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignUpPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
     </Routes>
   );
 }

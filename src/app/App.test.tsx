@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import { renderAt } from "@/test/render-app";
 
 describe("App routes", () => {
@@ -10,12 +11,26 @@ describe("App routes", () => {
     ["/settings", "Profile and settings", "Profile and settings"],
     ["/login", "Welcome back", "Sign in"],
     ["/signup", "Create your account", "Create an account"],
+    ["/forgot-password", "Reset your password", "Forgot password"],
+    ["/reset-password", "Choose a new password", "Choose a new password"],
   ])("renders %s with its heading and title", async (path, heading, title) => {
     await renderAt(path);
     expect(
       await screen.findByRole("heading", { level: 1, name: heading }),
     ).toBeInTheDocument();
     expect(document.title).toBe(title);
+  });
+
+  it.each([
+    ["/login", "Welcome back"],
+    ["/signup", "Create your account"],
+    ["/forgot-password", "Reset your password"],
+    ["/reset-password", "Choose a new password"],
+  ])("keeps %s open to a signed-out visitor", async (path, heading) => {
+    await renderAt(path, { authRepository: createInMemoryAuthRepository() });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: heading }),
+    ).toBeInTheDocument();
   });
 
   it("says when a space doesn't exist", async () => {
