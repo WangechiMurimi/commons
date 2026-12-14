@@ -12,10 +12,11 @@ export const ShareParamsSchema = z.object({
 });
 
 const LINK_IN_TEXT = /https?:\/\/[^\s<>"]+/gi;
-// Without a scheme, only "www." or a domain followed by a path counts, so dotted
-// words such as "Node.js" aren't mistaken for links.
-const BARE_LINK_IN_TEXT =
-  /(?<![\w@/.-])(?:www\.[^\s<>"]+|(?:[a-z\d-]+\.)+[a-z]{2,}\/[^\s<>"]*)/gi;
+// Inside other words, a link without a scheme counts only when it starts with
+// "www.", so dotted words such as "Node.js/Express" aren't mistaken for links.
+const WWW_LINK_IN_TEXT = /(?<![\w@/.-])www\.[^\s<>"]+/gi;
+// A domain with a path is trusted only when it is all that was shared.
+const BARE_LINK_ALONE = /^(?:[a-z\d-]+\.)+[a-z]{2,}\/[^\s<>"]*$/i;
 const TRAILING_PUNCTUATION = /[.,;:!?'"]+$/;
 const BRACKET_PAIRS: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
 
@@ -50,11 +51,12 @@ function firstLinkIn(text: string | undefined): string | null {
     const link = asLink(trimTrailing(match[0]));
     if (link) return link;
   }
-  for (const match of text?.matchAll(BARE_LINK_IN_TEXT) ?? []) {
+  for (const match of text?.matchAll(WWW_LINK_IN_TEXT) ?? []) {
     const link = normaliseUrl(trimTrailing(match[0]));
     if (link) return link;
   }
-  return null;
+  const whole = text?.trim() ?? "";
+  return BARE_LINK_ALONE.test(whole) ? normaliseUrl(trimTrailing(whole)) : null;
 }
 
 /** The link to prefill the save sheet with, or "" when there is none. */
