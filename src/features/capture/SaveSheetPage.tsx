@@ -12,6 +12,7 @@ import {
   slotsUsed,
 } from "@/features/items/rules";
 import { useItems, useSaveItem } from "@/features/items/use-items";
+import { noteFailureReason } from "@/features/space-notes/note-failure";
 import { useAppendSpaceNote } from "@/features/space-notes/use-space-note";
 import { SpaceSwatch } from "@/features/spaces/SpaceSwatch";
 import { personalSlotsUsed } from "@/features/spaces/space-counts";
@@ -89,6 +90,11 @@ function slotsFor(space: Space, items: Items, spaces: Space[]): Slots {
   return { left, full: left === 0 };
 }
 
+interface KeptNote {
+  text: string;
+  reason: string | null;
+}
+
 function SaveForm({
   spaces,
   items,
@@ -110,7 +116,7 @@ function SaveForm({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<Space | null>(null);
   // The note's text when the link saved but the note couldn't be added, so it can be copied.
-  const [keptNote, setKeptNote] = useState<string | null>(null);
+  const [keptNote, setKeptNote] = useState<KeptNote | null>(null);
 
   // Opening the note replaces nothing, but focus goes where the person is about to type.
   useEffect(() => {
@@ -182,8 +188,8 @@ function SaveForm({
           spaceId: current.id,
           entry: { text, title: item.title, url: item.url },
         });
-      } catch {
-        setKeptNote(text);
+      } catch (failure) {
+        setKeptNote({ text, reason: noteFailureReason(failure) });
       }
     }
     setSaved(current);
@@ -371,7 +377,7 @@ function SavedPanel({
   onAgain,
 }: {
   space: Space;
-  keptNote: string | null;
+  keptNote: KeptNote | null;
   onAgain: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -410,13 +416,15 @@ function SavedPanel({
         >
           <p className="mb-2">
             The link was saved, but your note wasn&rsquo;t added to the{" "}
-            {space.name} note. Your text is here so you can copy it.
+            {space.name} note.
+            {keptNote.reason ? ` ${keptNote.reason}.` : ""} Your text is here so
+            you can copy it.
           </p>
           <textarea
             readOnly
             aria-label="Your note"
             rows={3}
-            value={keptNote}
+            value={keptNote.text}
             className={cn(
               FIELD,
               "focus-visible:outline-ring w-full resize-y py-3 focus-visible:outline-2",

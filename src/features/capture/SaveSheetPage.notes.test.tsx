@@ -6,6 +6,7 @@ import { AppProviders } from "@/app/providers";
 import { DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
+import { SPACE_NOTE_MAX } from "@/features/space-notes/space-note-schema";
 
 const YOUTUBE = "https://www.youtube.com/watch?v=slow-design";
 
@@ -147,5 +148,22 @@ describe("SaveSheetPage notes", () => {
 
     await screen.findByRole("heading", { name: "Saved to Little joys" });
     expect(append).not.toHaveBeenCalled();
+  });
+
+  it("says why when the note is too long to add", async () => {
+    const { user, spaceNotesRepository } = setup();
+    await spaceNotesRepository.save(
+      DEMO_SPACE_IDS.joys,
+      "x".repeat(SPACE_NOTE_MAX),
+    );
+    await fillLink(user);
+    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.type(screen.getByLabelText(/^Note/), "One more");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByRole("heading", { name: "Saved to Little joys" });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Keep the note to 100,000 characters or fewer",
+    );
   });
 });
