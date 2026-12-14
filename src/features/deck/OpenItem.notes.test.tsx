@@ -74,6 +74,23 @@ describe("OpenItem notes", () => {
       await vi.waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     });
 
+    it("carries a note that was typed but not added into the prompt, so Finished doesn't lose it", async () => {
+      const view = renderOpen();
+      await view.user.click(screen.getByRole("button", { name: "Add a note" }));
+      await view.user.type(
+        screen.getByRole("textbox", { name: "Note for the Design note" }),
+        "Half written",
+      );
+      await view.user.click(screen.getByRole("button", { name: "Finished" }));
+
+      const prompt = screen.getByRole("textbox", { name: /anything to add/i });
+      expect(prompt).toHaveValue("Half written");
+      await view.user.click(
+        screen.getByRole("button", { name: "Add to note" }),
+      );
+      expect(view.onAddToNote).toHaveBeenCalledWith("Half written");
+    });
+
     it("skips without adding anything", async () => {
       const { user, onAddToNote, onDone } = await finish();
       await user.click(screen.getByRole("button", { name: "Skip" }));

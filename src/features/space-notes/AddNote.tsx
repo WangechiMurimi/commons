@@ -18,14 +18,18 @@ function failureMessage(failure: unknown) {
  */
 export function AddNote({
   spaceName,
+  draft,
+  onDraftChange,
   onAdd,
 }: {
   spaceName: string;
+  /** Held by the parent, so text typed here can move to the finish prompt instead of being lost. */
+  draft: string;
+  onDraftChange: (text: string) => void;
   onAdd: (text: string) => Promise<void>;
 }) {
   const ids = { form: useId(), box: useId(), error: useId() };
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [added, setAdded] = useState(false);
@@ -44,7 +48,6 @@ export function AddNote({
   }, [open]);
 
   function openEditor() {
-    setDraft("");
     setError(null);
     setAdded(false);
     setOpen(true);
@@ -53,6 +56,7 @@ export function AddNote({
   function close() {
     if (pending) return;
     returnFocus.current = true;
+    onDraftChange("");
     setError(null);
     setOpen(false);
   }
@@ -69,6 +73,7 @@ export function AddNote({
     try {
       await onAdd(parsed.data);
       returnFocus.current = true;
+      onDraftChange("");
       setAdded(true);
       setOpen(false);
     } catch (failure) {
@@ -120,7 +125,7 @@ export function AddNote({
             rows={3}
             value={draft}
             onChange={(event) => {
-              setDraft(event.target.value);
+              onDraftChange(event.target.value);
               setError(null);
             }}
             aria-invalid={error ? true : undefined}
