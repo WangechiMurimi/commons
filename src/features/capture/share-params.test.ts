@@ -21,6 +21,32 @@ describe("linkFromShareParams", () => {
     );
   });
 
+  it("keeps a closing bracket that belongs to the link", () => {
+    expect(at("text=See+https://en.wikipedia.org/wiki/Foo_(bar)")).toBe(
+      "https://en.wikipedia.org/wiki/Foo_(bar)",
+    );
+  });
+
+  it("drops a closing bracket that only ends the sentence", () => {
+    expect(at("text=(see+https://example.com/x)")).toBe(
+      "https://example.com/x",
+    );
+    expect(at("text=(see+https://en.wikipedia.org/wiki/Foo_(bar)).")).toBe(
+      "https://en.wikipedia.org/wiki/Foo_(bar)",
+    );
+  });
+
+  it("finds a link without a scheme when it has a path or www", () => {
+    expect(at("text=Look+at+example.com/x")).toBe("https://example.com/x");
+    expect(at("text=Try+www.example.com.")).toBe("https://www.example.com");
+  });
+
+  it("prefers a link with a scheme over one without", () => {
+    expect(at("text=example.com/a+or+https://other.example/b")).toBe(
+      "https://other.example/b",
+    );
+  });
+
   it("falls back to text when url is not a link", () => {
     expect(at("url=nope&text=https://example.com/y")).toBe(
       "https://example.com/y",
@@ -36,6 +62,7 @@ describe("linkFromShareParams", () => {
     ["a non-http url", "url=javascript%3Aalert(1)"],
     ["text without a link", "text=just+some+words"],
     ["a non-http link in text", "text=ftp://example.com/file"],
+    ["a dotted word that isn't a link", "text=Built+with+Node.js+today"],
     ["repeated empty params", "url=&text=&title="],
   ])("returns an empty link for %s", (_, query) => {
     expect(at(query)).toBe("");

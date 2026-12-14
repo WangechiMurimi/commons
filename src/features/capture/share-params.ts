@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LinkSchema } from "./link-preview";
+import { LinkSchema, normaliseUrl } from "./link-preview";
 
 /**
  * What arrives at /save from the manifest's share_target, the bookmarklet or a
@@ -12,7 +12,27 @@ export const ShareParamsSchema = z.object({
 });
 
 const LINK_IN_TEXT = /https?:\/\/[^\s<>"]+/gi;
-const TRAILING_PUNCTUATION = /[.,;:!?)\]}'"]+$/;
+// Without a scheme, only "www." or a domain followed by a path counts, so dotted
+// words such as "Node.js" aren't mistaken for links.
+const BARE_LINK_IN_TEXT =
+  /(?<![\w@/.-])(?:www\.[^\s<>"]+|(?:[a-z\d-]+\.)+[a-z]{2,}\/[^\s<>"]*)/gi;
+const TRAILING_PUNCTUATION = /[.,;:!?\]}'"]+$/;
+
+function count(text: string, char: string) {
+  return text.split(char).length - 1;
+}
+
+// A ")" ends the link only if the link has no "(" for it, as in Foo_(bar).
+function trimTrailing(link: string): string {
+  let trimmed = link;
+  for (;;) {
+    const next = trimmed.replace(TRAILING_PUNCTUATION, "");
+    const unmatched = next.endsWith(")") && count(next, ")") > count(next, "(");
+    const result = unmatched ? next.slice(0, -1) : next;
+    if (result === trimmed) return trimmed;
+    trimmed = result;
+  }
+}
 
 function asLink(value: string | undefined): string | null {
   const parsed = LinkSchema.safeParse(value);
@@ -22,7 +42,11 @@ function asLink(value: string | undefined): string | null {
 // Android apps often share "Look at this https://…" in text and leave url empty.
 function firstLinkIn(text: string | undefined): string | null {
   for (const match of text?.matchAll(LINK_IN_TEXT) ?? []) {
-    const link = asLink(match[0].replace(TRAILING_PUNCTUATION, ""));
+    const link = asLink(trimTrailing(match[0]));
+    if (link) return link;
+  }
+  for (const match of text?.matchAll(BARE_LINK_IN_TEXT) ?? []) {
+    const link = normaliseUrl(trimTrailing(match[0]));
     if (link) return link;
   }
   return null;
