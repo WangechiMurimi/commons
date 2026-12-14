@@ -39,4 +39,16 @@ describe("Added by", () => {
     );
     expect(screen.queryByText(/Added by/)).not.toBeInTheDocument();
   });
+
+  it("says 'a member' when the author has no display name", () => {
+    render(
+      <ItemCard
+        item={testItem("a0000000-0000-0000-0000-000000000001", {
+          addedBy: { ...ADDED.addedBy, name: "" },
+        })}
+        tint="clay"
+      />,
+    );
+    expect(screen.getByText("Added by a member")).toBeInTheDocument();
+  });
 });

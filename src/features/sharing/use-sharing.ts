@@ -52,8 +52,12 @@ export function useAcceptInvite() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (token: string) => repository.acceptInvite(token),
-    // The joined space now belongs in the list.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["spaces"] }),
+    // The joined space and its items now belong in the lists.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["spaces"] }),
+        queryClient.invalidateQueries({ queryKey: ["items"] }),
+      ]),
   });
 }
 
@@ -72,7 +76,12 @@ export function useLeaveSpace(spaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => repository.leaveSpace(spaceId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["spaces"] }),
+    // The space leaves the list, and its items stop being visible.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["spaces"] }),
+        queryClient.invalidateQueries({ queryKey: ["items"] }),
+      ]),
   });
 }
 

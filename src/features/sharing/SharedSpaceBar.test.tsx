@@ -86,13 +86,43 @@ describe("SharedSpaceBar", () => {
         addedBy: KAMAU,
         addedAt: "2099-01-01T00:00:00.000Z",
       }),
+      // The one that should count. Waiting for its count means the visit has been
+      // recorded, so the two above really were filtered out rather than not yet counted.
+      testItem("b0000000-0000-0000-0000-000000000003", {
+        spaceId: id,
+        addedBy: KAMAU,
+        addedAt: "2099-01-01T00:00:00.000Z",
+      }),
     ];
     await renderBar(scene, id, items);
 
     expect(
-      await screen.findByRole("button", { name: "People" }),
+      await screen.findByText("1 new since you last opened"),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/new since/)).not.toBeInTheDocument();
+  });
+
+  it("doesn't count released items", async () => {
+    const scene = createSharingScene();
+    const id = await scene.readerJoinedSpace();
+    await scene.sharing.markOpened(id);
+    const items = [
+      testItem("b0000000-0000-0000-0000-000000000001", {
+        spaceId: id,
+        addedBy: KAMAU,
+        addedAt: "2099-01-01T00:00:00.000Z",
+        status: "let-go",
+      }),
+      testItem("b0000000-0000-0000-0000-000000000002", {
+        spaceId: id,
+        addedBy: KAMAU,
+        addedAt: "2099-01-01T00:00:00.000Z",
+      }),
+    ];
+    await renderBar(scene, id, items);
+
+    expect(
+      await screen.findByText("1 new since you last opened"),
+    ).toBeInTheDocument();
   });
 
   it("counts everything others added on a first visit", async () => {
