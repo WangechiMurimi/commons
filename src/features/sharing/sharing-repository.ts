@@ -15,6 +15,19 @@ export class InvalidInviteError extends Error {
   }
 }
 
+/**
+ * A valid link to a space the caller is already in. Only someone holding a working link
+ * learns this, and only about their own membership, so it tells a guesser nothing.
+ */
+export class AlreadyMemberError extends Error {
+  readonly spaceId: string;
+  constructor(spaceId: string) {
+    super("You're already in this space.");
+    this.spaceId = spaceId;
+    this.name = "AlreadyMemberError";
+  }
+}
+
 /** The caller may not do this; RLS refuses it without an error, so implementations must detect it. */
 export class SharingNotAllowedError extends Error {
   constructor() {
@@ -47,7 +60,13 @@ export interface SharingRepository {
   previewInvite(token: string): Promise<InvitePreview>;
   /**
    * RPC accept_invite. Joins the caller as a member and resolves the space id.
-   * Throws InvalidInviteError, including when the caller is already a member.
+   * Throws InvalidInviteError for any link that can't be accepted, checked first, and
+   * AlreadyMemberError (with the space id) when a valid link leads to a space the
+   * caller is in; the link stays unused.
+   * Mapping (Collins): accept_invite raises 'invalid invite' for an existing member too,
+   * so the RPC needs a distinct error first, for example
+   * `raise exception 'already a member' using errcode = 'unique_violation', detail = invite.space_id`,
+   * mapped to new AlreadyMemberError(detail).
    */
   acceptInvite(token: string): Promise<string>;
   /** RPC revoke_invite. Throws InviteNotRevocableError, including for a non-owner. */
@@ -256,7 +275,7 @@ export function createInMemorySharingWorld(
         const invite = validInvite(token);
         const list = members.get(invite.spaceId) ?? [];
         if (list.some((m) => m.userId === user.id))
-          throw new InvalidInviteError();
+          throw new AlreadyMemberError(invite.spaceId);
         invite.accepted = true;
         list.push({
           userId: user.id,

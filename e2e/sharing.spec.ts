@@ -74,6 +74,19 @@ test.describe("shared spaces", () => {
       page.getByRole("heading", { name: "You're already in Our travels" }),
     ).toBeVisible();
     await expectNoViolations(page);
+
+    // The name match can be wrong, so the owner may press Join anyway.
+    await page
+      .getByRole("button", { name: "This is a different space" })
+      .click();
+    await page.getByRole("button", { name: "Join space" }).click();
+    await expect(
+      page.getByRole("heading", { name: "You're already in Our travels" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Open Our travels" }),
+    ).toHaveAttribute("href", TRAVELS);
+    await expect(page.getByRole("alert")).toHaveCount(0);
   });
 
   // SHR-1: another account follows the owner's link and joins.
@@ -96,8 +109,8 @@ test.describe("shared spaces", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     await goInApp(page, path);
-    // The demo's space list is shared by every account, so it already has a space
-    // with this name; say it is a different one to reach the Join step.
+    // The demo's space list is shared by every account, so this account sees a space
+    // with this name that it isn't in: the case the "different space" button is for.
     await page
       .getByRole("button", { name: "This is a different space" })
       .click();
