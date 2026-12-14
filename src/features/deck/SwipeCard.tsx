@@ -137,7 +137,7 @@ export function SwipeCard({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       className={cn(
-        "relative cursor-grab touch-pan-y select-none active:cursor-grabbing",
+        "relative cursor-grab touch-pan-y touch-pinch-zoom select-none active:cursor-grabbing",
         !dragging &&
           !reducedMotion &&
           "transition-transform duration-200 ease-out",

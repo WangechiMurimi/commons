@@ -214,7 +214,9 @@ function SpaceWorkspace({
             />
           )
         ) : view === "deck" ? (
-          <div className="flex flex-1 flex-col items-center justify-center">
+          // A dragged or flying card reaches past the column; clip it so the page
+          // never scrolls sideways, with room left for the deck's focus outline.
+          <div className="flex flex-1 flex-col items-center justify-center overflow-x-clip [overflow-clip-margin:--spacing(2)]">
             {items === undefined ? (
               <p role="status" className="text-sm text-muted-foreground">
                 Loading cards…
