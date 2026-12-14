@@ -3,7 +3,11 @@ import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import { useAuthRepository } from "@/features/auth/use-auth";
+import { createInMemorySharingWorld } from "@/features/sharing/sharing-repository";
+import * as demoSharing from "./demo-sharing";
 import { AppProviders } from "./providers";
+
+vi.mock(import("./demo-sharing"), { spy: true });
 
 const accounts = [
   { email: "reader@commons.test", password: "correct-horse" },
@@ -88,5 +92,19 @@ describe("AppProviders", () => {
     );
     expect(await screen.findByText("other@commons.test")).toBeInTheDocument();
     expect(screen.queryByText("reader@commons.test")).not.toBeInTheDocument();
+  });
+
+  it("builds the demo sharing data only when no sharing repository is given", () => {
+    vi.mocked(demoSharing.createDemoSharingRepository).mockClear();
+    const sharingRepository = createInMemorySharingWorld().repositoryFor({
+      id: crypto.randomUUID(),
+      name: "Reader",
+    });
+    render(
+      <AppProviders sharingRepository={sharingRepository}>
+        <p>App</p>
+      </AppProviders>,
+    );
+    expect(demoSharing.createDemoSharingRepository).not.toHaveBeenCalled();
   });
 });
