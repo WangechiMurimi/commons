@@ -13,6 +13,7 @@ export const EMBED_FRAME_ORIGINS = [
 
 const YOUTUBE_ID = /^[\w-]{11}$/;
 const NUMERIC_ID = /^\d{1,12}$/;
+const VIMEO_HASH = /^[0-9a-f]{8,12}$/;
 const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
 const SPOTIFY_KINDS = new Set([
   "track",
@@ -52,14 +53,19 @@ function youtube(url: URL, segments: string[]): Embed | null {
 }
 
 function vimeo(url: URL, segments: string[]): Embed | null {
-  const id =
-    url.hostname === "player.vimeo.com"
-      ? segments[0] === "video"
-        ? segments[1]
-        : undefined
-      : segments[0];
+  const onPlayer = url.hostname === "player.vimeo.com";
+  if (onPlayer && segments[0] !== "video") return null;
+  const id = onPlayer ? segments[1] : segments[0];
+  // Unlisted videos carry a hash that the player needs: vimeo.com/<id>/<hash>.
+  const hash = onPlayer ? url.searchParams.get("h") : segments[1];
   if (!id || !NUMERIC_ID.test(id)) return null;
-  return { provider: "Vimeo", src: `https://player.vimeo.com/video/${id}` };
+  if (hash !== null && hash !== undefined && !VIMEO_HASH.test(hash))
+    return null;
+  const query = hash ? `?h=${hash}` : "";
+  return {
+    provider: "Vimeo",
+    src: `https://player.vimeo.com/video/${id}${query}`,
+  };
 }
 
 function spotify(segments: string[]): Embed | null {

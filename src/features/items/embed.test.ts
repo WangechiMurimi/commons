@@ -33,10 +33,16 @@ describe("embedFor", () => {
       "https://player.vimeo.com/video/76979871",
     ],
     [
-      "a Vimeo player link",
-      "https://player.vimeo.com/video/76979871?h=abc",
+      "an unlisted Vimeo link, keeping its hash",
+      "https://vimeo.com/76979871/abcdef0123",
       "Vimeo",
-      "https://player.vimeo.com/video/76979871",
+      "https://player.vimeo.com/video/76979871?h=abcdef0123",
+    ],
+    [
+      "a Vimeo player link with a hash",
+      "https://player.vimeo.com/video/76979871?h=abcdef0123",
+      "Vimeo",
+      "https://player.vimeo.com/video/76979871?h=abcdef0123",
     ],
     [
       "a Spotify track",
@@ -79,6 +85,10 @@ describe("embedFor", () => {
     [
       "a YouTube id with odd characters",
       "https://www.youtube.com/watch?v=abc%22%3E%3Cx",
+    ],
+    [
+      "a Vimeo link with a malformed hash",
+      "https://vimeo.com/76979871/not-a-hash",
     ],
     ["a Vimeo page with no id", "https://vimeo.com/channels/staffpicks"],
     ["a Spotify user page", "https://open.spotify.com/user/someone"],

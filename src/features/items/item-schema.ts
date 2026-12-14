@@ -36,7 +36,8 @@ export const ItemSchema = z.object({
   deletedAt: z.iso.datetime().optional(),
   /**
    * When the source stopped returning the content (items.gone_at, set server-side).
-   * Optional so rows and seeds from before gone detection still parse.
+   * Optional so rows and seeds from before gone detection still parse. Mappers
+   * normalise with `new Date(x).toISOString()`, as supabase-spaces-repository.ts does.
    */
   goneAt: z.iso.datetime().nullish(),
   note: z.string().optional(),
