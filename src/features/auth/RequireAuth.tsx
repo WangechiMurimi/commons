@@ -22,7 +22,9 @@ export function RequireAuth() {
     // Signing out isn't an attempt to open this page, so only a visitor who arrived
     // signed out is sent back to it after signing in.
     if (hadSession) return <Navigate to="/login" replace />;
-    const from = `${location.pathname}${location.search}${location.hash}`;
+    // No hash: router state lives in history, and an OAuth redirect that failed to
+    // make a session can leave tokens in the fragment.
+    const from = `${location.pathname}${location.search}`;
     return <Navigate to="/login" replace state={{ from }} />;
   }
   return <Outlet />;

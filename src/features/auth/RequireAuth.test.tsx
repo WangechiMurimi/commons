@@ -1,10 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { App } from "@/app/App";
 import { AppProviders } from "@/app/providers";
 import { renderAt } from "@/test/render-app";
 import { createInMemoryAuthRepository } from "./auth-repository";
+import { RequireAuth } from "./RequireAuth";
 import type { Session } from "./auth-schema";
 
 const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
@@ -57,6 +58,29 @@ describe("RequireAuth", () => {
       "Checking your session…",
     );
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  });
+
+  it("keeps the URL fragment out of the saved return path", async () => {
+    // A failed OAuth redirect can leave tokens in the fragment, and router state
+    // is stored in history, where tokens must never be kept.
+    function ShowState() {
+      return <p>{JSON.stringify(useLocation().state)}</p>;
+    }
+    render(
+      <AppProviders authRepository={signedOut()}>
+        <MemoryRouter initialEntries={["/settings?tab=a#access_token=secret"]}>
+          <Routes>
+            <Route element={<RequireAuth />}>
+              <Route path="/settings" element={<p>Settings</p>} />
+            </Route>
+            <Route path="/login" element={<ShowState />} />
+          </Routes>
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    expect(
+      await screen.findByText('{"from":"/settings?tab=a"}'),
+    ).toBeInTheDocument();
   });
 
   it("returns to the page first asked for after signing in", async () => {
