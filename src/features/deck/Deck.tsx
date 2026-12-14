@@ -1,11 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { KeyboardEvent, RefObject } from "react";
 import type { Item } from "@/features/items/item-schema";
 import type { SpaceColour } from "@/features/spaces/space-schema";
 import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON, QUIET_BUTTON, WARN_BUTTON } from "./buttons";
 import { ItemCard } from "./ItemCard";
-import { SwipeCard } from "./SwipeCard";
 import type { DeckEnd } from "./use-deck";
 
 export type DeckProps = {
@@ -38,7 +37,6 @@ export function Deck({
   const groupRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLElement>(null);
   const previousEnd = useRef(end);
-  const [flyingId, setFlyingId] = useState<string | null>(null);
 
   // The control that had focus unmounts as the pass ends or restarts, so focus follows
   // the deck. A deck that opens on the end card leaves focus alone.
@@ -50,18 +48,6 @@ export function Deck({
 
   const top = deck[0];
   const remaining = deck.length;
-  // While the swiped card flies off it is still the top card, so a button or key
-  // would act on it and the swipe would then act on the next card.
-  // The lock ends when the swipe acts or another card reaches the top. Clearing it,
-  // rather than comparing ids, matters because Undo can bring the same card back.
-  if (flyingId !== null && flyingId !== top?.id) setFlyingId(null);
-  const busy = top !== undefined && flyingId === top.id;
-  function landed(action: () => void) {
-    return () => {
-      setFlyingId(null);
-      action();
-    };
-  }
   const stack = (
     <>
       {remaining > 5 && (
@@ -99,7 +85,7 @@ export function Deck({
     );
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!top || busy) return;
+    if (!top) return;
     if (event.key === "ArrowLeft") {
       event.preventDefault();
       onRelease(top);
@@ -126,21 +112,11 @@ export function Deck({
         className="focus-visible:outline-ring relative isolate mt-3 mb-4 w-full max-w-110 rounded-panel pt-7.5 focus-visible:outline-2 focus-visible:outline-offset-4"
       >
         {stack}
-        {/* Keyed so a new top card starts at rest, not mid-swipe. */}
-        <SwipeCard
-          key={top.id}
-          onLater={landed(onLater)}
-          onRelease={landed(() => onRelease(top))}
-          onOpen={landed(() => onOpen(top))}
-          onFlyOff={() => setFlyingId(top.id)}
-        >
-          <ItemCard item={top} tint={tint} />
-        </SwipeCard>
+        <ItemCard item={top} tint={tint} />
       </div>
       <div className="flex w-full max-w-110 items-center justify-between gap-2.5">
         <button
           type="button"
-          disabled={busy}
           onClick={() => onRelease(top)}
           className={SIDE_BUTTON}
         >
@@ -150,7 +126,6 @@ export function Deck({
         {shelfFull ? (
           <button
             type="button"
-            disabled={busy}
             onClick={() => onOpen(top)}
             aria-label="In progress is full. Swap an item out to open this one."
             className={cn(WARN_BUTTON, "h-14 flex-1 md:h-auto md:flex-none")}
@@ -160,7 +135,6 @@ export function Deck({
         ) : (
           <button
             type="button"
-            disabled={busy}
             onClick={() => onOpen(top)}
             className={cn(
               PRIMARY_BUTTON,
@@ -170,12 +144,7 @@ export function Deck({
             Open now
           </button>
         )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onLater}
-          className={SIDE_BUTTON}
-        >
+        <button type="button" onClick={onLater} className={SIDE_BUTTON}>
           <span className="sr-only md:not-sr-only">Later</span>
           <span aria-hidden="true">→</span>
         </button>
