@@ -24,6 +24,7 @@ export function describeSpaceNotesRepositoryContract(
         spaceId: SPACE_A,
         body: "First thought",
         updatedAt: now.toISOString(),
+        version: 1,
       });
       expect(await repo.get(SPACE_A)).toEqual(saved);
     });
@@ -33,6 +34,16 @@ export function describeSpaceNotesRepositoryContract(
       await repo.save(SPACE_A, "Draft");
       await repo.save(SPACE_A, "Draft, revised");
       expect((await repo.get(SPACE_A))?.body).toBe("Draft, revised");
+    });
+
+    it("raises the version by one on every save and append, so replies can be put in order", async () => {
+      const repo = make();
+      const entry = { text: "Why", title: "T", url: "https://example.com/a" };
+      expect((await repo.save(SPACE_A, "One")).version).toBe(1);
+      expect((await repo.save(SPACE_A, "Two")).version).toBe(2);
+      expect((await repo.append(SPACE_A, entry)).version).toBe(3);
+      expect((await repo.get(SPACE_A))?.version).toBe(3);
+      expect((await repo.save(SPACE_B, "Other")).version).toBe(1);
     });
 
     it("keeps each space's note separate", async () => {
@@ -72,6 +83,7 @@ export function describeSpaceNotesRepositoryContract(
           spaceId: SPACE_A,
           body: `${header}\n${entry.text}`,
           updatedAt: now.toISOString(),
+          version: 1,
         });
         expect(await repo.get(SPACE_A)).toEqual(saved);
       });

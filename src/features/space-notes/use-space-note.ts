@@ -18,9 +18,7 @@ const spaceNoteKey = (spaceId: string) => ["space-note", spaceId];
 
 /** A reply that arrives late, after a newer note is already cached, must not put the old text back. */
 function keepNewest(cached: SpaceNote | null | undefined, reply: SpaceNote) {
-  return cached && Date.parse(cached.updatedAt) > Date.parse(reply.updatedAt)
-    ? cached
-    : reply;
+  return cached && cached.version >= reply.version ? cached : reply;
 }
 
 export function useSpaceNote(spaceId: string) {

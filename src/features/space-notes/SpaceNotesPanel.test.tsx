@@ -49,6 +49,7 @@ function setup(props: Partial<SpaceNotesPanelProps> = {}) {
         spaceId: SPACE_ID,
         body: "First thought.\n\nSecond thought.",
         updatedAt: "2026-12-01T09:00:00.000Z",
+        version: 1,
       },
     ],
   });
@@ -225,6 +226,7 @@ describe("SpaceNotesPanel", () => {
         spaceId: SPACE_ID,
         body: "First thought.\n\nSecond thought.\n\nFrom the deck.",
         updatedAt: "2026-12-02T09:00:00.000Z",
+        version: 2,
       }),
     );
     await waitFor(() =>
@@ -246,6 +248,7 @@ describe("SpaceNotesPanel", () => {
           spaceId: SPACE_ID,
           body,
           updatedAt: "2026-12-02T09:00:00.000Z",
+          version: 2,
         }),
       );
 
