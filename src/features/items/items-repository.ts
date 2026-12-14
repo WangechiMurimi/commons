@@ -51,6 +51,38 @@ export class ItemNoteError extends Error {
   }
 }
 
+export type ItemActionErrorCode =
+  | "invalid_link"
+  | "space_not_found"
+  | "space_full"
+  | "space_deleted"
+  | "shelf_full"
+  | "server_error";
+
+const ACTION_ERROR_MESSAGES: Record<ItemActionErrorCode, string> = {
+  invalid_link: "Enter a link that starts with http:// or https://.",
+  space_not_found: "This space isn't available any more.",
+  space_full: "This space is full. Let something go to make room.",
+  space_deleted: "Its space was deleted, so it can't go back there.",
+  shelf_full: "The in-progress shelf is full. Set an item back first.",
+  server_error: "Something went wrong. Try again.",
+};
+
+/** A save or lifecycle change the server refused; `message` is safe to show the user. */
+export class ItemActionError extends Error {
+  readonly code: ItemActionErrorCode;
+
+  constructor(code: ItemActionErrorCode, message?: string) {
+    super(message ?? ACTION_ERROR_MESSAGES[code]);
+    this.name = "ItemActionError";
+    this.code = code;
+  }
+}
+
+/**
+ * Each change throws ItemNotFoundError for an unknown item, and an
+ * ItemActionError when the server refuses it (a full space or shelf, say).
+ */
 export interface ItemsRepository {
   /**
    * Most recently changed first, so the shelf and Let go list newest first.
@@ -83,9 +115,6 @@ export interface ItemsRepository {
    */
   updateNote(input: UpdateItemNote): Promise<ItemNoteResult>;
 }
-
-/** The slice of ItemsRepository that Supabase implements so far (#40). */
-export type ItemNotesRepository = Pick<ItemsRepository, "updateNote">;
 
 export function createInMemoryItemsRepository(
   opts: { seed?: Item[]; now?: () => Date } = {},
