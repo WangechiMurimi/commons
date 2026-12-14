@@ -35,6 +35,31 @@ describe("focusMainOnceSettled", () => {
     await vi.waitFor(() => expect(main).toHaveFocus());
   });
 
+  describe("leaves focus alone once the user has moved on", () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+
+    it.each(["pointerdown", "keydown"])("after a %s", async (type) => {
+      const main = addMain();
+      focusMainOnceSettled();
+      document.dispatchEvent(new Event(type, { bubbles: true }));
+      await settle();
+      expect(main).not.toHaveFocus();
+    });
+
+    it("after focus moves somewhere else", async () => {
+      const main = addMain();
+      const link = document.createElement("a");
+      link.href = "#";
+      link.textContent = "Elsewhere";
+      document.body.append(link);
+      focusMainOnceSettled();
+      link.focus();
+      await settle();
+      expect(main).not.toHaveFocus();
+      expect(link).toHaveFocus();
+    });
+  });
+
   it("gives up quietly when there is no main area", async () => {
     focusMainOnceSettled();
     await new Promise((resolve) => setTimeout(resolve, 300));
