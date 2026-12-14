@@ -286,6 +286,36 @@ describe("SpaceNotesPanel", () => {
       );
     });
 
+    it("adds only the entry when it arrives on top of text the panel is already saving", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { repository, client } = setup();
+      const store = repository.save.getMockImplementation();
+      if (!store) throw new Error("no repository save");
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      repository.save.mockImplementationOnce(async (id, body) => {
+        const note = await store(id, body);
+        await gate;
+        return note;
+      });
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, " More");
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      await waitFor(() => expect(repository.save).toHaveBeenCalledTimes(1));
+      // The server already has the typing when the entry lands on it; its reply shows first.
+      const entry = '\n\nFrom "A card" · https://example.com/a\nWhy I kept it';
+      cacheBecomes(client, `${BASE} More${entry}`);
+      await act(() => vi.advanceTimersByTimeAsync(10));
+
+      const both = `${BASE} More${entry}`;
+      expect(field).toHaveValue(both);
+      release();
+      await waitFor(() => expect(screen.getByText("Saved")).toBeVisible());
+      expect(field).toHaveValue(both);
+    });
+
     it("does not overwrite typing with a change it can't place", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       const { client } = setup();

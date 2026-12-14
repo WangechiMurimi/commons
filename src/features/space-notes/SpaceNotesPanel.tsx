@@ -55,8 +55,13 @@ export function SpaceNotesPanel({
       cached !== null &&
       cached !== ownSave &&
       cached.startsWith(seen)
-    )
-      setDraft(draft + cached.slice(seen.length));
+    ) {
+      // An entry can land on text the panel has already sent; that part is in the draft, so only
+      // what follows it is new.
+      const base =
+        ownSave !== null && cached.startsWith(ownSave) ? ownSave : seen;
+      setDraft(draft + cached.slice(base.length));
+    }
   }
 
   const value = draft ?? cached ?? "";
