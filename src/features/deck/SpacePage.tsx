@@ -85,6 +85,8 @@ function SpaceWorkspace({
   const [opened, setOpened] = useState<Opened | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  // Undo during a fly-off would replace the flying card and drop its action.
+  const [deckBusy, setDeckBusy] = useState(false);
   const panelId = useId();
 
   const release = useReleaseItem();
@@ -232,11 +234,13 @@ function SpaceWorkspace({
                 onLater={deck.later}
                 onOpen={onOpen}
                 onGoRound={deck.goRound}
+                onBusyChange={setDeckBusy}
               />
             )}
             <UndoToast
               message={deck.undo && `Released “${deck.undo.title}”`}
               onUndo={onUndo}
+              disabled={deckBusy}
             />
           </div>
         ) : (
