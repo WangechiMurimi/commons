@@ -8,8 +8,11 @@ export function ItemList({
   items,
   onRelease,
   onOpen,
+  shelfFull = false,
 }: {
   items: Item[];
+  /** With no free shelf slot a gone item can't be opened, only released. */
+  shelfFull?: boolean;
   onRelease: (item: Item) => void;
   onOpen: (item: Item) => void;
 }) {
@@ -59,14 +62,16 @@ export function ItemList({
           >
             Release
           </button>
-          <button
-            type="button"
-            onClick={() => onOpen(item)}
-            aria-label={`Open ${item.title}`}
-            className={cn(PRIMARY_BUTTON, "px-3.5")}
-          >
-            Open
-          </button>
+          {!(shelfFull && item.goneAt) && (
+            <button
+              type="button"
+              onClick={() => onOpen(item)}
+              aria-label={`Open ${item.title}`}
+              className={cn(PRIMARY_BUTTON, "px-3.5")}
+            >
+              Open
+            </button>
+          )}
         </li>
       ))}
     </ul>
