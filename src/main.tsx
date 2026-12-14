@@ -4,11 +4,13 @@ import { BrowserRouter } from "react-router";
 import { App } from "@/app/App";
 import { createAppAuthRepository } from "@/app/auth-repository";
 import { AppProviders } from "@/app/providers";
+import { registerServiceWorker } from "@/app/service-worker";
 import { applyStoredTheme } from "@/features/shell/theme";
 import { getSupabase } from "@/lib/supabase";
 import "./index.css";
 
 applyStoredTheme();
+registerServiceWorker(import.meta.env.PROD);
 
 const authRepository = createAppAuthRepository(
   getSupabase(),

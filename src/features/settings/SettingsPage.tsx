@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
+import { Bookmarklet } from "@/features/capture/Bookmarklet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -354,12 +355,7 @@ function SendSection() {
         <p className="text-muted-foreground mt-1.5 mb-3">
           Drag this to your bookmarks bar, or paste links into Save.
         </p>
-        <span className="border-space-sage bg-card inline-block rounded-full border border-dashed px-3.5 py-2.5">
-          + Send to Commons
-        </span>
-        <span className="text-muted-foreground mt-2 text-sm">
-          {NOT_AVAILABLE}
-        </span>
+        <Bookmarklet />
       </SetupCard>
     </ul>
   );
