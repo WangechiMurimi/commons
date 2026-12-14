@@ -54,9 +54,21 @@ describe("linkFromShareParams", () => {
     );
   });
 
-  it("finds a link without a scheme when it has a path or www", () => {
-    expect(at("text=Look+at+example.com/x")).toBe("https://example.com/x");
+  it("finds a link without a scheme in text when it starts with www", () => {
     expect(at("text=Try+www.example.com.")).toBe("https://www.example.com");
+    expect(at("text=Look+at+www.example.com/x")).toBe(
+      "https://www.example.com/x",
+    );
+  });
+
+  it("takes a domain with a path when it is the whole of the text", () => {
+    expect(at("text=example.com/x")).toBe("https://example.com/x");
+    expect(at("text=++example.com/x++")).toBe("https://example.com/x");
+  });
+
+  it("ignores a domain with a path inside other words", () => {
+    expect(at("text=Look+at+example.com/x")).toBe("");
+    expect(at("text=I+use+Node.js/Express")).toBe("");
   });
 
   it("prefers a link with a scheme over one without", () => {
