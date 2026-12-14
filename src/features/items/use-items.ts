@@ -22,8 +22,8 @@ export function useItems() {
   return useQuery({ queryKey: ITEMS_KEY, queryFn: () => repository.list() });
 }
 
-function useItemsMutation<TInput>(
-  run: (repository: ItemsRepository, input: TInput) => Promise<unknown>,
+function useItemsMutation<TInput, TResult>(
+  run: (repository: ItemsRepository, input: TInput) => Promise<TResult>,
 ) {
   const repository = useItemsRepository();
   const queryClient = useQueryClient();

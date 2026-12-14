@@ -12,6 +12,7 @@ import {
   slotsUsed,
 } from "@/features/items/rules";
 import { useItems, useSaveItem } from "@/features/items/use-items";
+import { useAppendSpaceNote } from "@/features/space-notes/use-space-note";
 import { SpaceSwatch } from "@/features/spaces/SpaceSwatch";
 import { personalSlotsUsed } from "@/features/spaces/space-counts";
 import type { Space } from "@/features/spaces/space-schema";
@@ -98,12 +99,23 @@ function SaveForm({
   defaultLink: string;
 }) {
   const saveItem = useSaveItem();
+  const appendNote = useAppendSpaceNote();
   const radioName = useId();
+  const noteId = useId();
+  const noteField = useRef<HTMLTextAreaElement>(null);
   const [link, setLink] = useState(defaultLink);
   const [picked, setPicked] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [noteOpen, setNoteOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<Space | null>(null);
+  // The note's text when the link saved but the note couldn't be added, so it can be copied.
+  const [keptNote, setKeptNote] = useState<string | null>(null);
+
+  // Opening the note replaces nothing, but focus goes where the person is about to type.
+  useEffect(() => {
+    if (noteOpen) noteField.current?.focus();
+  }, [noteOpen]);
 
   const slots = new Map(spaces.map((s) => [s.id, slotsFor(s, items, spaces)]));
   const isFull = (s: Space) => slots.get(s.id)?.full ?? true;
@@ -132,7 +144,7 @@ function SaveForm({
   const blocked = !current || isFull(current);
   const cantSave = !preview || blocked || isDuplicate;
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!preview || !current || cantSave) return;
     const parsed = NewItemSchema.safeParse({
@@ -142,32 +154,51 @@ function SaveForm({
       source: preview.source,
       kind: preview.kind,
       meta: "",
-      note: note || undefined,
     });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the link and note");
+      setError(parsed.error.issues[0]?.message ?? "Check the link");
       return;
     }
     setError(null);
-    saveItem.mutate(parsed.data, {
-      onSuccess: () => setSaved(current),
-      onError: (e) =>
-        setError(
-          e instanceof DuplicateItemError
-            ? (duplicateMessage ?? "This link is already saved.")
-            : "Could not save the link. Please try again.",
-        ),
-    });
+    let item;
+    try {
+      item = await saveItem.mutateAsync(parsed.data);
+    } catch (e) {
+      setError(
+        e instanceof DuplicateItemError
+          ? (duplicateMessage ?? "This link is already saved.")
+          : "Could not save the link. Please try again.",
+      );
+      return;
+    }
+    // The note goes into the space note under the saved item's title and link (CAP-4). If that
+    // fails the link is still saved, and the text is kept on the confirmation.
+    const text = note.trim();
+    setKeptNote(null);
+    if (text) {
+      try {
+        await appendNote.mutateAsync({
+          spaceId: current.id,
+          entry: { text, title: item.title, url: item.url },
+        });
+      } catch {
+        setKeptNote(text);
+      }
+    }
+    setSaved(current);
   }
 
   if (saved) {
     return (
       <SavedPanel
         space={saved}
+        keptNote={keptNote}
         onAgain={() => {
           setSaved(null);
           setLink("");
           setNote("");
+          setNoteOpen(false);
+          setKeptNote(null);
           setError(null);
         }}
       />
@@ -263,21 +294,39 @@ function SaveForm({
       </fieldset>
 
       <div className="space-y-1.5">
-        <Label htmlFor="save-note" className="font-semibold">
-          Note
-          <span className="text-muted-foreground font-normal">· optional</span>
-        </Label>
-        <textarea
-          id="save-note"
-          rows={2}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Why are you saving this?"
-          className={cn(
-            FIELD,
-            "focus-visible:outline-ring w-full resize-y py-3 focus-visible:outline-2 focus-visible:outline-offset-2",
-          )}
-        />
+        <Button
+          type="button"
+          variant="outline"
+          aria-expanded={noteOpen}
+          aria-controls={noteOpen ? noteId : undefined}
+          onClick={() => setNoteOpen((open) => !open)}
+          className={cn(PILL, "font-normal")}
+        >
+          Add a note
+        </Button>
+        {noteOpen && (
+          <>
+            <Label htmlFor={noteId} className="mt-2 block font-semibold">
+              Note
+              <span className="text-muted-foreground font-normal">
+                {" "}
+                · added to the space note
+              </span>
+            </Label>
+            <textarea
+              ref={noteField}
+              id={noteId}
+              rows={2}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Why are you saving this?"
+              className={cn(
+                FIELD,
+                "focus-visible:outline-ring w-full resize-y py-3 focus-visible:outline-2 focus-visible:outline-offset-2",
+              )}
+            />
+          </>
+        )}
       </div>
 
       <div className="flex justify-end gap-2.5">
@@ -315,7 +364,15 @@ function PreviewCard({ preview }: { preview: LinkPreview }) {
   );
 }
 
-function SavedPanel({ space, onAgain }: { space: Space; onAgain: () => void }) {
+function SavedPanel({
+  space,
+  keptNote,
+  onAgain,
+}: {
+  space: Space;
+  keptNote: string | null;
+  onAgain: () => void;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
@@ -345,6 +402,27 @@ function SavedPanel({ space, onAgain }: { space: Space; onAgain: () => void }) {
       <p className="text-muted-foreground mb-5">
         You have {ITEM_TIMER_DAYS} days to get to it.
       </p>
+      {keptNote && (
+        <div
+          role="alert"
+          className="bg-accent mx-auto mb-5 max-w-md rounded-xl px-3.5 py-3 text-left text-sm"
+        >
+          <p className="mb-2">
+            The link was saved, but your note wasn&rsquo;t added to the{" "}
+            {space.name} note. Your text is here so you can copy it.
+          </p>
+          <textarea
+            readOnly
+            aria-label="Your note"
+            rows={3}
+            value={keptNote}
+            className={cn(
+              FIELD,
+              "focus-visible:outline-ring w-full resize-y py-3 focus-visible:outline-2",
+            )}
+          />
+        </div>
+      )}
       <div className="flex flex-wrap justify-center gap-2.5">
         <Button
           type="button"
