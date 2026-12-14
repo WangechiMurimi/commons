@@ -91,3 +91,11 @@ test("has no axe violations on /reset-password with a validation error", async (
   await expect(page.getByRole("alert")).toHaveCount(1);
   await expectNoViolations(page);
 });
+
+test("has no axe violations on /save with a prefilled link", async ({
+  page,
+}) => {
+  await page.goto(`/save?url=${encodeURIComponent("https://example.com/x")}`);
+  await expect(page.getByLabel("Link")).toHaveValue("https://example.com/x");
+  await expectNoViolations(page);
+});
