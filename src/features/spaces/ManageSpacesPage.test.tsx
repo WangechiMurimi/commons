@@ -92,7 +92,8 @@ describe("ManageSpacesPage", () => {
     await renderAt("/spaces");
     const list = await screen.findByRole("list", { name: "Shared" });
     expect(within(list).getByText("Our travels")).toBeInTheDocument();
-    expect(within(list).getByText(/\d+ waiting/)).toBeInTheDocument();
+    // One count for each shared demo space: Our travels and Book club.
+    expect(within(list).getAllByText(/\d+ waiting/)).toHaveLength(2);
     expect(
       within(list).getByRole("link", { name: "Open Our travels" }),
     ).toHaveAttribute("href", expect.stringMatching(/^\/s\//));
