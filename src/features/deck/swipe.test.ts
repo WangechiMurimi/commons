@@ -1,5 +1,6 @@
 import {
   FLICK_MIN_DISTANCE,
+  FLICK_VELOCITY,
   TAP_SLOP,
   commitDistance,
   swipeOutcome,
@@ -62,6 +63,40 @@ describe("swipeOutcome", () => {
       }),
     ).toBe("none");
     expect(swipeOutcome({ dx: 60, dy: 90, width: WIDTH, ms: 80 })).toBe("none");
+  });
+
+  it("springs back from a long drag that is mostly vertical", () => {
+    // Someone scrolling past the card shouldn't release it.
+    expect(swipeOutcome({ dx: 150, dy: 300, width: WIDTH, ms: 2000 })).toBe(
+      "none",
+    );
+    expect(swipeOutcome({ dx: -150, dy: 150, width: WIDTH, ms: 2000 })).toBe(
+      "none",
+    );
+  });
+
+  it("commits a flick at exactly the flick speed, and not just under it", () => {
+    const ms = 60 / FLICK_VELOCITY;
+    expect(swipeOutcome({ dx: 60, dy: 0, width: WIDTH, ms })).toBe("later");
+    expect(swipeOutcome({ dx: 60, dy: 0, width: WIDTH, ms: ms + 1 })).toBe(
+      "none",
+    );
+  });
+
+  it("ignores a flick as steep as it is wide", () => {
+    expect(swipeOutcome({ dx: 60, dy: 60, width: WIDTH, ms: 80 })).toBe("none");
+  });
+
+  it("reads one pixel past the tap slop as a drag, not a tap", () => {
+    expect(
+      swipeOutcome({ dx: TAP_SLOP + 1, dy: 0, width: WIDTH, ms: 80 }),
+    ).toBe("none");
+  });
+
+  it("treats an instant gesture as a fast flick", () => {
+    expect(swipeOutcome({ dx: -60, dy: 0, width: WIDTH, ms: 0 })).toBe(
+      "release",
+    );
   });
 
   it("springs back from a vertical drag with no sideways movement", () => {

@@ -31,11 +31,12 @@ export function swipeOutcome({
 }: SwipeGesture): SwipeOutcome {
   const distance = Math.abs(dx);
   if (distance <= TAP_SLOP && Math.abs(dy) <= TAP_SLOP) return "open";
+  // A drag at least as steep as it is wide is someone scrolling, not swiping.
+  if (distance <= Math.abs(dy)) return "none";
   const side = dx > 0 ? "later" : "release";
   if (distance >= commitDistance(width)) return side;
   const flick =
     distance >= FLICK_MIN_DISTANCE &&
-    distance > Math.abs(dy) &&
     distance / Math.max(ms, 1) >= FLICK_VELOCITY;
   return flick ? side : "none";
 }
