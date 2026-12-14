@@ -2,14 +2,18 @@ import { expect, test } from "@playwright/test";
 
 test("prefills the save sheet from ?url= (CAP-3)", async ({ page }) => {
   await page.goto(`/save?url=${encodeURIComponent("https://example.com/x")}`);
-  await expect(page.getByLabel("Link")).toHaveValue("https://example.com/x");
+  await expect(page.getByRole("textbox", { name: "Link" })).toHaveValue(
+    "https://example.com/x",
+  );
 });
 
 test("prefills the save sheet from a shared ?text= (CAP-1)", async ({
   page,
 }) => {
   await page.goto("/save?text=Look+https://example.com/x");
-  await expect(page.getByLabel("Link")).toHaveValue("https://example.com/x");
+  await expect(page.getByRole("textbox", { name: "Link" })).toHaveValue(
+    "https://example.com/x",
+  );
 });
 
 test("serves a manifest with a share target (CAP-1)", async ({ page }) => {

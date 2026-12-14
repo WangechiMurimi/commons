@@ -40,6 +40,8 @@ test("has no axe violations on /save with a prefilled link", async ({
   page,
 }) => {
   await page.goto(`/save?url=${encodeURIComponent("https://example.com/x")}`);
-  await expect(page.getByLabel("Link")).toHaveValue("https://example.com/x");
+  await expect(page.getByRole("textbox", { name: "Link" })).toHaveValue(
+    "https://example.com/x",
+  );
   await expectNoViolations(page);
 });
