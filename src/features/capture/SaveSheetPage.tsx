@@ -18,8 +18,9 @@ import type { Space } from "@/features/spaces/space-schema";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
-import { LinkSchema, previewFromUrl } from "./link-preview";
+import { previewFromUrl } from "./link-preview";
 import type { LinkPreview } from "./link-preview";
+import { linkFromShareParams } from "./share-params";
 
 // TODO(LIFE-5): shared spaces get their own limit; reuse the personal number until it is decided.
 const SHARED_CAPACITY = PERSONAL_CAPACITY;
@@ -27,11 +28,6 @@ const SHARED_CAPACITY = PERSONAL_CAPACITY;
 const PILL = "h-11 rounded-full px-5 text-sm font-semibold";
 const FIELD =
   "border-border bg-muted rounded-xl border px-3.5 text-base md:text-sm";
-
-function initialLink(params: URLSearchParams) {
-  const parsed = LinkSchema.safeParse(params.get("url"));
-  return parsed.success ? parsed.data : "";
-}
 
 export function SaveSheetPage() {
   usePageTitle("Save a link");
@@ -55,7 +51,7 @@ export function SaveSheetPage() {
       <SaveForm
         spaces={spaces.data}
         items={items.data}
-        defaultLink={initialLink(params)}
+        defaultLink={linkFromShareParams(params)}
       />
     </PageFrame>
   );
