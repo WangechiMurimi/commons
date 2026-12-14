@@ -91,4 +91,53 @@ describe("SpacePage with a gone item", () => {
     expect(released).toHaveLength(1);
     expect(designWaiting.map((i) => i.id)).toContain(released[0]?.id);
   });
+
+  it("releases a gone item opened from the shelf, and Undo puts it back there", async () => {
+    const user = userEvent.setup();
+    const shelved = DEMO_ITEMS.find(
+      (i) => i.spaceId === DEMO_SPACE_IDS.design && i.status === "in-progress",
+    );
+    if (!shelved) throw new Error("The demo Design shelf is empty");
+    const itemsRepository = createInMemoryItemsRepository({
+      // Reaching the shelf spends the not-finished month, so shelving it again adds none.
+      seed: DEMO_ITEMS.map((i) =>
+        i.id === shelved.id
+          ? { ...i, goneAt: GONE_AT, notFinishedBonusUsed: true }
+          : i,
+      ),
+    });
+    await renderAt(`/s/${DEMO_SPACE_IDS.design}`, { itemsRepository });
+
+    await user.click(
+      await screen.findByRole("button", { name: `Resume ${shelved.title}` }),
+    );
+    await user.click(within(main()).getByRole("button", { name: "Release" }));
+
+    // Focus was on Release, which is gone, so it moves to Undo (WCAG 2.4.3).
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    expect(undo).toHaveFocus();
+    expect(screen.getByText(`Released “${shelved.title}”`)).toBeVisible();
+    await waitFor(async () => {
+      const item = (await itemsRepository.list()).find(
+        (i) => i.id === shelved.id,
+      );
+      expect(item?.letGoReason).toBe("Released");
+    });
+
+    await user.click(undo);
+
+    await waitFor(async () => {
+      const item = (await itemsRepository.list()).find(
+        (i) => i.id === shelved.id,
+      );
+      expect(item).toMatchObject({
+        status: "in-progress",
+        stop: shelved.stop,
+        expiresAt: shelved.expiresAt,
+      });
+    });
+    expect(
+      await screen.findByRole("button", { name: `Resume ${shelved.title}` }),
+    ).toBeVisible();
+  });
 });
