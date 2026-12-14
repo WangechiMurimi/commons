@@ -81,7 +81,7 @@ Each area lists the stories it covers. Values marked \[TBD\] are open questions 
 - Each card must show its source and days left, with an "expiring soon" marker near the end.
 - Once every card has been seen, the deck must show a translucent end card: "All done!" when every card was handled, or "Saved for later" when the cards left were all put off, with a way to go round again.
 - Read later must move the card to the back of the deck, and can repeat until the item's timer runs out.
-- Users must be able to switch a space between the deck and a list that shows the same items, in the same order, with the same actions.
+- Users must be able to switch a space between the deck and a grid that shows the same items, in the same order, with the same actions.
 
 ### Item lifecycle and capacity (LIFE-1 to LIFE-5)
 
@@ -244,10 +244,10 @@ There are 27 stories across nine areas. Each ID is referenced by the requirement
 - Read later does not change the timer. When the timer runs out, the item moves to Recently Deleted.
 - Once every card has been seen, a translucent end card says "All done!" or, if the rest were put off, "Saved for later", with a way to go round again.
 
-**DECK-5 List view.** As a user, I want to see all of a space's items at once, so that I can choose what to pick up next.
+**DECK-5 Grid view.** As a user, I want to see all of a space's items at once, so that I can choose what to pick up next.
 
-- A switch changes a space between the deck and a list.
-- The list shows the same items, in the same order, with open and release.
+- A switch changes a space between the deck and a grid.
+- The grid shows the same items, in the same order, with open and release.
 
 ### Item lifecycle and capacity
 
