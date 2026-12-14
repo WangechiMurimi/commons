@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, RefObject } from "react";
 import type { Item } from "@/features/items/item-schema";
 import type { SpaceColour } from "@/features/spaces/space-schema";
@@ -38,6 +38,8 @@ export function Deck({
   const groupRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLElement>(null);
   const previousEnd = useRef(end);
+  // Keyed by item, so the lock lifts by itself if the deck changes mid-flight.
+  const [flyingId, setFlyingId] = useState<string | null>(null);
 
   // The control that had focus unmounts as the pass ends or restarts, so focus follows
   // the deck. A deck that opens on the end card leaves focus alone.
@@ -49,6 +51,9 @@ export function Deck({
 
   const top = deck[0];
   const remaining = deck.length;
+  // While the swiped card flies off it is still the top card, so a button or key
+  // would act on it and the swipe would then act on the next card.
+  const busy = top !== undefined && flyingId === top.id;
   const stack = (
     <>
       {remaining > 5 && (
@@ -86,7 +91,7 @@ export function Deck({
     );
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!top) return;
+    if (!top || busy) return;
     if (event.key === "ArrowLeft") {
       event.preventDefault();
       onRelease(top);
@@ -119,6 +124,7 @@ export function Deck({
           onLater={onLater}
           onRelease={() => onRelease(top)}
           onOpen={() => onOpen(top)}
+          onFlyOff={() => setFlyingId(top.id)}
         >
           <ItemCard item={top} tint={tint} />
         </SwipeCard>
@@ -126,6 +132,7 @@ export function Deck({
       <div className="flex w-full max-w-110 items-center justify-between gap-2.5">
         <button
           type="button"
+          disabled={busy}
           onClick={() => onRelease(top)}
           className={SIDE_BUTTON}
         >
@@ -135,6 +142,7 @@ export function Deck({
         {shelfFull ? (
           <button
             type="button"
+            disabled={busy}
             onClick={() => onOpen(top)}
             aria-label="In progress is full. Swap an item out to open this one."
             className={cn(WARN_BUTTON, "h-14 flex-1 md:h-auto md:flex-none")}
@@ -144,6 +152,7 @@ export function Deck({
         ) : (
           <button
             type="button"
+            disabled={busy}
             onClick={() => onOpen(top)}
             className={cn(
               PRIMARY_BUTTON,
@@ -153,7 +162,12 @@ export function Deck({
             Open now
           </button>
         )}
-        <button type="button" onClick={onLater} className={SIDE_BUTTON}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onLater}
+          className={SIDE_BUTTON}
+        >
           <span className="sr-only md:not-sr-only">Later</span>
           <span aria-hidden="true">→</span>
         </button>
