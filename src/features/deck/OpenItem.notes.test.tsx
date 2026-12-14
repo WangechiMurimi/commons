@@ -139,5 +139,19 @@ describe("OpenItem notes", () => {
       ).toHaveValue("Don't lose me");
       expect(onDone).not.toHaveBeenCalled();
     });
+
+    it("keeps focus in the text box after a failed add, and ties the error to it", async () => {
+      const { user } = await finish({
+        onAddToNote: vi.fn().mockRejectedValue(new Error("offline")),
+      });
+      const box = screen.getByRole("textbox", { name: /anything to add/i });
+      await user.type(box, "Try again");
+      await user.click(screen.getByRole("button", { name: "Add to note" }));
+
+      const alert = await screen.findByRole("alert");
+      expect(box).toHaveFocus();
+      expect(box).toBeInvalid();
+      expect(box).toHaveAccessibleDescription(alert.textContent ?? "");
+    });
   });
 });
