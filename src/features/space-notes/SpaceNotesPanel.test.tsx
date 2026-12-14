@@ -95,6 +95,18 @@ describe("SpaceNotesPanel", () => {
     ).toBeNull();
   });
 
+  it("marks an in-progress item the source no longer has", () => {
+    setup({
+      shelf: [{ ...stopped, goneAt: "2026-12-10T08:00:00.000Z" }],
+    });
+    expect(screen.getByText(/gone from the source/i)).toBeVisible();
+  });
+
+  it("does not mark an item that is still there", () => {
+    setup();
+    expect(screen.queryByText(/gone from the source/i)).toBeNull();
+  });
+
   describe("autosave", () => {
     beforeEach(() => {
       vi.useFakeTimers({ shouldAdvanceTime: true });

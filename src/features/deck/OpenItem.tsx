@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { embedFor } from "@/features/items/embed";
 import type { Embed } from "@/features/items/embed";
@@ -55,10 +55,16 @@ function LinkOut({ item, children }: { item: Item; children: ReactNode }) {
 // The player loads only after a tap, so opening an item contacts no provider.
 function Player({ item, embed }: { item: Item; embed: Embed }) {
   const [playing, setPlaying] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+  // The Play button unmounts as the player mounts, so focus follows it (WCAG 2.4.3).
+  useEffect(() => {
+    if (playing) frame.current?.focus();
+  }, [playing]);
   if (playing)
     return (
       <>
         <iframe
+          ref={frame}
           src={embed.src}
           title={`${item.title} (${embed.provider} player)`}
           sandbox={SANDBOX}
