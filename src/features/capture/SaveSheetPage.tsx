@@ -173,7 +173,8 @@ function SaveForm({
     }
     // The note goes into the space note under the saved item's title and link (CAP-4). If that
     // fails the link is still saved, and the text is kept on the confirmation.
-    const text = note.trim();
+    // A collapsed note is out of sight, so it is not sent; the text stays for reopening.
+    const text = noteOpen ? note.trim() : "";
     setKeptNote(null);
     if (text) {
       try {
