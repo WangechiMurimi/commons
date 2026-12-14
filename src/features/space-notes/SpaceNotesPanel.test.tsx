@@ -207,6 +207,81 @@ describe("SpaceNotesPanel", () => {
     );
   });
 
+  describe("an entry added from a card while the panel is open", () => {
+    const BASE = "First thought.\n\nSecond thought.";
+    const APPENDED = `${BASE}\n\nFrom "A card" · https://example.com/a\nWhy I kept it`;
+    const cacheBecomes = (
+      client: { setQueryData: (key: string[], value: unknown) => unknown },
+      body: string,
+    ) =>
+      act(() =>
+        client.setQueryData(["space-note", SPACE_ID], {
+          spaceId: SPACE_ID,
+          body,
+          updatedAt: "2026-12-02T09:00:00.000Z",
+        }),
+      );
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("keeps unsaved typing and adds the entry after it, so autosave loses neither", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { repository, client } = setup();
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, " More.");
+      cacheBecomes(client, APPENDED);
+
+      const both = `${BASE} More.\n\nFrom "A card" · https://example.com/a\nWhy I kept it`;
+      await waitFor(() => expect(field).toHaveValue(both));
+
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      await waitFor(() =>
+        expect(repository.save).toHaveBeenCalledWith(SPACE_ID, both),
+      );
+    });
+
+    it("does not overwrite typing with a change it can't place", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { client } = setup();
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, " More.");
+      cacheBecomes(client, "Rewritten somewhere else");
+
+      expect(field).toHaveValue(`${BASE} More.`);
+    });
+
+    it("shows the entry at once when there is nothing unsaved", async () => {
+      const { client } = setup();
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      cacheBecomes(client, APPENDED);
+      await waitFor(() => expect(field).toHaveValue(APPENDED));
+    });
+
+    it("does not add the panel's own saved text a second time", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { repository } = setup();
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, " More");
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      await waitFor(() => expect(repository.save).toHaveBeenCalledTimes(1));
+      await user.type(field, "!");
+      expect(field).toHaveValue(`${BASE} More!`);
+    });
+  });
+
   it("shows the shelf with stop points and resumes an item", async () => {
     const user = userEvent.setup();
     const { onResume } = setup();
