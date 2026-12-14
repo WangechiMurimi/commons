@@ -223,7 +223,7 @@ function AddFeedForm({
         </div>
         <Button
           type="submit"
-          disabled={addFeed.isPending || noSpaces}
+          disabled={addFeed.isPending || loading || noSpaces}
           className={PILL}
         >
           Add feed
@@ -350,7 +350,7 @@ function RemoveConfirm({
         }}
         className={PILL}
       >
-        Yes, remove
+        {removeFeed.isPending ? "Removing…" : "Yes, remove"}
       </Button>
     </div>
   );

@@ -266,7 +266,7 @@ describe("FeedsPage", () => {
     expect(screen.getByRole("option", { name: "Reading" })).toBeInTheDocument();
   });
 
-  it("doesn't say there is no space, or disable Add, while spaces load", async () => {
+  it("doesn't say there is no space, and holds Add back, while spaces load", async () => {
     await renderAt("/feeds", {
       feedsRepository: createInMemoryFeedsRepository(),
       spacesRepository: {
@@ -278,7 +278,7 @@ describe("FeedsPage", () => {
     expect(
       screen.queryByRole("link", { name: "Create a space first" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add feed" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add feed" })).toBeDisabled();
   });
 
   it("falls back to the first space when the chosen one is gone, and submits that", async () => {
@@ -349,6 +349,7 @@ describe("FeedsPage", () => {
       await user.click(yes);
       expect(yes).toHaveFocus();
       expect(yes).toHaveAttribute("aria-disabled", "true");
+      expect(yes).toHaveTextContent("Removing…");
     });
 
     it("moves focus to Keep when removing fails", async () => {
