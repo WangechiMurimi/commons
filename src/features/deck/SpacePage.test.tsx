@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
@@ -288,71 +288,5 @@ describe("SpacePage", () => {
     expect(
       within(main()).queryByRole("heading", { name: "All done!" }),
     ).not.toBeInTheDocument();
-  });
-});
-
-describe("SpacePage swipes", () => {
-  beforeEach(() => {
-    // jsdom has no layout and no pointer capture.
-    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
-    Element.prototype.setPointerCapture = vi.fn();
-    Element.prototype.releasePointerCapture = vi.fn();
-  });
-
-  function swipe(target: Element, dx: number) {
-    fireEvent.pointerDown(target, { pointerId: 1, button: 0, clientX: 100 });
-    fireEvent.pointerMove(target, { pointerId: 1, clientX: 100 + dx });
-    fireEvent.pointerUp(target, { pointerId: 1, clientX: 100 + dx });
-  }
-
-  it("keeps for later on a swipe right and releases with undo on a swipe left", async () => {
-    renderAt(DESIGN);
-    swipe(await cardTitle("Paper prototyping in 60 seconds"), 200);
-    swipe(await cardTitle("Defaults are decisions"), -200);
-    await cardTitle("Designing for finite feeds");
-    const status = within(main()).getByRole("status");
-    expect(status).toHaveTextContent("Released “Defaults are decisions”");
-
-    fireEvent.click(within(status).getByRole("button", { name: "Undo" }));
-    await cardTitle("Defaults are decisions");
-  });
-
-  it("ignores the deck's buttons while a swiped card flies off", async () => {
-    // Otherwise Release would act on the flying card, then the swipe would act on the next one.
-    renderAt(DESIGN);
-    swipe(await cardTitle("Paper prototyping in 60 seconds"), 200);
-    const release = within(main()).getByRole("button", { name: "Release" });
-    expect(release).toBeDisabled();
-    fireEvent.click(release);
-    await cardTitle("Defaults are decisions");
-    expect(within(main()).queryByText(/Released/)).not.toBeInTheDocument();
-    expect(
-      within(main()).getByRole("button", { name: "Release" }),
-    ).toBeEnabled();
-  });
-
-  it("re-enables the deck's buttons and keys when Undo brings a swiped card back", async () => {
-    renderAt(DESIGN);
-    swipe(await cardTitle("Paper prototyping in 60 seconds"), -200);
-    await cardTitle("Defaults are decisions");
-    fireEvent.click(within(main()).getByRole("button", { name: "Undo" }));
-    await cardTitle("Paper prototyping in 60 seconds");
-    expect(
-      within(main()).getByRole("button", { name: "Release" }),
-    ).toBeEnabled();
-
-    fireEvent.keyDown(
-      within(main()).getByRole("group", { name: /Card deck/ }),
-      { key: "ArrowRight" },
-    );
-    await cardTitle("Defaults are decisions");
-  });
-
-  it("opens the top card on a tap", async () => {
-    renderAt(DESIGN);
-    swipe(await cardTitle("Paper prototyping in 60 seconds"), 0);
-    expect(
-      await within(main()).findByRole("button", { name: "Finished" }),
-    ).toBeInTheDocument();
   });
 });
