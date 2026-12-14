@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createInMemorySpacesRepository } from "@/features/spaces/spaces-repository";
 import type { Space } from "@/features/spaces/space-schema";
@@ -37,18 +37,20 @@ async function open(
   opts: { feeds?: Feed[]; spaces?: Space[]; repository?: FeedsRepository } = {},
 ) {
   const user = userEvent.setup();
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const spacesRepository = createInMemorySpacesRepository({
+    seed: opts.spaces ?? [READING, TRAVELS],
+  });
   await renderAt("/feeds", {
-    queryClient: new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    }),
+    queryClient,
     feedsRepository:
       opts.repository ?? createInMemoryFeedsRepository({ seed: opts.feeds }),
-    spacesRepository: createInMemorySpacesRepository({
-      seed: opts.spaces ?? [READING, TRAVELS],
-    }),
+    spacesRepository,
   });
   await screen.findByRole("heading", { name: "Feeds" });
-  return user;
+  return Object.assign(user, { queryClient, spacesRepository });
 }
 
 describe("FeedsPage", () => {
@@ -90,7 +92,10 @@ describe("FeedsPage", () => {
       await screen.findByLabelText("Feed URL"),
       "https://news.example/atom.xml",
     );
-    await user.selectOptions(screen.getByLabelText("Space"), "Our travels");
+    await user.selectOptions(
+      screen.getByLabelText("Space"),
+      "Our travels (shared)",
+    );
     await user.click(screen.getByRole("button", { name: "Add feed" }));
 
     const item = await screen.findByRole("listitem");
@@ -137,7 +142,10 @@ describe("FeedsPage", () => {
   it("allows the same feed in a different space", async () => {
     const user = await open({ feeds: [feed()] });
     await user.type(await screen.findByLabelText("Feed URL"), URL_A);
-    await user.selectOptions(screen.getByLabelText("Space"), "Our travels");
+    await user.selectOptions(
+      screen.getByLabelText("Space"),
+      "Our travels (shared)",
+    );
     await user.click(screen.getByRole("button", { name: "Add feed" }));
     await waitFor(() =>
       expect(screen.getAllByRole("listitem")).toHaveLength(2),
@@ -178,7 +186,7 @@ describe("FeedsPage", () => {
     });
     await user.click(remove);
 
-    const confirm = screen.getByRole("alertdialog", {
+    const confirm = screen.getByRole("group", {
       name: "Remove Example Weekly",
     });
     const keep = within(confirm).getByRole("button", { name: "Keep" });
@@ -239,5 +247,118 @@ describe("FeedsPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not load your feeds. Please refresh the page.",
     );
+  });
+
+  it("marks shared spaces in the picker, so same-named spaces differ", async () => {
+    await open({
+      spaces: [
+        READING,
+        {
+          ...TRAVELS,
+          id: "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+          name: "Reading",
+        },
+      ],
+    });
+    expect(
+      await screen.findByRole("option", { name: "Reading (shared)" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Reading" })).toBeInTheDocument();
+  });
+
+  it("doesn't say there is no space, or disable Add, while spaces load", async () => {
+    await renderAt("/feeds", {
+      feedsRepository: createInMemoryFeedsRepository(),
+      spacesRepository: {
+        ...createInMemorySpacesRepository(),
+        list: () => new Promise(() => {}),
+      },
+    });
+    await screen.findByRole("heading", { name: "Feeds" });
+    expect(
+      screen.queryByRole("link", { name: "Create a space first" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add feed" })).toBeEnabled();
+  });
+
+  it("falls back to the first space when the chosen one is gone, and submits that", async () => {
+    const user = await open();
+    await user.selectOptions(
+      await screen.findByLabelText("Space"),
+      "Our travels (shared)",
+    );
+    await act(async () => {
+      await user.spacesRepository.remove(TRAVELS.id);
+      await user.queryClient.invalidateQueries({ queryKey: ["spaces"] });
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText("Space")).toHaveDisplayValue("Reading"),
+    );
+    await user.type(screen.getByLabelText("Feed URL"), URL_A);
+    await user.click(screen.getByRole("button", { name: "Add feed" }));
+    expect(await screen.findByRole("listitem")).toHaveTextContent(
+      "Goes to Reading",
+    );
+  });
+
+  it("labels no field with the Create a space link", async () => {
+    await open({ spaces: [] });
+    await screen.findByRole("link", { name: "Create a space first" });
+    expect(screen.queryByLabelText("Space")).not.toBeInTheDocument();
+    expect(screen.getByText("Space").tagName).not.toBe("LABEL");
+  });
+
+  describe("removal confirmation", () => {
+    async function confirming(repository?: FeedsRepository) {
+      const user = await open({
+        repository:
+          repository ?? createInMemoryFeedsRepository({ seed: [feed()] }),
+      });
+      await user.click(
+        await screen.findByRole("button", { name: `Remove ${URL_A}` }),
+      );
+      return user;
+    }
+
+    it("is an inline group described by its message", async () => {
+      await confirming();
+      const group = screen.getByRole("group", { name: `Remove ${URL_A}` });
+      expect(group).toHaveAccessibleDescription(
+        "Posts from this feed stop arriving. Items already saved stay.",
+      );
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    it("treats Escape as Keep", async () => {
+      const user = await confirming();
+      await user.keyboard("{Escape}");
+      expect(
+        screen.queryByRole("group", { name: `Remove ${URL_A}` }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: `Remove ${URL_A}` }),
+      ).toHaveFocus();
+    });
+
+    it("keeps focus on the button while removing", async () => {
+      const user = await confirming({
+        ...createInMemoryFeedsRepository({ seed: [feed()] }),
+        remove: () => new Promise(() => {}),
+      });
+      const yes = screen.getByRole("button", { name: "Yes, remove" });
+      await user.click(yes);
+      expect(yes).toHaveFocus();
+      expect(yes).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("moves focus to Keep when removing fails", async () => {
+      const user = await confirming({
+        ...createInMemoryFeedsRepository({ seed: [feed()] }),
+        remove: () => Promise.reject(new Error("boom")),
+      });
+      await user.click(screen.getByRole("button", { name: "Yes, remove" }));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Keep" })).toHaveFocus();
+    });
   });
 });
