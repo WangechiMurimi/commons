@@ -6,6 +6,7 @@ import { ResetPasswordPage } from "@/features/auth/ResetPasswordPage";
 import { SignUpPage } from "@/features/auth/SignUpPage";
 import { SaveSheetPage } from "@/features/capture/SaveSheetPage";
 import { SpacePage } from "@/features/deck/SpacePage";
+import { InvitePage } from "@/features/sharing/InvitePage";
 import { RecentlyDeletedPage } from "@/features/recently-deleted/RecentlyDeletedPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { AppShell, Workspace } from "@/features/shell/AppShell";
@@ -36,6 +37,7 @@ export function App() {
           </Route>
           <Route element={<WorkspaceLayout />}>
             <Route path="/save" element={<SaveSheetPage />} />
+            <Route path="/invite/:token" element={<InvitePage />} />
             <Route path="/spaces" element={<ManageSpacesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
