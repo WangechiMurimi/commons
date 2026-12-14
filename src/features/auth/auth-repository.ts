@@ -37,6 +37,12 @@ export interface AuthRepository {
    * only after the client has read the link, so wait for that (getSession) first.
    */
   isRecovering(): Promise<boolean>;
+  /**
+   * Ends recovery without changing the password, for when the user goes into the
+   * app instead of setting one, so the reset form can't be reopened later from this
+   * session. Keeps the session. Does nothing when not recovering.
+   */
+  endRecovery(): Promise<void>;
   getSession(): Promise<Session | null>;
   /** Called on every sign-in and sign-out. Returns an unsubscribe function. */
   onSessionChange(listener: SessionListener): () => void;
@@ -118,6 +124,9 @@ export function createInMemoryAuthRepository(
     },
     async isRecovering() {
       return recovering;
+    },
+    async endRecovery() {
+      recovering = false;
     },
     async getSession() {
       return session;

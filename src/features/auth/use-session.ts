@@ -37,6 +37,17 @@ export function useSession(): SessionState {
   return state;
 }
 
+/**
+ * Ends a password reset link's recovery once a signed-in user is inside the app,
+ * so the reset form only works straight after the link. Safe to repeat.
+ */
+export function useEndRecovery(signedIn: boolean) {
+  const repository = useAuthRepository("useEndRecovery");
+  useEffect(() => {
+    if (signedIn) void repository.endRecovery().catch(() => {});
+  }, [repository, signedIn]);
+}
+
 type RecoveryState = { isLoading: boolean; isRecovering: boolean };
 
 /** Whether this visit came from a password reset link, read once on arrival. */

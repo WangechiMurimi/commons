@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
-import { useSession } from "./use-session";
+import { useEndRecovery, useSession } from "./use-session";
 
 /** Renders its child routes only with a session; otherwise sends the visitor to sign in. */
 export function RequireAuth() {
@@ -9,6 +9,9 @@ export function RequireAuth() {
   // Set once a session has been seen here, so losing it later means the user signed out.
   const [hadSession, setHadSession] = useState(false);
   if (session && !hadSession) setHadSession(true);
+  // The reset page sits outside this guard, so reaching any page in here means the
+  // user chose the app over setting a new password.
+  useEndRecovery(session !== null);
 
   if (isLoading) {
     // Nothing visible, so a signed-in user doesn't see the sign-in page flash past.
