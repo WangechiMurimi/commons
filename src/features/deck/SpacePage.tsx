@@ -12,6 +12,7 @@ import {
 } from "@/features/items/use-items";
 import { Workspace } from "@/features/shell/AppShell";
 import { SpaceNotesPanel } from "@/features/space-notes/SpaceNotesPanel";
+import { useNoteAuthor } from "@/features/space-notes/use-note-author";
 import { useAppendSpaceNote } from "@/features/space-notes/use-space-note";
 import type { Space } from "@/features/spaces/space-schema";
 import { useSpaces } from "@/features/spaces/use-spaces";
@@ -90,6 +91,7 @@ function SpaceWorkspace({
   const markUnfinished = useMarkUnfinished();
   const setBack = useSetBackItem();
   const appendNote = useAppendSpaceNote();
+  const author = useNoteAuthor(space);
 
   const shelfFull = inProgress.length >= SHELF_SIZE;
   const openedItem = opened && items?.find((i) => i.id === opened.id);
@@ -140,7 +142,7 @@ function SpaceWorkspace({
   async function addToNote(item: Item, text: string) {
     await appendNote.mutateAsync({
       spaceId: space.id,
-      entry: { text, title: item.title, url: item.url },
+      entry: { text, title: item.title, url: item.url, ...author },
     });
   }
 

@@ -13,6 +13,7 @@ import {
 } from "@/features/items/rules";
 import { useItems, useSaveItem } from "@/features/items/use-items";
 import { noteFailureReason } from "@/features/space-notes/note-failure";
+import { useNoteAuthor } from "@/features/space-notes/use-note-author";
 import { useAppendSpaceNote } from "@/features/space-notes/use-space-note";
 import { SpaceSwatch } from "@/features/spaces/SpaceSwatch";
 import { personalSlotsUsed } from "@/features/spaces/space-counts";
@@ -134,6 +135,7 @@ function SaveForm({
     spaces.find((s) => s.id === picked) ??
     spaces.find((s) => !isFull(s)) ??
     spaces[0];
+  const author = useNoteAuthor(current);
   const preview = previewFromUrl(link);
   const isDuplicate =
     !!preview &&
@@ -186,7 +188,7 @@ function SaveForm({
       try {
         await appendNote.mutateAsync({
           spaceId: current.id,
-          entry: { text, title: item.title, url: item.url },
+          entry: { text, title: item.title, url: item.url, ...author },
         });
       } catch (failure) {
         setKeptNote({ text, reason: noteFailureReason(failure) });
