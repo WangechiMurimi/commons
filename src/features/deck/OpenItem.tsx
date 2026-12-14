@@ -32,6 +32,13 @@ export type OpenItemProps = {
   onDone: () => void;
 };
 
+// Full class names so Tailwind finds them. Spotify's compact player is 152px tall.
+const FRAME_SHAPE: Record<Embed["shape"], string> = {
+  video: "aspect-video",
+  portrait: "aspect-9/16 mx-auto max-w-72",
+  audio: "h-38",
+};
+
 const LINK_OUT = "noopener noreferrer";
 
 // The narrowest sandbox the providers' players work in: scripts and their own origin to
@@ -71,7 +78,7 @@ function Player({ item, embed }: { item: Item; embed: Embed }) {
           allow="autoplay; encrypted-media; fullscreen"
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
-          className="bg-card aspect-video w-full rounded-lg"
+          className={cn("bg-card w-full rounded-lg", FRAME_SHAPE[embed.shape])}
         />
         <LinkOut item={item}>Open on {item.source}</LinkOut>
       </>

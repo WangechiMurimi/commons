@@ -82,12 +82,47 @@ describe("OpenItem embeds", () => {
     expect(link).toHaveAttribute("target", "_blank");
   });
 
+  it("plays a TikTok in a portrait frame, a Spotify episode in a short one", async () => {
+    const tiktok = testItem("tk", {
+      kind: "video",
+      title: "Paper prototyping",
+      source: "TikTok",
+      url: "https://www.tiktok.com/@scout2015/video/6718335390845095173",
+    });
+    const view = renderOpen({ item: tiktok });
+    await userEvent.click(
+      screen.getByRole("button", { name: /play here through tiktok/i }),
+    );
+    const frame = screen.getByTitle("Paper prototyping (TikTok player)");
+    expect(frame).toHaveAttribute(
+      "src",
+      "https://www.tiktok.com/player/v1/6718335390845095173",
+    );
+    expect(frame).toHaveClass("aspect-9/16");
+    view.unmount();
+
+    renderOpen({
+      item: testItem("sp", {
+        kind: "audio",
+        title: "Calm technology",
+        source: "Podcast",
+        url: "https://open.spotify.com/episode/512ojhOuo1ktJprKbVcKyQ",
+      }),
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: /play here through spotify/i }),
+    );
+    expect(screen.getByTitle("Calm technology (Spotify player)")).toHaveClass(
+      "h-38",
+    );
+  });
+
   it("shows a link card when no embed applies", () => {
     const item = testItem("tt", {
       kind: "video",
       title: "A clip",
       source: "TikTok",
-      url: "https://www.tiktok.com/@a/video/1",
+      url: "https://vm.tiktok.com/ZMabc123/",
       note: "For the garden idea",
     });
     const { container } = renderOpen({ item });

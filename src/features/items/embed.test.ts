@@ -7,63 +7,73 @@ describe("embedFor", () => {
       "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s",
       "YouTube",
       "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+      "video",
     ],
     [
       "a mobile YouTube link",
       "https://m.youtube.com/watch?v=dQw4w9WgXcQ",
       "YouTube",
       "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+      "video",
     ],
     [
       "a youtu.be link",
       "https://youtu.be/dQw4w9WgXcQ?si=abc",
       "YouTube",
       "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+      "video",
     ],
     [
       "a YouTube short",
       "https://www.youtube.com/shorts/dQw4w9WgXcQ",
       "YouTube",
       "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+      "video",
     ],
     [
-      "a Vimeo link",
-      "https://vimeo.com/76979871",
-      "Vimeo",
-      "https://player.vimeo.com/video/76979871",
+      "a TikTok video",
+      "https://www.tiktok.com/@scout2015/video/6718335390845095173?lang=en",
+      "TikTok",
+      "https://www.tiktok.com/player/v1/6718335390845095173",
+      "portrait",
     ],
     [
-      "an unlisted Vimeo link, keeping its hash",
-      "https://vimeo.com/76979871/abcdef0123",
-      "Vimeo",
-      "https://player.vimeo.com/video/76979871?h=abcdef0123",
+      "a TikTok link without www",
+      "https://tiktok.com/@scout2015/video/6718335390845095173",
+      "TikTok",
+      "https://www.tiktok.com/player/v1/6718335390845095173",
+      "portrait",
     ],
     [
-      "a Vimeo player link with a hash",
-      "https://player.vimeo.com/video/76979871?h=abcdef0123",
-      "Vimeo",
-      "https://player.vimeo.com/video/76979871?h=abcdef0123",
+      "a TikTok player link",
+      "https://www.tiktok.com/player/v1/6718335390845095173?music_info=1",
+      "TikTok",
+      "https://www.tiktok.com/player/v1/6718335390845095173",
+      "portrait",
     ],
     [
-      "a Spotify track",
-      "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=x",
-      "Spotify",
-      "https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC",
-    ],
-    [
-      "a Spotify episode with a locale prefix",
-      "https://open.spotify.com/intl-de/episode/512ojhOuo1ktJprKbVcKyQ",
+      "a Spotify episode",
+      "https://open.spotify.com/episode/512ojhOuo1ktJprKbVcKyQ?si=x",
       "Spotify",
       "https://open.spotify.com/embed/episode/512ojhOuo1ktJprKbVcKyQ",
+      "audio",
     ],
     [
-      "a SoundCloud track",
-      "https://soundcloud.com/forss/flickermood?utm_source=x",
-      "SoundCloud",
-      `https://w.soundcloud.com/player/?url=${encodeURIComponent("https://soundcloud.com/forss/flickermood")}`,
+      "a Spotify show with a locale prefix",
+      "https://open.spotify.com/intl-de/show/4rOoJ6Egrf8K2IrywzwOMk",
+      "Spotify",
+      "https://open.spotify.com/embed/show/4rOoJ6Egrf8K2IrywzwOMk",
+      "audio",
     ],
-  ])("maps %s", (_, url, provider, src) => {
-    expect(embedFor(url)).toEqual({ provider, src });
+    [
+      "a Spotify embed link",
+      "https://open.spotify.com/embed/episode/512ojhOuo1ktJprKbVcKyQ",
+      "Spotify",
+      "https://open.spotify.com/embed/episode/512ojhOuo1ktJprKbVcKyQ",
+      "audio",
+    ],
+  ])("maps %s", (_, url, provider, src, shape) => {
+    expect(embedFor(url)).toEqual({ provider, src, shape });
   });
 
   it.each([
@@ -86,14 +96,44 @@ describe("embedFor", () => {
       "a YouTube id with odd characters",
       "https://www.youtube.com/watch?v=abc%22%3E%3Cx",
     ],
+    ["a TikTok profile", "https://www.tiktok.com/@scout2015"],
     [
-      "a Vimeo link with a malformed hash",
-      "https://vimeo.com/76979871/not-a-hash",
+      "a TikTok id that is not a number",
+      "https://www.tiktok.com/@scout2015/video/abc123",
     ],
-    ["a Vimeo page with no id", "https://vimeo.com/channels/staffpicks"],
+    ["a TikTok short link (vm)", "https://vm.tiktok.com/ZMabc123/"],
+    ["a TikTok short link (vt)", "https://vt.tiktok.com/ZSabc123/"],
+    [
+      "a Spotify track",
+      "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+    ],
+    [
+      "a Spotify album",
+      "https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC",
+    ],
+    [
+      "a Spotify playlist",
+      "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+    ],
+    [
+      "a Spotify artist",
+      "https://open.spotify.com/artist/4uLU6hMCjMI75M1A2tKUQC",
+    ],
+    [
+      "a Spotify track embed",
+      "https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC",
+    ],
     ["a Spotify user page", "https://open.spotify.com/user/someone"],
-    ["a SoundCloud profile", "https://soundcloud.com/forss"],
-    ["a SoundCloud discover page", "https://soundcloud.com/discover/sets"],
+    [
+      "a Spotify id of the wrong length",
+      "https://open.spotify.com/episode/abc",
+    ],
+    // Instagram and Threads wait for the server oEmbed service (#33): Meta documents no iframe URL.
+    ["an Instagram post", "https://www.instagram.com/p/CzAbCdEfGhI/"],
+    ["an Instagram reel", "https://www.instagram.com/reel/CzAbCdEfGhI/"],
+    ["an Instagram profile", "https://www.instagram.com/someone"],
+    ["a Vimeo video", "https://vimeo.com/76979871"],
+    ["a SoundCloud track", "https://soundcloud.com/forss/flickermood"],
     ["text that is not a URL", "not a url"],
   ])("gives no embed for %s", (_, url) => {
     expect(embedFor(url)).toBeNull();
@@ -104,8 +144,7 @@ describe("EMBED_FRAME_ORIGINS", () => {
   it("lists the origin of every embed this maps to, and nothing else", () => {
     expect([...EMBED_FRAME_ORIGINS].sort()).toEqual([
       "https://open.spotify.com",
-      "https://player.vimeo.com",
-      "https://w.soundcloud.com",
+      "https://www.tiktok.com",
       "https://www.youtube-nocookie.com",
     ]);
   });
