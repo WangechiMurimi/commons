@@ -139,11 +139,8 @@ describe("SpacePage with a gone item", () => {
     );
     if (!shelved) throw new Error("The demo Design shelf is empty");
     const itemsRepository = createInMemoryItemsRepository({
-      // Reaching the shelf spends the not-finished month, so shelving it again adds none.
       seed: DEMO_ITEMS.map((i) =>
-        i.id === shelved.id
-          ? { ...i, goneAt: GONE_AT, notFinishedBonusUsed: true }
-          : i,
+        i.id === shelved.id ? { ...i, goneAt: GONE_AT } : i,
       ),
     });
     await renderAt(`/s/${DEMO_SPACE_IDS.design}`, { itemsRepository });
