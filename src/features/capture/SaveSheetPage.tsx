@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { Bookmarklet } from "./Bookmarklet";
 import { previewFromUrl } from "./link-preview";
 import type { LinkPreview } from "./link-preview";
-import { linkFromShareParams } from "./share-params";
+import { linkFromShareParams, titleFromShareParams } from "./share-params";
 
 // TODO(LIFE-5): shared spaces get their own limit; reuse the personal number until it is decided.
 const SHARED_CAPACITY = PERSONAL_CAPACITY;
@@ -53,6 +53,7 @@ export function SaveSheetPage() {
         spaces={spaces.data}
         items={items.data}
         defaultLink={linkFromShareParams(params)}
+        sharedTitle={titleFromShareParams(params)}
       />
     </PageFrame>
   );
@@ -89,10 +90,12 @@ function SaveForm({
   spaces,
   items,
   defaultLink,
+  sharedTitle,
 }: {
   spaces: Space[];
   items: Items;
   defaultLink: string;
+  sharedTitle: string | null;
 }) {
   const saveItem = useSaveItem();
   const radioName = useId();
@@ -113,7 +116,12 @@ function SaveForm({
     spaces.find((s) => s.id === picked) ??
     spaces.find((s) => !isFull(s)) ??
     spaces[0];
-  const preview = previewFromUrl(link);
+  const guessed = previewFromUrl(link);
+  // The shared title describes the shared link only, not one typed over it.
+  const preview =
+    guessed && sharedTitle && guessed.url === previewFromUrl(defaultLink)?.url
+      ? { ...guessed, title: sharedTitle }
+      : guessed;
   const isDuplicate =
     !!preview &&
     !!current &&

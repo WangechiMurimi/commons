@@ -1,4 +1,5 @@
-import { linkFromShareParams } from "./share-params";
+import { MAX_TITLE_LENGTH } from "@/features/items/item-schema";
+import { linkFromShareParams, titleFromShareParams } from "./share-params";
 
 const at = (query: string) => linkFromShareParams(new URLSearchParams(query));
 
@@ -96,5 +97,30 @@ describe("linkFromShareParams", () => {
     ["repeated empty params", "url=&text=&title="],
   ])("returns an empty link for %s", (_, query) => {
     expect(at(query)).toBe("");
+  });
+});
+
+describe("titleFromShareParams", () => {
+  const titleAt = (query: string) =>
+    titleFromShareParams(new URLSearchParams(query));
+
+  it("trims the shared title and collapses its whitespace", () => {
+    expect(titleAt("title=++A+talk%0A+on%09slow+design++")).toBe(
+      "A talk on slow design",
+    );
+  });
+
+  it("caps the title at the length an item allows", () => {
+    const title = titleAt(`title=${"a".repeat(MAX_TITLE_LENGTH + 20)}`);
+    expect(title).toBe("a".repeat(MAX_TITLE_LENGTH));
+  });
+
+  it.each([
+    ["no title", ""],
+    ["a blank title", "title=+++"],
+    ["a title that is a link", "title=https://example.com/t"],
+    ["a title that is a link without a scheme", "title=www.example.com/t"],
+  ])("returns null for %s", (_, query) => {
+    expect(titleAt(query)).toBeNull();
   });
 });
