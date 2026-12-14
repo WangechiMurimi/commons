@@ -2,7 +2,13 @@ import { useReducer } from "react";
 import type { Item } from "@/features/items/item-schema";
 import { byUrgency } from "@/features/items/rules";
 
-type Undo = { id: string; index: number; title: string };
+type Undo = {
+  id: string;
+  index: number;
+  title: string;
+  /** Set when the item was released from the in-progress shelf; Undo shelves it again here. */
+  stop?: string;
+};
 
 type DeckState = {
   /** The session's card order. Ids that stop waiting drop out when the deck is arranged. */
@@ -16,7 +22,13 @@ type DeckState = {
 
 type DeckAction =
   | { type: "later"; ids: string[] }
-  | { type: "release"; ids: string[]; id: string; title: string }
+  | {
+      type: "release";
+      ids: string[];
+      id: string;
+      title: string;
+      stop?: string;
+    }
   | { type: "undo"; ids: string[] }
   | { type: "take"; ids: string[]; id: string }
   | { type: "putBack"; ids: string[]; id: string }
@@ -46,6 +58,19 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
       };
     }
     case "release": {
+      // A shelf item was never in the deck. Dismissing it keeps it from being dealt in
+      // while Undo restores it and then shelves it again.
+      if (action.stop !== undefined)
+        return {
+          ...state,
+          dismissed: [...without(state.dismissed, action.id), action.id],
+          undo: {
+            id: action.id,
+            index: 0,
+            title: action.title,
+            stop: action.stop,
+          },
+        };
       const found = action.ids.indexOf(action.id);
       // An open item was taken out of the deck, so it is only known as dismissed;
       // undoing its release puts it back on top.
@@ -60,6 +85,7 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
     case "undo": {
       const { undo } = state;
       if (!undo) return state;
+      if (undo.stop !== undefined) return { ...state, undo: null };
       const order = without(action.ids, undo.id);
       order.splice(undo.index, 0, undo.id);
       return {
@@ -133,7 +159,13 @@ export function useDeck(waiting: Item[]) {
     undo: state.undo,
     later: () => dispatch({ type: "later", ids }),
     release: (item: Item) =>
-      dispatch({ type: "release", ids, id: item.id, title: item.title }),
+      dispatch({
+        type: "release",
+        ids,
+        id: item.id,
+        title: item.title,
+        stop: item.status === "in-progress" ? (item.stop ?? "") : undefined,
+      }),
     undoRelease: () => dispatch({ type: "undo", ids }),
     take: (id: string) => dispatch({ type: "take", ids, id }),
     putBack: (id: string) => dispatch({ type: "putBack", ids, id }),
