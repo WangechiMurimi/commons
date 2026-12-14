@@ -5,8 +5,15 @@ import {
   createInMemoryAuthRepository,
 } from "./auth-repository";
 
-describeAuthRepositoryContract("in-memory", () =>
-  createInMemoryAuthRepository(),
+describeAuthRepositoryContract(
+  "in-memory",
+  () => createInMemoryAuthRepository(),
+  async (email, password) =>
+    createInMemoryAuthRepository({
+      accounts: [{ email, password }],
+      signedInAs: email,
+      recovering: true,
+    }),
 );
 
 const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
@@ -98,6 +105,12 @@ describe("createInMemoryAuthRepository signedInAs", () => {
         password: "correct-horse",
       }),
     ).toEqual(first);
+  });
+
+  it("can only start recovering when signed in", () => {
+    expect(() =>
+      createInMemoryAuthRepository({ accounts, recovering: true }),
+    ).toThrow();
   });
 
   it("refuses an account it does not hold", () => {

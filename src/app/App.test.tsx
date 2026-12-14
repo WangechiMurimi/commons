@@ -12,7 +12,8 @@ describe("App routes", () => {
     ["/login", "Welcome back", "Sign in"],
     ["/signup", "Create your account", "Create an account"],
     ["/forgot-password", "Reset your password", "Forgot password"],
-    ["/reset-password", "Choose a new password", "Choose a new password"],
+    // Without a reset link the page explains itself instead of offering the form.
+    ["/reset-password", "This link doesn't work", "Choose a new password"],
   ])("renders %s with its heading and title", async (path, heading, title) => {
     await renderAt(path);
     expect(
@@ -25,7 +26,7 @@ describe("App routes", () => {
     ["/login", "Welcome back"],
     ["/signup", "Create your account"],
     ["/forgot-password", "Reset your password"],
-    ["/reset-password", "Choose a new password"],
+    ["/reset-password", "This link doesn't work"],
   ])("keeps %s open to a signed-out visitor", async (path, heading) => {
     await renderAt(path, { authRepository: createInMemoryAuthRepository() });
     expect(

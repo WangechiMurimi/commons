@@ -24,6 +24,14 @@ test("says the same for an email with no account", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
+test("doesn't offer a new password without a reset link", async ({ page }) => {
+  await page.goto("/reset-password");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "This link doesn't work" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("New password")).toHaveCount(0);
+});
+
 test("goes back to sign in", async ({ page }) => {
   await page.goto("/forgot-password");
   await page.getByRole("link", { name: "Back to sign in" }).click();
@@ -35,8 +43,9 @@ test("goes back to sign in", async ({ page }) => {
 test("sets a new password from the reset link and signs in with it", async ({
   page,
 }) => {
-  // The demo starts signed in, standing in for the session the reset link opens.
-  await page.goto("/reset-password");
+  // The demo starts signed in, standing in for the session the reset link opens;
+  // the fragment marks it as a recovery session, as Supabase's link does.
+  await page.goto("/reset-password#type=recovery");
   await page.getByLabel("New password").fill("a-new-password");
   await page.getByRole("button", { name: "Update password" }).click();
   await expect(

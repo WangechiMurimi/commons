@@ -18,6 +18,12 @@ function freshEmail() {
 export function describeAuthRepositoryContract(
   name: string,
   makeRepository: () => AuthRepository,
+  /**
+   * Opens a fresh repository the way following a password reset email does, for an
+   * account that already exists with this password. On Supabase that is verifying a
+   * recovery token, which fires PASSWORD_RECOVERY.
+   */
+  followResetLink: (email: string, password: string) => Promise<AuthRepository>,
 ) {
   describe(`${name} AuthRepository contract`, () => {
     let repo: AuthRepository;
@@ -129,6 +135,35 @@ export function describeAuthRepositoryContract(
 
     it("rejects a password update without a session", async () => {
       await expect(repo.updatePassword("a-new-password")).rejects.toThrow();
+    });
+
+    it("isn't recovering after an ordinary sign-in", async () => {
+      await repo.signUp({ email: freshEmail(), password: PASSWORD });
+      expect(await repo.isRecovering()).toBe(false);
+    });
+
+    it("is recovering after following a reset link, as that account", async () => {
+      const email = freshEmail();
+      await repo.signUp({ email, password: PASSWORD });
+      const fromLink = await followResetLink(email, PASSWORD);
+      expect(await fromLink.isRecovering()).toBe(true);
+      expect(await fromLink.getSession()).toMatchObject({ email });
+    });
+
+    it("stops recovering once the new password is set", async () => {
+      const email = freshEmail();
+      await repo.signUp({ email, password: PASSWORD });
+      const fromLink = await followResetLink(email, PASSWORD);
+      await fromLink.updatePassword("a-new-password");
+      expect(await fromLink.isRecovering()).toBe(false);
+    });
+
+    it("stops recovering on sign-out", async () => {
+      const email = freshEmail();
+      await repo.signUp({ email, password: PASSWORD });
+      const fromLink = await followResetLink(email, PASSWORD);
+      await fromLink.signOut();
+      expect(await fromLink.isRecovering()).toBe(false);
     });
 
     it("rejects a short new password with a ZodError", async () => {

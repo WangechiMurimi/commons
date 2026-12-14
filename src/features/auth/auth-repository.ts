@@ -30,13 +30,23 @@ export interface AuthRepository {
    * Validates with PasswordSchema (throws ZodError); rejects when there is no session.
    */
   updatePassword(password: string): Promise<void>;
+  /**
+   * Whether this session was opened by a password reset link and its new password
+   * isn't set yet. Only then may the reset form change the password without the
+   * current one. On Supabase this follows the PASSWORD_RECOVERY event.
+   */
+  isRecovering(): Promise<boolean>;
   getSession(): Promise<Session | null>;
   /** Called on every sign-in and sign-out. Returns an unsubscribe function. */
   onSessionChange(listener: SessionListener): () => void;
 }
 
 export function createInMemoryAuthRepository(
-  opts: { accounts?: Account[]; signedInAs?: string } = {},
+  opts: {
+    accounts?: Account[];
+    signedInAs?: string;
+    recovering?: boolean;
+  } = {},
 ): AuthRepository {
   const accounts = (opts.accounts ?? []).map((a) => ({
     ...a,
@@ -56,9 +66,16 @@ export function createInMemoryAuthRepository(
     }
     session = { userId: account.userId, email: account.email };
   }
+  if (opts.recovering && !session) {
+    throw new Error(
+      "recovering needs signedInAs: a reset link opens a session",
+    );
+  }
+  let recovering = opts.recovering ?? false;
 
   function setSession<T extends Session | null>(next: T): T {
     session = next;
+    recovering = false;
     for (const listener of listeners) listener(next);
     return next;
   }
@@ -96,6 +113,10 @@ export function createInMemoryAuthRepository(
       const account = accounts.find((a) => a.userId === session?.userId);
       if (!account) throw new Error("Not signed in");
       account.password = next;
+      recovering = false;
+    },
+    async isRecovering() {
+      return recovering;
     },
     async getSession() {
       return session;

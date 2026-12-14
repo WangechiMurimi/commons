@@ -24,6 +24,10 @@ const DEMO_ACCOUNT = {
   password: "commons-demo",
 };
 
+function isRecoveryLink(hash: string) {
+  return new URLSearchParams(hash.replace(/^#/, "")).get("type") === "recovery";
+}
+
 export function AppProviders({
   children,
   authRepository,
@@ -58,6 +62,9 @@ export function AppProviders({
     createInMemoryAuthRepository({
       accounts: [DEMO_ACCOUNT],
       signedInAs: DEMO_ACCOUNT.email,
+      // Supabase's reset link ends in "#...&type=recovery"; the demo reads the same
+      // marker so the reset page can be tried without email.
+      recovering: isRecoveryLink(window.location.hash),
     }),
   );
 
