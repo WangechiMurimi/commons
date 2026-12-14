@@ -18,7 +18,8 @@ Each file records one decision: context, decision and consequences. New decision
 | [0012](0012-shared-space-sync.md)                     | Sync shared spaces by polling first, real-time later                | Proposed                  |
 | [0013](0013-load-embeds-on-tap.md)                    | Load embeds only on tap                                             | Proposed                  |
 | [0014](0014-server-side-runtime.md)                   | Server-side runtime for endpoints, fetching and jobs                | Accepted                  |
-| [0015](0015-data-model.md)                            | Data model: shared items, per-member state                          | Accepted                  |
+| [0015](0015-data-model.md)                            | Data model: shared items, per-member state                          | Partly superseded by 0019 |
 | [0016](0016-capacity-counts-in-progress-items.md)     | Count in-progress items toward capacity                             | Accepted                  |
 | [0017](0017-space-colours.md)                         | Give each space a colour from a fixed palette                       | Accepted                  |
 | [0018](0018-restoring-expired-items.md)               | Give restored expired items a short, limited extension              | Accepted                  |
+| [0019](0019-item-notes-in-the-space-note.md)          | Item notes live in the space note; no audio                         | Accepted                  |
