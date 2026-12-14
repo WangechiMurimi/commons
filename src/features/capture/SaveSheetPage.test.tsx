@@ -165,6 +165,13 @@ describe("SaveSheetPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("tells people to drag the bookmarklet to their bookmarks bar", async () => {
+    await renderAt("/save");
+    expect(
+      await screen.findByRole("link", { name: "+ Send to Commons" }),
+    ).toHaveAccessibleDescription(/Drag this to your bookmarks bar/);
+  });
+
   it("ignores a ?url= that is not an http link", async () => {
     await renderAt(`/save?url=${encodeURIComponent("javascript:alert(1)")}`);
     expect(await screen.findByLabelText("Link")).toHaveValue("");
