@@ -73,6 +73,17 @@ describe("in-memory items repository", () => {
     });
   });
 
+  it("keeps goneAt on a listed item and releases a gone item in one call", async () => {
+    const goneAt = at(-1);
+    const repo = repoWith([item(1, { goneAt })]);
+    expect(await repo.list()).toEqual([expect.objectContaining({ goneAt })]);
+    expect(await repo.release(item(1).id)).toMatchObject({
+      status: "let-go",
+      letGoReason: "Released",
+      goneAt,
+    });
+  });
+
   it("shelves an unfinished item with its stop point, newest first", async () => {
     const repo = repoWith([item(1), item(2)]);
     await repo.markUnfinished(item(2).id, "  Stopped at 04:10 ");
