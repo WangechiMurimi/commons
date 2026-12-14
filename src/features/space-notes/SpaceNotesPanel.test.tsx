@@ -378,6 +378,22 @@ describe("SpaceNotesPanel", () => {
       );
     });
 
+    it("doesn't take text from a save that failed as the place an entry begins", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { repository, client } = setup();
+      repository.save.mockRejectedValueOnce(new Error("offline"));
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, " More");
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      expect(await screen.findByText("Couldn't save")).toBeVisible();
+      // The failed text never reached the server, so this is a separate change after BASE.
+      cacheBecomes(client, `${BASE} Moreover`);
+
+      await waitFor(() => expect(field).toHaveValue(`${BASE} More Moreover`));
+    });
+
     it("does not overwrite typing with a change it can't place", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       const { client } = setup();
