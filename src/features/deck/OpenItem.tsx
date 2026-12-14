@@ -1,4 +1,7 @@
 import { useId, useState } from "react";
+import type { ReactNode } from "react";
+import { embedFor } from "@/features/items/embed";
+import type { Embed } from "@/features/items/embed";
 import type { Item } from "@/features/items/item-schema";
 import { cn } from "@/lib/utils";
 import { OUTLINE_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "./buttons";
@@ -27,6 +30,74 @@ export type OpenItemProps = {
   onAddToNote: (text: string) => void;
   onDone: () => void;
 };
+
+const LINK_OUT = "noopener noreferrer";
+
+// The narrowest sandbox the providers' players work in: scripts and their own origin to
+// run, presentation for fullscreen. No popups, forms or top-level navigation.
+const SANDBOX = "allow-scripts allow-same-origin allow-presentation";
+
+function LinkOut({ item, children }: { item: Item; children: ReactNode }) {
+  return (
+    <a
+      href={item.url}
+      target="_blank"
+      rel={LINK_OUT}
+      className={PRIMARY_BUTTON}
+    >
+      {children} <span aria-hidden="true">↗</span>
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
+
+// The player loads only after a tap, so opening an item contacts no provider.
+function Player({ item, embed }: { item: Item; embed: Embed }) {
+  const [playing, setPlaying] = useState(false);
+  if (playing)
+    return (
+      <>
+        <iframe
+          src={embed.src}
+          title={`${item.title} (${embed.provider} player)`}
+          sandbox={SANDBOX}
+          allow="autoplay; encrypted-media; fullscreen"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+          className="bg-card aspect-video w-full rounded-lg"
+        />
+        <LinkOut item={item}>Open on {item.source}</LinkOut>
+      </>
+    );
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setPlaying(true)}
+        className={cn(PRIMARY_BUTTON, "gap-3")}
+      >
+        <PlayMark className="size-8" />
+        Play here through {embed.provider}
+      </button>
+      <LinkOut item={item}>Open on {item.source}</LinkOut>
+    </>
+  );
+}
+
+function Stage({ item }: { item: Item }) {
+  if (item.kind === "article")
+    return (
+      <>
+        {item.excerpt && (
+          <p className="max-w-115 self-stretch text-left">{item.excerpt}</p>
+        )}
+        <LinkOut item={item}>Read on the source</LinkOut>
+      </>
+    );
+  const embed = embedFor(item.url);
+  if (embed) return <Player item={item} embed={embed} />;
+  return <LinkOut item={item}>Open on {item.source}</LinkOut>;
+}
 
 /** An opened item: it plays or reads here, then the person says how far they got. */
 export function OpenItem({
@@ -66,31 +137,7 @@ export function OpenItem({
             STAGE_CLASS[item.kind],
           )}
         >
-          {item.kind === "article" ? (
-            <>
-              {item.excerpt && (
-                <p className="max-w-115 self-stretch text-left">
-                  {item.excerpt}
-                </p>
-              )}
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noreferrer"
-                className={PRIMARY_BUTTON}
-              >
-                Read on the source <span aria-hidden="true">↗</span>
-                <span className="sr-only">(opens in a new tab)</span>
-              </a>
-            </>
-          ) : (
-            <>
-              <PlayMark className="size-14" />
-              <small className="bg-card/80 rounded-chip px-2.5 py-1 text-sm">
-                Plays here through the official {item.source} player
-              </small>
-            </>
-          )}
+          <Stage item={item} />
         </div>
         <h2 className="font-heading text-title mt-1.5 mb-1 font-normal">
           {item.title}
@@ -98,6 +145,14 @@ export function OpenItem({
         <small className="text-muted-foreground text-sm">
           {kindMeta(item)}
         </small>
+        {item.note && (
+          <div className="bg-muted mt-2.5 rounded-lg p-2.5">
+            <small className="text-label text-muted-foreground block uppercase">
+              My note
+            </small>
+            {item.note}
+          </div>
+        )}
         {stop && (
           <div className="bg-muted mt-2.5 rounded-lg p-2.5">
             <small className="text-label text-muted-foreground block uppercase">
