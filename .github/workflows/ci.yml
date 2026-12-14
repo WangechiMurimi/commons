@@ -45,12 +45,13 @@ jobs:
       - run: supabase functions serve > "$RUNNER_TEMP/functions.log" 2>&1 &
       - name: Supabase contracts against local Supabase
         run: |
-          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
+          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
           for attempt in $(seq 1 30); do
             curl -sf -o /dev/null -X OPTIONS "$API_URL/functions/v1/save-item" && break
             sleep 2
           done
           SUPABASE_TEST_URL="$API_URL" SUPABASE_TEST_ANON_KEY="$ANON_KEY" \
+            SUPABASE_TEST_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
             pnpm exec vitest run supabase-
       - if: failure()
         run: cat "$RUNNER_TEMP/functions.log"
