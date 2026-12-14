@@ -22,6 +22,7 @@ Audio recordings in the space note (SPC-3) need a Storage bucket, a recorder, a 
   In a shared space the header also names who wrote it: `From "<item title>" · <item url> · <writer's name>`. The title, link and name are copied when the entry is written, so the entry still says where it came from after the card is deleted.
 
 - In a shared space, item notes are shared. Every member can read and edit the space note, so a note written there is no longer personal, as it was under ADR 0015. Progress stays per member (SHR-3); only the note is shared.
+- Before a space's note is first shown to anyone else, the owner decides. When the owner creates the first invite link for a space whose note has text, Commons asks whether invited members may see that note. If not, the note is copied into the note of a personal space the owner picks (or a new "Notes from <space>" space), and the shared space's note is cleared before the link is made. Later invites don't ask, since members already see the note.
 - The writer's side builds the entry, header included: `formatNoteEntry` in the app for "Add a note" and the finish prompt, and `save_item` on the server for a note given at capture, in the same format. `append_space_note` adds the finished text as given.
 
 - Writing a note is optional everywhere: "Add a note" in the save sheet, an "Add a note" action on an open item, and the finish prompt (LIFE-2). All three add an entry the same way.
@@ -39,7 +40,7 @@ Audio recordings in the space note (SPC-3) need a Storage bucket, a recorder, a 
 
 - `SpaceNotesRepository` gains `append(spaceId, { text, title, url, author })`, where `author` is set only in a shared space. The Supabase version calls a new `append_space_note(space_id, text)` function that appends and bumps `version` in one statement, for members only.
 - `save_item` appends a capture note through `append_space_note` instead of writing `member_item_state.note`.
-- A migration copies each existing `member_item_state.note` into its space's note as an entry, then drops the column. In a shared space, the copied notes become visible to the other members, with the writer's name in each header.
+- A migration copies each existing `member_item_state.note` into its space's note as an entry, then drops the column. Notes written in a personal space go into that space's note. Notes written in a shared space were private, so they are not shown to the other members: each writer's notes from a shared space go into a personal space of theirs, a new "Notes from <space>" space if needed. Nothing is deleted.
 - `space_recordings`, its policies and the `recordings` Storage bucket are dropped. ADR 0015's open question 3 no longer applies.
 - The space note can reach its 100,000-character limit sooner. Appending past it fails with the same message as typing past it.
 - An entry added from a card must appear in an open space-note panel without being overwritten by that panel's next autosave.
