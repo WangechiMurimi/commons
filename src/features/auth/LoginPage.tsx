@@ -121,7 +121,8 @@ export function LoginPage() {
 
       <p className="text-muted-foreground text-sm">
         New here?{" "}
-        <Link to="/signup" className={AUTH_LINK_CLASS}>
+        {/* Carries the guard's return path, so a new account lands where sign-in would. */}
+        <Link to="/signup" state={location.state} className={AUTH_LINK_CLASS}>
           Create an account
         </Link>
       </p>
