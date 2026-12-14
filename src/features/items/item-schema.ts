@@ -34,6 +34,11 @@ export const ItemSchema = z.object({
   expiresAt: z.iso.datetime(),
   /** When the item went to Let go; it is deleted for good 30 days later (ADR 0015). */
   deletedAt: z.iso.datetime().optional(),
+  /**
+   * When the source stopped returning the content (items.gone_at, set server-side).
+   * Optional so rows and seeds from before gone detection still parse.
+   */
+  goneAt: z.iso.datetime().nullish(),
   note: z.string().optional(),
   excerpt: z.string().optional(),
   status: ItemStatusSchema,
