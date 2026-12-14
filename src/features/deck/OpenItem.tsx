@@ -46,6 +46,8 @@ export function OpenItem({
   const [noteDraft, setNoteDraft] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
   const [notePending, setNotePending] = useState(false);
+  // Finished carries the editor's text into the prompt, so it waits for an add that is under way.
+  const [editorSending, setEditorSending] = useState(false);
   // State alone can't stop a second submit that lands before the re-render.
   const noteSending = useRef(false);
   const noteField = useRef<HTMLTextAreaElement>(null);
@@ -146,6 +148,7 @@ export function OpenItem({
         <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
+            disabled={editorSending}
             onClick={() => {
               onFinish();
               setPhase("note");
@@ -172,7 +175,14 @@ export function OpenItem({
           spaceName={spaceName}
           draft={noteDraft}
           onDraftChange={setNoteDraft}
-          onAdd={onAddToNote}
+          onAdd={async (text) => {
+            setEditorSending(true);
+            try {
+              await onAddToNote(text);
+            } finally {
+              setEditorSending(false);
+            }
+          }}
         />
       )}
 

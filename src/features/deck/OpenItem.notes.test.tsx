@@ -42,6 +42,27 @@ describe("OpenItem notes", () => {
     expect(await screen.findByText("Added to the Design note")).toBeVisible();
   });
 
+  it("can't be finished while an add from the editor is still being sent", async () => {
+    let finishAdding: () => void = () => undefined;
+    const { user, onFinish } = renderOpen({
+      onAddToNote: vi.fn(
+        () => new Promise<void>((resolve) => (finishAdding = resolve)),
+      ),
+    });
+    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.type(screen.getByRole("textbox"), "Sent once");
+    await user.click(screen.getByRole("button", { name: "Add to note" }));
+
+    expect(screen.getByRole("button", { name: "Finished" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Finished" }));
+    expect(onFinish).not.toHaveBeenCalled();
+
+    finishAdding();
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Finished" })).toBeEnabled(),
+    );
+  });
+
   describe("the finish prompt", () => {
     async function finish(
       props: Partial<ComponentProps<typeof OpenItem>> = {},
