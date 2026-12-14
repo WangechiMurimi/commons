@@ -90,6 +90,10 @@ type StoredInvite = {
   accepted: boolean;
 };
 
+export type SeededSpace = { id: string; name: string } & (
+  { ownerEmail: string } | { owner: Person; memberEmails: string[] }
+);
+
 export const INVITE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -108,8 +112,12 @@ export interface InMemorySharingWorld {
 export function createInMemorySharingWorld(
   opts: {
     now?: () => Date;
-    /** Shared spaces owned by whoever signs in with `ownerEmail`, for the demo build. */
-    seed?: { id: string; name: string; ownerEmail: string }[];
+    /**
+     * Shared spaces for the demo build. The first person to sign in with `ownerEmail`
+     * owns theirs; for the other kind, `owner` is someone else and each of
+     * `memberEmails` joins as a member on their first sign-in.
+     */
+    seed?: SeededSpace[];
   } = {},
 ): InMemorySharingWorld {
   const now = opts.now ?? (() => new Date());
@@ -117,16 +125,38 @@ export function createInMemorySharingWorld(
   const members = new Map<string, Membership[]>();
   const people = new Map<string, Person>();
   const invites: StoredInvite[] = [];
-  const pendingSeed = [...(opts.seed ?? [])];
+  const pendingOwners: { id: string; name: string; ownerEmail: string }[] = [];
+  const pendingMembers: { spaceId: string; email: string }[] = [];
+  for (const seeded of opts.seed ?? []) {
+    if ("ownerEmail" in seeded) pendingOwners.push(seeded);
+    else {
+      addSpace(seeded.owner, seeded.name, "shared", seeded.id);
+      for (const email of seeded.memberEmails)
+        pendingMembers.push({ spaceId: seeded.id, email });
+    }
+  }
 
   function remember(person: Person) {
     people.set(person.id, person);
-    // The first sign-in of a seeded owner claims their spaces.
-    for (const seeded of pendingSeed.filter(
-      (s) => s.ownerEmail.toLowerCase() === person.email?.toLowerCase(),
+    const email = person.email?.toLowerCase();
+    if (email === undefined) return;
+    // The first sign-in of a seeded owner or member claims their place.
+    for (const seeded of pendingOwners.filter(
+      (s) => s.ownerEmail.toLowerCase() === email,
     )) {
-      pendingSeed.splice(pendingSeed.indexOf(seeded), 1);
+      pendingOwners.splice(pendingOwners.indexOf(seeded), 1);
       addSpace(person, seeded.name, "shared", seeded.id);
+    }
+    for (const pending of pendingMembers.filter(
+      (m) => m.email.toLowerCase() === email,
+    )) {
+      pendingMembers.splice(pendingMembers.indexOf(pending), 1);
+      members.get(pending.spaceId)?.push({
+        userId: person.id,
+        role: "member",
+        joinedAt: now().toISOString(),
+        lastOpenedAt: null,
+      });
     }
   }
 

@@ -17,6 +17,7 @@ export const DEMO_SPACE_IDS = {
   world: uuid("a", 3),
   joys: uuid("a", 4),
   travels: uuid("a", 5),
+  club: uuid("a", 6),
 } as const;
 
 export const DEMO_SPACES: Space[] = [
@@ -52,10 +53,25 @@ export const DEMO_SPACES: Space[] = [
     shared: true,
     role: "owner",
   },
+  {
+    id: DEMO_SPACE_IDS.club,
+    name: "Book club",
+    colour: "straw",
+    createdAt: CREATED,
+    shared: true,
+    role: "member",
+  },
 ];
 
 type SpaceKey = keyof typeof DEMO_SPACE_IDS;
-const SPACE_KEYS: SpaceKey[] = ["design", "read", "world", "joys", "travels"];
+const SPACE_KEYS: SpaceKey[] = [
+  "design",
+  "read",
+  "world",
+  "joys",
+  "travels",
+  "club",
+];
 
 type Sample = Pick<Item, "source" | "kind" | "title" | "meta"> &
   Partial<Pick<Item, "note" | "excerpt" | "stop" | "addedBy" | "addedAt">> & {
@@ -67,6 +83,12 @@ type Sample = Pick<Item, "source" | "kind" | "title" | "meta"> &
 const TRAVEL_PARTNER = {
   userId: "5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f",
   name: "Kamau",
+};
+
+// The fictional owner of "Book club", which the demo reader has joined as a member.
+export const BOOK_CLUB_OWNER = {
+  userId: "7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b",
+  name: "Njeri",
 };
 
 const WAITING: Record<keyof typeof DEMO_SPACE_IDS, Sample[]> = {
@@ -223,6 +245,18 @@ const WAITING: Record<keyof typeof DEMO_SPACE_IDS, Sample[]> = {
       excerpt: "Timetables change with the tides, so plan a day either side.",
     },
   ],
+  club: [
+    {
+      source: "RSS",
+      kind: "article",
+      title: "Why we reread the books we love",
+      meta: "8 min read",
+      daysLeft: 21,
+      addedBy: BOOK_CLUB_OWNER,
+      addedAt: "2026-12-09T09:00:00.000Z",
+      excerpt: "A case for the second time through.",
+    },
+  ],
 };
 
 const DESIGN_SHELF: Sample[] = [
@@ -322,6 +356,7 @@ const NOTES: Record<keyof typeof DEMO_SPACE_IDS, string[]> = {
   world: ["Places to learn about, not just look at."],
   joys: ["Things that made today lighter."],
   travels: ["Shared space. Designed later."],
+  club: ["Shared space. Designed later."],
 };
 
 /** Each space note is one body; blank lines separate its paragraphs. */

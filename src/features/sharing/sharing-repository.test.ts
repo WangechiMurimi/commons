@@ -29,3 +29,55 @@ describeSharingRepositoryContract("in-memory", () => {
     },
   };
 });
+
+describe("createInMemorySharingWorld seed", () => {
+  const OWNED = {
+    id: "3f0c9a52-7d1e-4b8a-9c2f-1a2b3c4d5e6f",
+    name: "Our travels",
+    ownerEmail: "reader@commons.example",
+  };
+  const JOINED = {
+    id: "5d6e7f80-9a1b-4c2d-8e3f-4a5b6c7d8e9f",
+    name: "Book club",
+    owner: { id: "9b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8", name: "Njeri" },
+    memberEmails: ["reader@commons.example"],
+  };
+  const READER = {
+    id: "d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70",
+    name: "reader",
+    email: "reader@commons.example",
+  };
+
+  it("makes the seeded owner the owner of their space on first use", async () => {
+    const repo = createInMemorySharingWorld({
+      seed: [OWNED],
+    }).repositoryFor(READER);
+    const members = await repo.listMembers(OWNED.id);
+    expect(members).toMatchObject([{ userId: READER.id, role: "owner" }]);
+  });
+
+  it("makes a seeded member a member of a space someone else owns", async () => {
+    const repo = createInMemorySharingWorld({
+      seed: [JOINED],
+    }).repositoryFor(READER);
+    const members = await repo.listMembers(JOINED.id);
+    expect(members.map((m) => [m.name, m.role]).sort()).toEqual([
+      ["Njeri", "owner"],
+      ["reader", "member"],
+    ]);
+    await repo.leaveSpace(JOINED.id);
+    expect(await repo.listMembers(JOINED.id)).toEqual([]);
+  });
+
+  it("leaves other people out of a seeded space", async () => {
+    const stranger = {
+      id: crypto.randomUUID(),
+      name: "Achieng",
+      email: "a@x.example",
+    };
+    const repo = createInMemorySharingWorld({
+      seed: [JOINED],
+    }).repositoryFor(stranger);
+    expect(await repo.listMembers(JOINED.id)).toEqual([]);
+  });
+});

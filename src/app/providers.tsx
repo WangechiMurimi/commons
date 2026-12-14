@@ -20,6 +20,7 @@ import { createInMemorySpacesRepository } from "@/features/spaces/spaces-reposit
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
 import {
+  BOOK_CLUB_OWNER,
   DEMO_ITEMS,
   DEMO_SPACE_IDS,
   DEMO_SPACE_NOTES,
@@ -90,6 +91,12 @@ export function AppProviders({
           id: DEMO_SPACE_IDS.travels,
           name: "Our travels",
           ownerEmail: DEMO_ACCOUNT.email,
+        },
+        {
+          id: DEMO_SPACE_IDS.club,
+          name: "Book club",
+          owner: { id: BOOK_CLUB_OWNER.userId, name: BOOK_CLUB_OWNER.name },
+          memberEmails: [DEMO_ACCOUNT.email],
         },
       ],
     }).repositoryFor(async () => {

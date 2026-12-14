@@ -17,6 +17,7 @@ import {
 import type { Space } from "@/features/spaces/space-schema";
 import { cn } from "@/lib/utils";
 import { nameOrFallback } from "./display-name";
+import { focusMainOnceSettled } from "./focus-main";
 import type { Invite, Member } from "./sharing-schema";
 import {
   useCreateInvite,
@@ -321,7 +322,7 @@ function LeaveSpace({ space }: { space: Space }) {
   function onLeft() {
     navigate("/");
     // The dialog and its trigger are gone, so start again at the new page's main area.
-    requestAnimationFrame(() => document.getElementById("content")?.focus());
+    focusMainOnceSettled();
   }
 
   if (!confirming) {
