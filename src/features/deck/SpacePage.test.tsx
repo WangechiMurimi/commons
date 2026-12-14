@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
@@ -288,5 +288,40 @@ describe("SpacePage", () => {
     expect(
       within(main()).queryByRole("heading", { name: "All done!" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("SpacePage swipes", () => {
+  beforeEach(() => {
+    // jsdom has no layout and no pointer capture.
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
+    Element.prototype.setPointerCapture = vi.fn();
+    Element.prototype.releasePointerCapture = vi.fn();
+  });
+
+  function swipe(target: Element, dx: number) {
+    fireEvent.pointerDown(target, { pointerId: 1, button: 0, clientX: 100 });
+    fireEvent.pointerMove(target, { pointerId: 1, clientX: 100 + dx });
+    fireEvent.pointerUp(target, { pointerId: 1, clientX: 100 + dx });
+  }
+
+  it("keeps for later on a swipe right and releases with undo on a swipe left", async () => {
+    renderAt(DESIGN);
+    swipe(await cardTitle("Paper prototyping in 60 seconds"), 200);
+    swipe(await cardTitle("Defaults are decisions"), -200);
+    await cardTitle("Designing for finite feeds");
+    const status = within(main()).getByRole("status");
+    expect(status).toHaveTextContent("Released “Defaults are decisions”");
+
+    fireEvent.click(within(status).getByRole("button", { name: "Undo" }));
+    await cardTitle("Defaults are decisions");
+  });
+
+  it("opens the top card on a tap", async () => {
+    renderAt(DESIGN);
+    swipe(await cardTitle("Paper prototyping in 60 seconds"), 0);
+    expect(
+      await within(main()).findByRole("button", { name: "Finished" }),
+    ).toBeInTheDocument();
   });
 });
