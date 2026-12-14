@@ -43,6 +43,14 @@ describe("OpenItem embeds", () => {
     );
   });
 
+  it("moves focus into the player when Play removes the button", async () => {
+    renderOpen({ item: YOUTUBE });
+    await userEvent.click(
+      screen.getByRole("button", { name: /play here through youtube/i }),
+    );
+    expect(screen.getByTitle("Otters at play (YouTube player)")).toHaveFocus();
+  });
+
   it("sandboxes the player without top navigation, popups or forms", async () => {
     renderOpen({ item: YOUTUBE });
     await userEvent.click(
