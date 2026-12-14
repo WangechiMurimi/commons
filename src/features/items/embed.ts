@@ -74,7 +74,7 @@ function spotify(segments: string[]): Embed | null {
   };
 }
 
-function soundcloud(url: URL, segments: string[]): Embed | null {
+function soundcloud(segments: string[]): Embed | null {
   const [first] = segments;
   if (segments.length < 2 || !first || SOUNDCLOUD_PAGES.has(first)) return null;
   // The widget takes the canonical track URL, so tracking parameters are dropped.
@@ -109,7 +109,7 @@ export function embedFor(link: string): Embed | null {
       return spotify(segments);
     case "soundcloud.com":
     case "www.soundcloud.com":
-      return soundcloud(url, segments);
+      return soundcloud(segments);
     default:
       return null;
   }
