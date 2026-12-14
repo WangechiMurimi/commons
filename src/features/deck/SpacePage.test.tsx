@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
@@ -357,6 +357,39 @@ describe("SpacePage swipes", () => {
       { key: "ArrowRight" },
     );
     await cardTitle("Defaults are decisions");
+  });
+
+  it("locks Undo until a swiped card has flown off and its action has landed", async () => {
+    // Otherwise Undo would bring the released card back over the flying one and drop its Later.
+    renderAt(DESIGN);
+    await cardTitle("Paper prototyping in 60 seconds");
+    fireEvent.click(within(main()).getByRole("button", { name: "Release" }));
+    const flying = await cardTitle("Defaults are decisions");
+
+    vi.useFakeTimers();
+    try {
+      swipe(flying, 200);
+      const undo = within(main()).getByRole("button", { name: "Undo" });
+      expect(undo).toBeDisabled();
+      fireEvent.click(undo);
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    await cardTitle("Designing for finite feeds");
+    expect(within(main()).queryByText(/Released/)).not.toBeInTheDocument();
+  });
+
+  it("unlocks Undo once a swipe has landed", async () => {
+    renderAt(DESIGN);
+    await cardTitle("Paper prototyping in 60 seconds");
+    fireEvent.click(within(main()).getByRole("button", { name: "Release" }));
+    swipe(await cardTitle("Defaults are decisions"), -200);
+    await cardTitle("Designing for finite feeds");
+    expect(within(main()).getByRole("button", { name: "Undo" })).toBeEnabled();
   });
 
   it("opens the top card on a tap", async () => {

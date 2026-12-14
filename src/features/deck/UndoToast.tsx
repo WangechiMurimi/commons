@@ -4,9 +4,11 @@ import type { ReactNode } from "react";
 export function UndoToast({
   message,
   onUndo,
+  disabled = false,
 }: {
   message: ReactNode;
   onUndo: () => void;
+  disabled?: boolean;
 }) {
   return (
     <div role="status" className="self-center">
@@ -15,6 +17,7 @@ export function UndoToast({
           <span className="min-w-0">{message}</span>
           <button
             type="button"
+            disabled={disabled}
             onClick={onUndo}
             className="bg-card text-card-foreground focus-visible:outline-frame-foreground min-h-11 shrink-0 rounded-full px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
           >

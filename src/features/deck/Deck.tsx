@@ -17,6 +17,8 @@ export type DeckProps = {
   onLater: () => void;
   onOpen: (item: Item) => void;
   onGoRound: () => void;
+  /** Reports while a swiped card flies off, so the page can hold Undo until it lands. */
+  onBusyChange: (busy: boolean) => void;
 };
 
 // The phone shows big arrow buttons; desktop shows the words beside the arrows.
@@ -34,6 +36,7 @@ export function Deck({
   onLater,
   onOpen,
   onGoRound,
+  onBusyChange,
 }: DeckProps) {
   const groupRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLElement>(null);
@@ -56,6 +59,11 @@ export function Deck({
   // rather than comparing ids, matters because Undo can bring the same card back.
   if (flyingId !== null && flyingId !== top?.id) setFlyingId(null);
   const busy = top !== undefined && flyingId === top.id;
+  // The cleanup also runs if the deck unmounts mid-flight, as when switching to the list.
+  useEffect(() => {
+    onBusyChange(busy);
+    return () => onBusyChange(false);
+  }, [busy, onBusyChange]);
   function landed(action: () => void) {
     return () => {
       setFlyingId(null);
