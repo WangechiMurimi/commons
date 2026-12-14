@@ -317,6 +317,20 @@ describe("SpacePage swipes", () => {
     await cardTitle("Defaults are decisions");
   });
 
+  it("ignores the deck's buttons while a swiped card flies off", async () => {
+    // Otherwise Release would act on the flying card, then the swipe would act on the next one.
+    renderAt(DESIGN);
+    swipe(await cardTitle("Paper prototyping in 60 seconds"), 200);
+    const release = within(main()).getByRole("button", { name: "Release" });
+    expect(release).toBeDisabled();
+    fireEvent.click(release);
+    await cardTitle("Defaults are decisions");
+    expect(within(main()).queryByText(/Released/)).not.toBeInTheDocument();
+    expect(
+      within(main()).getByRole("button", { name: "Release" }),
+    ).toBeEnabled();
+  });
+
   it("opens the top card on a tap", async () => {
     renderAt(DESIGN);
     swipe(await cardTitle("Paper prototyping in 60 seconds"), 0);

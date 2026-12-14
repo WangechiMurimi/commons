@@ -27,6 +27,8 @@ export type SwipeCardProps = {
   onLater: () => void;
   onRelease: () => void;
   onOpen: () => void;
+  /** Called as the card starts flying off, before its action runs. */
+  onFlyOff?: () => void;
 };
 
 /**
@@ -38,6 +40,7 @@ export function SwipeCard({
   onLater,
   onRelease,
   onOpen,
+  onFlyOff,
 }: SwipeCardProps) {
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const ref = useRef<HTMLDivElement>(null);
@@ -103,6 +106,7 @@ export function SwipeCard({
       act(outcome);
       return;
     }
+    onFlyOff?.();
     setFlyTo(
       (outcome === "later" ? 1 : -1) *
         Math.max(start.width, 1) *
