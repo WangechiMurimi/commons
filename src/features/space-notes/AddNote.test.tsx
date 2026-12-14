@@ -1,9 +1,22 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { AddNote } from "./AddNote";
 
+function Harness({ onAdd }: { onAdd: (text: string) => Promise<void> }) {
+  const [draft, setDraft] = useState("");
+  return (
+    <AddNote
+      spaceName="Design"
+      draft={draft}
+      onDraftChange={setDraft}
+      onAdd={onAdd}
+    />
+  );
+}
+
 function setup(onAdd = vi.fn().mockResolvedValue(undefined)) {
-  render(<AddNote spaceName="Design" onAdd={onAdd} />);
+  render(<Harness onAdd={onAdd} />);
   return { onAdd, user: userEvent.setup() };
 }
 
