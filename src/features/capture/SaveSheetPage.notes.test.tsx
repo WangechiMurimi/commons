@@ -188,7 +188,9 @@ describe("SaveSheetPage notes", () => {
     await screen.findByRole("heading", { name: "Saved to Our travels" });
     expect(append.mock.calls[1]?.[1]).toMatchObject({
       text: "Shared",
-      author: "reader",
+      author: "A member",
     });
+    // Other members read this header: nothing of the writer's email is in it.
+    expect(JSON.stringify(append.mock.calls)).not.toContain("reader");
   });
 });
