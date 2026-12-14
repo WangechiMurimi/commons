@@ -113,16 +113,19 @@ function SpaceWorkspace({
     const { undo } = deck;
     if (!undo) return;
     const { id, stop } = undo;
+    // A shelf item goes back on the shelf, unless it filled meanwhile: then it goes on
+    // top of the deck without its stop point, as a swapped-out item does.
+    const reshelve = stop !== undefined && !shelfFull;
     restore.mutate(
       { id },
       {
-        // Restore returns an item to the deck; one released from the shelf goes back there.
         onSuccess: () => {
-          if (stop !== undefined) markUnfinished.mutate({ id, stop });
+          if (reshelve) markUnfinished.mutate({ id, stop });
         },
       },
     );
     deck.undoRelease();
+    if (stop !== undefined && shelfFull) deck.putBack(id);
   }
 
   function onOpen(item: Item) {
