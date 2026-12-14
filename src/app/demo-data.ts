@@ -80,7 +80,7 @@ type Sample = Pick<Item, "source" | "kind" | "title" | "meta"> &
   };
 
 // A fictional second member of "Our travels", so the demo shows who added what.
-const TRAVEL_PARTNER = {
+export const TRAVEL_PARTNER = {
   userId: "5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f",
   name: "Kamau",
 };

@@ -112,7 +112,7 @@ type StoredInvite = {
 };
 
 export type SeededSpace = { id: string; name: string } & (
-  | { ownerEmail: string; lastOpenedAt?: string }
+  | { ownerEmail: string; lastOpenedAt?: string; members?: Person[] }
   | { owner: Person; memberEmails: string[] }
 );
 
@@ -136,7 +136,7 @@ export function createInMemorySharingWorld(
     now?: () => Date;
     /**
      * Shared spaces for the demo build. The first person to sign in with `ownerEmail`
-     * owns theirs; for the other kind, `owner` is someone else and each of
+     * owns theirs, with `members` already in it; for the other kind, `owner` is someone else and each of
      * `memberEmails` joins as a member on their first sign-in.
      */
     seed?: SeededSpace[];
@@ -152,6 +152,7 @@ export function createInMemorySharingWorld(
     name: string;
     ownerEmail: string;
     lastOpenedAt?: string;
+    members?: Person[];
   }[] = [];
   const pendingMembers: { spaceId: string; email: string }[] = [];
   for (const seeded of opts.seed ?? []) {
@@ -175,6 +176,15 @@ export function createInMemorySharingWorld(
       addSpace(person, seeded.name, "shared", seeded.id);
       const owner = members.get(seeded.id)?.[0];
       if (owner) owner.lastOpenedAt = seeded.lastOpenedAt ?? null;
+      for (const member of seeded.members ?? []) {
+        people.set(member.id, member);
+        members.get(seeded.id)?.push({
+          userId: member.id,
+          role: "member",
+          joinedAt: now().toISOString(),
+          lastOpenedAt: null,
+        });
+      }
     }
     for (const pending of pendingMembers.filter(
       (m) => m.email.toLowerCase() === email,

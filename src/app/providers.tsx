@@ -10,7 +10,6 @@ import { CaptureRepositoryContext } from "@/features/capture/use-save-item";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { ItemsRepositoryContext } from "@/features/items/use-items";
-import { createInMemorySharingWorld } from "@/features/sharing/sharing-repository";
 import type { SharingRepository } from "@/features/sharing/sharing-repository";
 import { SharingRepositoryContext } from "@/features/sharing/use-sharing";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
@@ -19,13 +18,8 @@ import { SpaceNotesRepositoryContext } from "@/features/space-notes/use-space-no
 import { createInMemorySpacesRepository } from "@/features/spaces/spaces-repository";
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
-import {
-  BOOK_CLUB_OWNER,
-  DEMO_ITEMS,
-  DEMO_SPACE_IDS,
-  DEMO_SPACE_NOTES,
-  DEMO_SPACES,
-} from "./demo-data";
+import { DEMO_ITEMS, DEMO_SPACE_NOTES, DEMO_SPACES } from "./demo-data";
+import { createDemoSharingRepository } from "./demo-sharing";
 
 // Placeholder account until Supabase Auth replaces the in-memory repository (ADR 0003).
 const DEMO_ACCOUNT = {
@@ -80,34 +74,10 @@ export function AppProviders({
   );
   const activeAuth = authRepository ?? defaultAuth;
   const [defaultSharing] = useState(() =>
-    // The signed-in account is who the sharing repository acts as; the demo account
-    // owns the shared demo space. This store is separate from the spaces repository, so
-    // a space joined through an invite link isn't in the list: opening it shows "Space
-    // not found" until the Supabase repositories are wired.
-    createInMemorySharingWorld({
-      seed: [
-        {
-          id: DEMO_SPACE_IDS.travels,
-          name: "Our travels",
-          ownerEmail: DEMO_ACCOUNT.email,
-          // Before Kamau's items, so the demo shows what is new since then.
-          lastOpenedAt: "2026-12-09T09:00:00.000Z",
-        },
-        {
-          id: DEMO_SPACE_IDS.club,
-          name: "Book club",
-          owner: { id: BOOK_CLUB_OWNER.userId, name: BOOK_CLUB_OWNER.name },
-          memberEmails: [DEMO_ACCOUNT.email],
-        },
-      ],
-    }).repositoryFor(async () => {
-      const session = await activeAuth.getSession();
-      if (!session) throw new Error("Not signed in");
-      return {
-        id: session.userId,
-        email: session.email,
-        name: session.email.split("@")[0] ?? "Member",
-      };
+    createDemoSharingRepository({
+      auth: activeAuth,
+      spaces: spacesRepository ?? defaultSpaces,
+      accountEmail: DEMO_ACCOUNT.email,
     }),
   );
 
