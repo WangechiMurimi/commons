@@ -38,7 +38,6 @@ export function Deck({
   const groupRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLElement>(null);
   const previousEnd = useRef(end);
-  // Keyed by item, so the lock lifts by itself if the deck changes mid-flight.
   const [flyingId, setFlyingId] = useState<string | null>(null);
 
   // The control that had focus unmounts as the pass ends or restarts, so focus follows
@@ -53,7 +52,16 @@ export function Deck({
   const remaining = deck.length;
   // While the swiped card flies off it is still the top card, so a button or key
   // would act on it and the swipe would then act on the next card.
+  // The lock ends when the swipe acts or another card reaches the top. Clearing it,
+  // rather than comparing ids, matters because Undo can bring the same card back.
+  if (flyingId !== null && flyingId !== top?.id) setFlyingId(null);
   const busy = top !== undefined && flyingId === top.id;
+  function landed(action: () => void) {
+    return () => {
+      setFlyingId(null);
+      action();
+    };
+  }
   const stack = (
     <>
       {remaining > 5 && (
@@ -121,9 +129,9 @@ export function Deck({
         {/* Keyed so a new top card starts at rest, not mid-swipe. */}
         <SwipeCard
           key={top.id}
-          onLater={onLater}
-          onRelease={() => onRelease(top)}
-          onOpen={() => onOpen(top)}
+          onLater={landed(onLater)}
+          onRelease={landed(() => onRelease(top))}
+          onOpen={landed(() => onOpen(top))}
           onFlyOff={() => setFlyingId(top.id)}
         >
           <ItemCard item={top} tint={tint} />

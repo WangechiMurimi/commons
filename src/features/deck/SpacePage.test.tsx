@@ -331,6 +331,23 @@ describe("SpacePage swipes", () => {
     ).toBeEnabled();
   });
 
+  it("re-enables the deck's buttons and keys when Undo brings a swiped card back", async () => {
+    renderAt(DESIGN);
+    swipe(await cardTitle("Paper prototyping in 60 seconds"), -200);
+    await cardTitle("Defaults are decisions");
+    fireEvent.click(within(main()).getByRole("button", { name: "Undo" }));
+    await cardTitle("Paper prototyping in 60 seconds");
+    expect(
+      within(main()).getByRole("button", { name: "Release" }),
+    ).toBeEnabled();
+
+    fireEvent.keyDown(
+      within(main()).getByRole("group", { name: /Card deck/ }),
+      { key: "ArrowRight" },
+    );
+    await cardTitle("Defaults are decisions");
+  });
+
   it("opens the top card on a tap", async () => {
     renderAt(DESIGN);
     swipe(await cardTitle("Paper prototyping in 60 seconds"), 0);
