@@ -174,7 +174,7 @@ export function SpaceNotesPanel({
                 {item.title}
                 <br />
                 <small className="text-muted-foreground text-sm">
-                  {item.stop}
+                  {item.goneAt ? "Gone from the source" : item.stop}
                 </small>
               </p>
               {swapping ? (

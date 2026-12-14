@@ -46,13 +46,15 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
       };
     }
     case "release": {
-      const index = action.ids.indexOf(action.id);
-      if (index < 0) return state;
+      const found = action.ids.indexOf(action.id);
+      // An open item was taken out of the deck, so it is only known as dismissed;
+      // undoing its release puts it back on top.
+      if (found < 0 && !state.dismissed.includes(action.id)) return state;
       return {
         ...state,
         order: without(action.ids, action.id),
-        dismissed: [...state.dismissed, action.id],
-        undo: { id: action.id, index, title: action.title },
+        dismissed: [...without(state.dismissed, action.id), action.id],
+        undo: { id: action.id, index: Math.max(found, 0), title: action.title },
       };
     }
     case "undo": {

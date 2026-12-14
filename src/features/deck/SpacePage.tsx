@@ -84,6 +84,8 @@ function SpaceWorkspace({
   const deck = useDeck(waiting);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  // True after releasing from the open view, whose button was the focus and is gone.
+  const [undoTakesFocus, setUndoTakesFocus] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const panelId = useId();
 
@@ -99,17 +101,24 @@ function SpaceWorkspace({
   const openedItem = opened && items?.find((i) => i.id === opened.id);
 
   function onRelease(item: Item) {
+    setUndoTakesFocus(false);
     deck.release(item);
     release.mutate(item.id);
   }
 
   function onUndo() {
+    setUndoTakesFocus(false);
     if (!deck.undo) return;
     restore.mutate({ id: deck.undo.id });
     deck.undoRelease();
   }
 
   function onOpen(item: Item) {
+    // A gone item can't be opened, so it needs no free shelf slot: it can only be released.
+    if (shelfFull && item.goneAt) {
+      onRelease(item);
+      return;
+    }
     if (shelfFull) {
       setPendingId(item.id);
       deck.clearUndo();
@@ -211,7 +220,8 @@ function SpaceWorkspace({
               }}
               onAddToNote={addToNote}
               onRelease={() => {
-                release.mutate(openedItem.id);
+                onRelease(openedItem);
+                setUndoTakesFocus(true);
                 setOpened(null);
               }}
               onDone={() => setOpened(null)}
@@ -238,6 +248,7 @@ function SpaceWorkspace({
             <UndoToast
               message={deck.undo && `Released “${deck.undo.title}”`}
               onUndo={onUndo}
+              takeFocus={undoTakesFocus}
             />
           </div>
         ) : (
@@ -246,6 +257,7 @@ function SpaceWorkspace({
             <UndoToast
               message={deck.undo && `Released “${deck.undo.title}”`}
               onUndo={onUndo}
+              takeFocus={undoTakesFocus}
             />
           </>
         )}

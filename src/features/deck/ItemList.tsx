@@ -2,7 +2,7 @@ import { ITEM_KIND_LABEL } from "@/features/items/item-schema";
 import type { Item } from "@/features/items/item-schema";
 import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON, QUIET_BUTTON } from "./buttons";
-import { DaysLeft } from "./ItemCard";
+import { DaysLeft, GoneNotice } from "./ItemCard";
 
 export function ItemList({
   items,
@@ -41,6 +41,11 @@ export function ItemList({
             </small>
           </span>
           <DaysLeft item={item} />
+          {item.goneAt && (
+            <GoneNotice className="mt-0 basis-full">
+              Release it to free the slot.
+            </GoneNotice>
+          )}
           <button
             type="button"
             onClick={() => onRelease(item)}
