@@ -79,7 +79,12 @@ export function AppProviders({
     const unsubscribe = auth.onSessionChange((session) => {
       changed = true;
       const next = session?.userId ?? null;
-      if (next !== userId) client.clear();
+      if (next !== userId) {
+        // clear() alone would leave mounted queries showing the old account's data,
+        // so drop what's off screen and refetch what's on it.
+        client.removeQueries({ type: "inactive" });
+        void client.resetQueries();
+      }
       userId = next;
     });
     auth.getSession().then(
