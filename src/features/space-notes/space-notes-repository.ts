@@ -18,6 +18,11 @@ export interface SpaceNotesRepository {
    * Members only; the entry is formatted before the call. Mappers normalise `updated_at` with
    * `new Date(x).toISOString()`.
    *
+   * `author` is set only for a shared space, and the header then ends with ` · <name>`
+   * (ADR 0019). `save_item` builds the same header server-side from `profiles` (#121), so
+   * the two stay in step: formatNoteEntry is the reference, including how it collapses line
+   * breaks, swaps `"` for `”` and replaces a `·` inside the name.
+   *
    * `version` counts saves and appends of that note, starting at 1: the column is bumped by
    * `save` and by `append_space_note` in the same statement as the body. Map it through as is;
    * the app orders replies by it, never by `updated_at` (`now()` is the transaction's start).

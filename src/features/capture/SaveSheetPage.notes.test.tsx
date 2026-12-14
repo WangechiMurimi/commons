@@ -166,4 +166,29 @@ describe("SaveSheetPage notes", () => {
       "Keep the note to 100,000 characters or fewer",
     );
   });
+
+  it("names the writer when the space is shared, and not when it is personal", async () => {
+    const { user, append } = setup();
+    await fillLink(user);
+    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.type(screen.getByLabelText(/^Note/), "Personal");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Saved to Little joys" });
+    expect(append.mock.calls[0]?.[1]).not.toHaveProperty("author");
+
+    await user.click(screen.getByRole("button", { name: "Save another" }));
+    await user.type(
+      await screen.findByLabelText("Link"),
+      "https://www.youtube.com/watch?v=shared-one",
+    );
+    await user.click(screen.getByRole("radio", { name: /Our travels/ }));
+    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.type(screen.getByLabelText(/^Note/), "Shared");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Saved to Our travels" });
+    expect(append.mock.calls[1]?.[1]).toMatchObject({
+      text: "Shared",
+      author: "reader",
+    });
+  });
 });

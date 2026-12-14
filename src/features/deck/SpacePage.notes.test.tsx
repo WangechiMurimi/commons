@@ -140,4 +140,67 @@ describe("a note added from a card", () => {
     expect(within(main()).queryByText(/bread weekend/)).toBeNull();
     expect(spaceNote()).toHaveDisplayValue(/For the bread weekend/);
   });
+
+  describe("in a shared space", () => {
+    async function openTravels() {
+      const user = userEvent.setup();
+      render(
+        <AppProviders
+          itemsRepository={createInMemoryItemsRepository({ seed: DEMO_ITEMS })}
+          spaceNotesRepository={createInMemorySpaceNotesRepository({
+            seed: DEMO_SPACE_NOTES,
+          })}
+        >
+          <MemoryRouter initialEntries={[`/s/${DEMO_SPACE_IDS.travels}`]}>
+            <App />
+          </MemoryRouter>
+        </AppProviders>,
+      );
+      await screen.findByRole("heading", { level: 1, name: "Our travels" });
+      await user.click(
+        await within(main()).findByRole("button", { name: "Open now" }),
+      );
+      return user;
+    }
+
+    it("names the writer in the header of a note added from the open card", async () => {
+      const user = await openTravels();
+      await user.click(
+        within(main()).getByRole("button", { name: "Add a note" }),
+      );
+      await user.type(
+        within(main()).getByRole("textbox", { name: /^Note for the/ }),
+        "Book the ferry",
+      );
+      await user.click(
+        within(main()).getByRole("button", { name: "Add to note" }),
+      );
+
+      await waitFor(() =>
+        expect(spaceNote()).toHaveDisplayValue(
+          /From "[^"\n]+" · \S+ · reader\nBook the ferry$/,
+        ),
+      );
+    });
+
+    it("names the writer in the header of a note added in the finish prompt", async () => {
+      const user = await openTravels();
+      await user.click(
+        within(main()).getByRole("button", { name: "Finished" }),
+      );
+      await user.type(
+        within(main()).getByRole("textbox", { name: /anything to add/i }),
+        "Done and dusted",
+      );
+      await user.click(
+        within(main()).getByRole("button", { name: "Add to note" }),
+      );
+
+      await waitFor(() =>
+        expect(spaceNote()).toHaveDisplayValue(
+          /From "[^"\n]+" · \S+ · reader\nDone and dusted$/,
+        ),
+      );
+    });
+  });
 });

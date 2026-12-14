@@ -88,6 +88,26 @@ export function describeSpaceNotesRepositoryContract(
         expect(await repo.get(SPACE_A)).toEqual(saved);
       });
 
+      it("names the writer in the header when the entry has an author", async () => {
+        const repo = make();
+        const saved = await repo.append(SPACE_A, {
+          ...entry,
+          author: "Wangechi",
+        });
+        expect(saved.body).toBe(`${header} · Wangechi\n${entry.text}`);
+      });
+
+      it("keeps a writer's quote or line break from reshaping the header", async () => {
+        const repo = make();
+        const saved = await repo.append(SPACE_A, {
+          ...entry,
+          author: 'Wan\n"gechi"',
+        });
+        expect(saved.body).toBe(
+          `${header} · Wan \u201Dgechi\u201D\n${entry.text}`,
+        );
+      });
+
       it("adds the entry after what is already written, after a blank line", async () => {
         const repo = make();
         await repo.save(SPACE_A, "My own thoughts.");
