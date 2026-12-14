@@ -113,6 +113,18 @@ describe("SwipeCard", () => {
     expect(actions.onOpen).not.toHaveBeenCalled();
   });
 
+  it("follows the first pointer and ignores a second one put down mid-drag", async () => {
+    const actions = renderCard();
+    fireEvent.pointerDown(card(), { pointerId: 1, button: 0, clientX: 100 });
+    fireEvent.pointerMove(card(), { pointerId: 1, clientX: 180 });
+    fireEvent.pointerDown(card(), { pointerId: 2, button: 0, clientX: 20 });
+    fireEvent.pointerUp(card(), { pointerId: 2, clientX: 20 });
+    fireEvent.pointerUp(card(), { pointerId: 1, clientX: 250 });
+    await waitFor(() => expect(actions.onLater).toHaveBeenCalledTimes(1));
+    expect(actions.onOpen).not.toHaveBeenCalled();
+    expect(actions.onRelease).not.toHaveBeenCalled();
+  });
+
   it("springs back when the browser takes the gesture over", async () => {
     const actions = renderCard();
     fireEvent.pointerDown(card(), { pointerId: 1, button: 0, clientX: 100 });
