@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, ReactNode } from "react";
 import { useMediaQuery } from "@/features/shell/use-media-query";
 import { cn } from "@/lib/utils";
-import { TAP_SLOP, swipeOutcome, swipeProgress, swipeTilt } from "./swipe";
+import {
+  TAP_SLOP,
+  swipeOutcome,
+  swipeProgress,
+  swipeSlide,
+  swipeTilt,
+} from "./swipe";
 import type { SwipeOutcome } from "./swipe";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -85,7 +91,7 @@ export function SwipeCard({
     const moveY = event.clientY - start.y;
     if (Math.abs(moveX) > TAP_SLOP || Math.abs(moveY) > TAP_SLOP)
       start.moved = true;
-    setDx(moveX);
+    setDx(swipeSlide(moveX, moveY));
   }
 
   function onPointerUp(event: PointerEvent<HTMLDivElement>) {

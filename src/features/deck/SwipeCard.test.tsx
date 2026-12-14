@@ -113,6 +113,31 @@ describe("SwipeCard", () => {
     expect(actions.onOpen).not.toHaveBeenCalled();
   });
 
+  it("shows no hint for a drag that is mostly vertical", () => {
+    renderCard();
+    fireEvent.pointerDown(card(), {
+      pointerId: 1,
+      button: 0,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(card(), { pointerId: 1, clientX: 300, clientY: 350 });
+    expect(screen.getByText("Read later")).toHaveStyle({ opacity: "0" });
+    expect(screen.getByText("Let go")).toHaveStyle({ opacity: "0" });
+  });
+
+  it("shows the hint for a sideways drag", () => {
+    renderCard();
+    fireEvent.pointerDown(card(), {
+      pointerId: 1,
+      button: 0,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(card(), { pointerId: 1, clientX: 300, clientY: 120 });
+    expect(screen.getByText("Read later")).toHaveStyle({ opacity: "1" });
+  });
+
   it("follows the first pointer and ignores a second one put down mid-drag", async () => {
     const actions = renderCard();
     fireEvent.pointerDown(card(), { pointerId: 1, button: 0, clientX: 100 });
