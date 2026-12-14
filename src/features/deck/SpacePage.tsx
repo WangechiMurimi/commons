@@ -10,6 +10,7 @@ import {
   useRestoreItem,
   useSetBackItem,
 } from "@/features/items/use-items";
+import { SharedSpaceBar } from "@/features/sharing/SharedSpaceBar";
 import { Workspace } from "@/features/shell/AppShell";
 import { SpaceNotesPanel } from "@/features/space-notes/SpaceNotesPanel";
 import {
@@ -196,6 +197,8 @@ function SpaceWorkspace({
             </Link>
           </div>
         </div>
+
+        <SharedSpaceBar space={space} />
 
         {opened ? (
           openedItem && (

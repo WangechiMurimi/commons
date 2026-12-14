@@ -32,6 +32,11 @@ export const ItemSchema = z.object({
   /** When the item went to Let go; it is deleted for good 30 days later (ADR 0015). */
   deletedAt: z.iso.datetime().optional(),
   note: z.string().optional(),
+  /** Who saved it and when (items.added_by, created_at); set in shared spaces (SHR-2). */
+  addedBy: z
+    .object({ userId: z.uuid(), name: z.string().trim().min(1) })
+    .optional(),
+  addedAt: z.iso.datetime().optional(),
   excerpt: z.string().optional(),
   status: ItemStatusSchema,
   /** Where the user stopped; set while the item is on the in-progress shelf. */
