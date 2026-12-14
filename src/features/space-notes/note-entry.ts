@@ -4,7 +4,8 @@ import { z } from "zod";
 export const NoteEntrySchema = z.object({
   text: z.string().trim().min(1, "Write something to add"),
   title: z.string().trim().min(1),
-  url: z.url(),
+  // Same rule as the save sheet's LinkSchema; z.url() alone lets javascript: and data: through.
+  url: z.url({ protocol: /^https?$/ }),
 });
 
 export type NoteEntry = z.infer<typeof NoteEntrySchema>;
@@ -15,6 +16,7 @@ export type NoteEntry = z.infer<typeof NoteEntrySchema>;
  */
 export function formatNoteEntry({ text, title, url }: NoteEntry): string {
   // A title with line breaks would split the header, so it is kept on one line.
-  const oneLine = title.replace(/\s+/g, " ").trim();
+  // A straight quote would close the title early and let it pass off its own text as the link.
+  const oneLine = title.replace(/\s+/g, " ").replace(/"/g, "\u201D").trim();
   return `From "${oneLine}" · ${url}\n${text}`;
 }
