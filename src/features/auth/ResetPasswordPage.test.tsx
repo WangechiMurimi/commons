@@ -15,6 +15,7 @@ function signedIn() {
   return createInMemoryAuthRepository({
     accounts,
     signedInAs: "reader@commons.test",
+    recovering: true,
   });
 }
 
@@ -36,14 +37,16 @@ function renderReset(authRepository: AuthRepository = signedIn()) {
 }
 
 async function submit(user: UserEvent, password: string) {
-  if (password)
-    await user.type(screen.getByLabelText("New password"), password);
+  // The form appears once the repository has confirmed the reset link.
+  const field = await screen.findByLabelText("New password");
+  if (password) await user.type(field, password);
   await user.click(screen.getByRole("button", { name: "Update password" }));
 }
 
 describe("ResetPasswordPage", () => {
-  it("has a heading, a new-password field with its rule, and a title", () => {
+  it("has a heading, a new-password field with its rule, and a title", async () => {
     renderReset();
+    await screen.findByLabelText("New password");
     expect(
       screen.getByRole("heading", { level: 1, name: "Choose a new password" }),
     ).toBeInTheDocument();
@@ -83,6 +86,44 @@ describe("ResetPasswordPage", () => {
     expect(updatePassword).not.toHaveBeenCalled();
   });
 
+  it("doesn't offer the form to a signed-in user who didn't follow a reset link", async () => {
+    renderReset(
+      createInMemoryAuthRepository({
+        accounts,
+        signedInAs: "reader@commons.test",
+      }),
+    );
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "This link doesn't work",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("New password")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Request a new link" }),
+    ).toBeInTheDocument();
+  });
+
+  it("doesn't offer the form without a session", async () => {
+    renderReset(createInMemoryAuthRepository({ accounts }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "This link doesn't work",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("only says it is checking while the link is read", () => {
+    renderReset({
+      ...signedIn(),
+      isRecovering: () => new Promise<boolean>(() => {}),
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("Checking your link…");
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  });
+
   it("requires a password", async () => {
     const user = userEvent.setup();
     renderReset();
@@ -94,8 +135,10 @@ describe("ResetPasswordPage", () => {
 
   it("shows a generic error and a way to ask again when the update fails", async () => {
     const user = userEvent.setup();
-    // No session: the link was used already or has expired.
-    renderReset(createInMemoryAuthRepository({ accounts }));
+    renderReset({
+      ...signedIn(),
+      updatePassword: () => Promise.reject(new Error("expired")),
+    });
     await submit(user, "a-new-password");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Couldn't update your password. The link may have expired.",

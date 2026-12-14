@@ -36,3 +36,31 @@ export function useSession(): SessionState {
 
   return state;
 }
+
+type RecoveryState = { isLoading: boolean; isRecovering: boolean };
+
+/** Whether this visit came from a password reset link, read once on arrival. */
+export function useRecovery(): RecoveryState {
+  const repository = useAuthRepository("useRecovery");
+  const [state, setState] = useState<RecoveryState>({
+    isLoading: true,
+    isRecovering: false,
+  });
+
+  useEffect(() => {
+    let active = true;
+    repository.isRecovering().then(
+      (isRecovering) => {
+        if (active) setState({ isLoading: false, isRecovering });
+      },
+      () => {
+        if (active) setState({ isLoading: false, isRecovering: false });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [repository]);
+
+  return state;
+}

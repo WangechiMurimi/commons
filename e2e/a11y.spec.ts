@@ -14,6 +14,7 @@ for (const path of [
   "/signup",
   "/forgot-password",
   "/reset-password",
+  "/reset-password#type=recovery",
 ]) {
   test(`has no axe violations at ${path}`, async ({ page }) => {
     await page.goto(path);
@@ -85,7 +86,7 @@ test("has no axe violations on /forgot-password after sending", async ({
 test("has no axe violations on /reset-password with a validation error", async ({
   page,
 }) => {
-  await page.goto("/reset-password");
+  await page.goto("/reset-password#type=recovery");
   await page.getByLabel("New password").fill("short");
   await page.getByRole("button", { name: "Update password" }).click();
   await expect(page.getByRole("alert")).toHaveCount(1);
