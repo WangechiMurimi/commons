@@ -19,10 +19,13 @@ Audio recordings in the space note (SPC-3) need a Storage bucket, a recorder, a 
   <the note>
   ```
 
-  The title and link are copied when the entry is written, so the entry still says where it came from after the card is deleted.
+  In a shared space the header also names who wrote it: `From "<item title>" · <item url> · <writer's name>`. The title, link and name are copied when the entry is written, so the entry still says where it came from after the card is deleted.
+
+- In a shared space, item notes are shared. Every member can read and edit the space note, so a note written there is no longer personal, as it was under ADR 0015. Progress stays per member (SHR-3); only the note is shared.
+- The writer's side builds the entry, header included: `formatNoteEntry` in the app for "Add a note" and the finish prompt, and `save_item` on the server for a note given at capture, in the same format. `append_space_note` adds the finished text as given.
 
 - Writing a note is optional everywhere: "Add a note" in the save sheet, an "Add a note" action on an open item, and the finish prompt (LIFE-2). All three add an entry the same way.
-- Cards and list rows show no note. The stop point (LIFE-3) is unchanged and stays on the member's item state.
+- Cards show no note, in the deck or the grid. The stop point (LIFE-3) is unchanged and stays on the member's item state.
 - Adding an entry is one atomic step on the server, so two members of a shared space adding at once don't overwrite each other. Editing the note body directly keeps its version check (ADR 0012).
 - Audio notes are dropped (SPC-3 removed).
 
@@ -34,9 +37,9 @@ Audio recordings in the space note (SPC-3) need a Storage bucket, a recorder, a 
 
 ## Consequences
 
-- `SpaceNotesRepository` gains `append(spaceId, { text, title, url })`. The Supabase version calls a new `append_space_note(space_id, text)` function that appends and bumps `version` in one statement, for members only.
+- `SpaceNotesRepository` gains `append(spaceId, { text, title, url, author })`, where `author` is set only in a shared space. The Supabase version calls a new `append_space_note(space_id, text)` function that appends and bumps `version` in one statement, for members only.
 - `save_item` appends a capture note through `append_space_note` instead of writing `member_item_state.note`.
-- A migration copies each existing `member_item_state.note` into its space's note as an entry, then drops the column.
+- A migration copies each existing `member_item_state.note` into its space's note as an entry, then drops the column. In a shared space, the copied notes become visible to the other members, with the writer's name in each header.
 - `space_recordings`, its policies and the `recordings` Storage bucket are dropped. ADR 0015's open question 3 no longer applies.
 - The space note can reach its 100,000-character limit sooner. Appending past it fails with the same message as typing past it.
 - An entry added from a card must appear in an open space-note panel without being overwritten by that panel's next autosave.

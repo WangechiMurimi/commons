@@ -70,7 +70,7 @@ Each area lists the stories it covers. Values marked \[TBD\] are open questions 
 - Users must be able to create, rename and delete spaces.
 - Deleting a space must send its items to Recently Deleted.
 - Each space must have one written space note that autosaves.
-- Users must be able to add a note about any item. It must be added to the space note under the item's title and link, and must stay there after the item is deleted. Cards must not show it.
+- Users must be able to add a note about any item. It must be added to the space note under the item's title and link, and must stay there after the item is deleted. Cards must not show it. In a shared space the note is visible to every member, and its header names who wrote it.
 - Opening a space must show its deck, space note and in-progress shelf together.
 
 ### Card deck (DECK-1, DECK-2, DECK-4, DECK-5)
@@ -221,6 +221,7 @@ There are 27 stories across nine areas. Each ID is referenced by the requirement
 
 - The user can add a note from any item. It is optional and hidden until the user chooses to add one.
 - The note is added to the space note, headed with the item's title and link.
+- In a shared space, the note is visible to every member, and its header also names who wrote it.
 - The note stays in the space note after the item is released, finished, expired or deleted.
 - Cards don't show notes (ADR 0019).
 

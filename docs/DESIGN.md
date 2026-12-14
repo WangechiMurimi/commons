@@ -49,7 +49,7 @@ As of #92. Each row is resolved by the issue named.
 | Area              | Build                                                        | Canvas                                                     | Issue |
 | ----------------- | ------------------------------------------------------------ | ---------------------------------------------------------- | ----- |
 | Phone in progress | The notes and in-progress panel opens below the deck         | A separate `MobileInProgress.dc.html` sheet over the space | #41   |
-| Phone deck        | Deck/List switch shown on phone too                          | No switch on phone                                         | #81   |
+| Phone deck        | Deck/Grid switch shown on phone too                          | No switch on phone                                         | #81   |
 | Settings          | Opens on Personal information; install and shortcut disabled | Opens on Send to Commons setup                             | #24   |
 
 ## Canvas and PRD
@@ -63,6 +63,7 @@ Where they disagree, and which one the build follows. The PRD wins unless a row 
 | Restore                  | Always restores                                            | PRD: only into a space with a free slot (LIFE-4)                                                                                                 |
 | Not finished             | No extra month                                             | PRD: one extra month (LIFE-3); stacking with the swap is an open question                                                                        |
 | Item note                | Editable only through "Where did you stop?"                | ADR 0019: "Add a note" adds to the space note under the item's title and link; cards show no note (SPC-4); the stop point is kept apart (LIFE-3) |
+| Item view                | Deck/List switch; a list of items                          | PRD: a grid (DECK-5)                                                                                                                             |
 | Removed content          | No "gone" card                                             | PRD: shows as gone, releasable in one tap (EMB-3)                                                                                                |
 | Full space in save sheet | "Review a space →" only when all personal spaces are full  | PRD: a full space offers to review that space (CAP-4)                                                                                            |
 | Let go countdown         | Same days left on every row                                | PRD: per-item days left before permanent deletion (LIFE-4)                                                                                       |
