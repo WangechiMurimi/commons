@@ -13,6 +13,7 @@ function renderOpen(props: Partial<ComponentProps<typeof OpenItem>> = {}) {
       onFinish={vi.fn()}
       onSaveStop={vi.fn()}
       onAddToNote={vi.fn()}
+      onRelease={vi.fn()}
       onDone={vi.fn()}
       {...props}
     />,
@@ -103,5 +104,40 @@ describe("OpenItem embeds", () => {
     expect(
       screen.getByRole("link", { name: /read on the source/i }),
     ).toHaveAttribute("rel", "noopener noreferrer");
+  });
+});
+
+describe("OpenItem gone state", () => {
+  const gone = testItem("gone", {
+    kind: "video",
+    title: "Otters at play",
+    source: "YouTube",
+    url: "https://youtu.be/dQw4w9WgXcQ",
+    goneAt: "2026-12-10T08:00:00.000Z",
+  });
+
+  it("offers no player and releases in one tap", async () => {
+    const onRelease = vi.fn();
+    const { container } = renderOpen({ item: gone, onRelease });
+
+    expect(screen.getByText(/gone from the source/i)).toBeVisible();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /play here/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Finished" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Release" }));
+    expect(onRelease).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps Release off an item that is still there", () => {
+    renderOpen({ item: YOUTUBE });
+    expect(
+      screen.queryByRole("button", { name: "Release" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Finished" })).toBeVisible();
   });
 });
