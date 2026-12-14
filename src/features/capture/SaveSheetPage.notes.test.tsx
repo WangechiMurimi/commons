@@ -1,0 +1,130 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { App } from "@/app/App";
+import { AppProviders } from "@/app/providers";
+import { DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
+import { createInMemoryItemsRepository } from "@/features/items/items-repository";
+import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
+
+const YOUTUBE = "https://www.youtube.com/watch?v=slow-design";
+
+function setup() {
+  const spaceNotesRepository = createInMemorySpaceNotesRepository({
+    seed: DEMO_SPACE_NOTES,
+  });
+  const append = vi.spyOn(spaceNotesRepository, "append");
+  const itemsRepository = createInMemoryItemsRepository();
+  render(
+    <AppProviders
+      spaceNotesRepository={spaceNotesRepository}
+      itemsRepository={itemsRepository}
+    >
+      <MemoryRouter initialEntries={["/save"]}>
+        <App />
+      </MemoryRouter>
+    </AppProviders>,
+  );
+  return {
+    user: userEvent.setup(),
+    spaceNotesRepository,
+    append,
+    itemsRepository,
+  };
+}
+
+async function fillLink(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(await screen.findByLabelText("Link"), YOUTUBE);
+  await user.click(screen.getByRole("radio", { name: /Little joys/ }));
+}
+
+describe("SaveSheetPage notes", () => {
+  it("keeps the note behind an Add a note button, and opening it moves focus to the text box", async () => {
+    const { user } = setup();
+    await screen.findByLabelText("Link");
+    const toggle = screen.getByRole("button", { name: "Add a note" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText(/^Note/)).not.toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText(/^Note/)).toHaveFocus();
+  });
+
+  it("adds the note to the chosen space's note under the saved item's title and link", async () => {
+    const { user, spaceNotesRepository, append } = setup();
+    await fillLink(user);
+    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.type(screen.getByLabelText(/^Note/), "For the bread weekend");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Saved to Little joys" }),
+    ).toBeVisible();
+    expect(append).toHaveBeenCalledWith(DEMO_SPACE_IDS.joys, {
+      text: "For the bread weekend",
+      title: "Slow design",
+      url: YOUTUBE,
+    });
+    const note = await spaceNotesRepository.get(DEMO_SPACE_IDS.joys);
+    expect(note?.body).toMatch(
+      /Things that made today lighter\.\n\nFrom "Slow design" · https:\/\/www\.youtube\.com\/watch\?v=slow-design\nFor the bread weekend$/,
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["no note was opened", false, ""],
+    ["the note is blank", true, "   "],
+  ])("adds nothing when %s", async (_, open, text) => {
+    const { user, append } = setup();
+    await fillLink(user);
+    if (open) {
+      await user.click(screen.getByRole("button", { name: "Add a note" }));
+      await user.type(screen.getByLabelText(/^Note/), text);
+    }
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByRole("heading", { name: "Saved to Little joys" });
+    expect(append).not.toHaveBeenCalled();
+  });
+
+  it("still saves the link when the note can't be added, and keeps the text to copy", async () => {
+    const { user, append, itemsRepository } = setup();
+    append.mockRejectedValue(new Error("offline"));
+    await fillLink(user);
+    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.type(screen.getByLabelText(/^Note/), "Don't lose this");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Saved to Little joys" }),
+    ).toBeVisible();
+    expect(await itemsRepository.list()).toHaveLength(1);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/link was saved/i);
+    expect(alert).toHaveTextContent(/note wasn.t added/i);
+    expect(
+      within(alert).getByRole("textbox", { name: "Your note" }),
+    ).toHaveValue("Don't lose this");
+  });
+
+  it("starts a new link with the note closed and empty", async () => {
+    const { user } = setup();
+    await fillLink(user);
+    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.type(screen.getByLabelText(/^Note/), "One");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Save another" }),
+    );
+
+    expect(screen.getByRole("button", { name: "Add a note" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    expect(screen.getByLabelText(/^Note/)).toHaveValue("");
+  });
+});
