@@ -37,9 +37,15 @@ export function DaysLeft({ item }: { item: Pick<Item, "expiresAt"> }) {
 }
 
 /** Shown when the source no longer returns the content (EMB-3); the item can only be let go. */
-export function GoneNotice({ children }: { children: ReactNode }) {
+export function GoneNotice({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="bg-muted mt-2.5 rounded-lg p-2.5">
+    <div className={cn("bg-muted mt-2.5 rounded-lg p-2.5", className)}>
       <b className="block">Gone from the source</b>
       <span className="text-muted-foreground text-sm">{children}</span>
     </div>
