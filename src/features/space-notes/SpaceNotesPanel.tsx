@@ -49,18 +49,14 @@ export function SpaceNotesPanel({
   const [ownSave, setOwnSave] = useState<string | null>(null);
   if (cached !== seen) {
     setSeen(cached);
-    if (
-      draft !== null &&
-      seen !== null &&
-      cached !== null &&
-      cached !== ownSave &&
-      cached.startsWith(seen)
-    ) {
-      // An entry can land on text the panel has already sent; that part is in the draft, so only
-      // what follows it is new.
-      const base =
-        ownSave !== null && cached.startsWith(ownSave) ? ownSave : seen;
-      setDraft(draft + cached.slice(base.length));
+    if (draft !== null && cached !== null && cached !== ownSave) {
+      // An entry lands on the text the panel last saw or the text it has sent, whichever the
+      // server had when the entry was appended: the longer of the two that the cache starts with
+      // is where the entry begins. Anything else is a change that can't be placed.
+      const base = [ownSave, seen]
+        .filter((b): b is string => b !== null && cached.startsWith(b))
+        .sort((x, y) => y.length - x.length)[0];
+      if (base !== undefined) setDraft(draft + cached.slice(base.length));
     }
   }
 

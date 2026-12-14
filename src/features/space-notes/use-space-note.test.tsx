@@ -49,7 +49,7 @@ describe("writing a saved note to the cache", () => {
   }
 
   it.each([
-    ["older", 2],
+    ["older than", 2],
     ["the same version as", 3],
   ])("ignores a reply that is %s what the cache holds", async (_, version) => {
     expect((await replyTo(3, note("reply", version)))?.body).toBe("cached");
