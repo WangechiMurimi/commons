@@ -1,5 +1,3 @@
-import { UpdateItemNoteSchema } from "./item-note-schema";
-import type { ItemNoteResult, UpdateItemNote } from "./item-note-schema";
 import { NewItemSchema, StopSchema } from "./item-schema";
 import type { Item, LetGoReason, NewItem } from "./item-schema";
 import {
@@ -30,24 +28,6 @@ export class RestoreNotAllowedError extends Error {
   constructor(id: string) {
     super(`Item ${id} has no restore of that length left`);
     this.name = "RestoreNotAllowedError";
-  }
-}
-
-export type ItemNoteErrorCode = "item_not_found" | "server_error";
-
-const NOTE_ERROR_MESSAGES: Record<ItemNoteErrorCode, string> = {
-  item_not_found: "This item isn't available any more.",
-  server_error: "Couldn't save the note. Try again.",
-};
-
-/** A note update the server refused; `message` is safe to show the user. */
-export class ItemNoteError extends Error {
-  readonly code: ItemNoteErrorCode;
-
-  constructor(code: ItemNoteErrorCode) {
-    super(NOTE_ERROR_MESSAGES[code]);
-    this.name = "ItemNoteError";
-    this.code = code;
   }
 }
 
@@ -107,13 +87,6 @@ export interface ItemsRepository {
    * it has left (ADR 0018), or this throws RestoreNotAllowedError.
    */
   restore(id: string, days?: RestoreDays): Promise<Item>;
-  /**
-   * Sets the signed-in member's note on an item; a blank note removes it.
-   * Validates with UpdateItemNoteSchema (throws ZodError). Unknown items,
-   * other members' items and items the member hasn't seen yet all throw
-   * ItemNoteError "item_not_found", so nothing reveals which items exist.
-   */
-  updateNote(input: UpdateItemNote): Promise<ItemNoteResult>;
 }
 
 export function createInMemoryItemsRepository(
@@ -179,7 +152,6 @@ export function createInMemoryItemsRepository(
       if (duplicate) throw new DuplicateItemError(parsed.url);
       const item: Item = {
         ...parsed,
-        note: parsed.note || undefined,
         id: crypto.randomUUID(),
         expiresAt: addDays(now().toISOString(), ITEM_TIMER_DAYS),
         status: "waiting",
@@ -237,14 +209,6 @@ export function createInMemoryItemsRepository(
           restoreDaysUsed: item.restoreDaysUsed + days,
         };
       });
-    },
-    async updateNote(input) {
-      const { itemId, note } = UpdateItemNoteSchema.parse(input);
-      if (!items.some((i) => i.id === itemId)) {
-        throw new ItemNoteError("item_not_found");
-      }
-      update(itemId, (item) => ({ ...item, note: note ?? undefined }));
-      return { itemId, note };
     },
   };
 }

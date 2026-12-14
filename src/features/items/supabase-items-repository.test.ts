@@ -5,7 +5,6 @@ import { ZodError } from "zod";
 import {
   DuplicateItemError,
   ItemActionError,
-  ItemNoteError,
   ItemNotFoundError,
   RestoreNotAllowedError,
 } from "./items-repository";
@@ -116,9 +115,7 @@ describe("createSupabaseItemsRepository", () => {
     });
 
     it("maps a waiting row to a card", async () => {
-      const { repository } = clientReplying(() =>
-        json([row({ note: "For later" })]),
-      );
+      const { repository } = clientReplying(() => json([row()]));
       expect(await repository.list()).toEqual([
         {
           id: ITEM_ID,
@@ -129,7 +126,6 @@ describe("createSupabaseItemsRepository", () => {
           kind: "video",
           meta: "2 min",
           expiresAt: "2027-03-14T12:00:00.123Z",
-          note: "For later",
           status: "waiting",
           swapBonusUsed: false,
           notFinishedBonusUsed: false,
@@ -277,7 +273,6 @@ describe("createSupabaseItemsRepository", () => {
       source: "youtube.com",
       kind: "video" as const,
       meta: "",
-      note: " For later ",
     };
 
     it("saves through save_item and returns the saved card", async () => {
@@ -299,7 +294,6 @@ describe("createSupabaseItemsRepository", () => {
         item_url: "https://www.youtube.com/watch?v=abc",
         item_normalized_url: expect.any(String),
         item_source: "youtube.com",
-        item_note: "For later",
         item_title: "Otters",
         item_kind: "video",
         item_meta: null,
@@ -446,68 +440,6 @@ describe("createSupabaseItemsRepository", () => {
       expect(fetch).not.toHaveBeenCalled();
     });
   });
-
-  describe("updateNote", () => {
-    it("updates only the note on the member's row for that item", async () => {
-      const { repository, fetch } = clientReplying(() =>
-        json([{ item_id: ITEM_ID, note: "Hi" }]),
-      );
-      await expect(
-        repository.updateNote({ itemId: ITEM_ID, note: " Hi " }),
-      ).resolves.toEqual({ itemId: ITEM_ID, note: "Hi" });
-
-      const [call] = calls(fetch);
-      expect(call?.url).toContain("/rest/v1/member_item_state");
-      expect(call?.url).toContain(`item_id=eq.${ITEM_ID}`);
-      expect(call?.url).toContain(`user_id=eq.${USER_ID}`);
-      expect(call?.method).toBe("PATCH");
-      expect(call?.body).toEqual({ note: "Hi" });
-    });
-
-    it("sends null to remove the note", async () => {
-      const { repository, fetch } = clientReplying(() =>
-        json([{ item_id: ITEM_ID, note: null }]),
-      );
-      await repository.updateNote({ itemId: ITEM_ID, note: "" });
-      expect(calls(fetch)[0]?.body).toEqual({ note: null });
-    });
-
-    it("validates before calling the database", async () => {
-      const { repository, fetch } = clientReplying(() => json([]));
-      await expect(
-        repository.updateNote({ itemId: ITEM_ID, note: "a".repeat(2001) }),
-      ).rejects.toBeInstanceOf(ZodError);
-      expect(fetch).not.toHaveBeenCalled();
-    });
-
-    it("asks for nothing without a signed-in user", async () => {
-      const { repository, fetch } = clientReplying(() => json([]), null);
-      await expect(
-        repository.updateNote({ itemId: ITEM_ID, note: "Hi" }),
-      ).rejects.toMatchObject({ code: "item_not_found" });
-      expect(fetch).not.toHaveBeenCalled();
-    });
-
-    it("treats no updated row as not found", async () => {
-      const { repository } = clientReplying(() => json([]));
-      await expect(
-        repository.updateNote({ itemId: ITEM_ID, note: "Hi" }),
-      ).rejects.toMatchObject({ code: "item_not_found" });
-    });
-
-    it.each([
-      ["a database error", () => json({ code: "XX000", message: "boom" }, 500)],
-      ["an unexpected row", () => json([{ id: 1 }])],
-    ])("reports %s as a server error without its details", async (_, reply) => {
-      const { repository } = clientReplying(reply);
-      const update = repository.updateNote({ itemId: ITEM_ID, note: "Hi" });
-      await expect(update).rejects.toBeInstanceOf(ItemNoteError);
-      await expect(update).rejects.toMatchObject({
-        code: "server_error",
-        message: "Couldn't save the note. Try again.",
-      });
-    });
-  });
 });
 
 // Runs against local Supabase as the seeded user alice. Opt in with
@@ -516,7 +448,6 @@ const testUrl = import.meta.env.SUPABASE_TEST_URL;
 const testKey = import.meta.env.SUPABASE_TEST_ANON_KEY;
 const ALICES_ANIMALS = "5eed0000-0000-0000-0001-000000000001";
 const ALICES_OTTERS = "5eed0000-0000-0000-0002-000000000001";
-const BOBS_ITEM = "5eed0000-0000-0000-0002-000000000002";
 const FURNITURE = "5eed0000-0000-0000-0001-000000000003";
 // bob saved the shelves into Furniture; alice has no row for them until she
 // acts on them.
@@ -539,7 +470,6 @@ describe.skipIf(!testUrl || !testKey)("against local Supabase", () => {
     repository: await signInAsAlice(),
     spaceId: ALICES_ANIMALS,
     itemId: ALICES_OTTERS,
-    othersItemId: BOBS_ITEM,
   }));
 
   it("lists an item another member saved to a shared space, and acts on it", async () => {

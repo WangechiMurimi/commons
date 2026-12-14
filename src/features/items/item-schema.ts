@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { MAX_NOTE_LENGTH } from "./item-note-schema";
 
 export const ITEM_KINDS = ["video", "visual", "audio", "article"] as const;
 
@@ -41,7 +40,6 @@ export const ItemSchema = z.object({
    * normalise with `new Date(x).toISOString()`, as supabase-spaces-repository.ts does.
    */
   goneAt: z.iso.datetime().nullish(),
-  note: z.string().optional(),
   /** Who saved it and when (items.added_by, created_at); set in shared spaces (SHR-2). */
   addedBy: z
     // The name can be empty: profiles.display_name defaults to ''.
@@ -71,12 +69,6 @@ export const NewItemSchema = ItemSchema.pick({
   source: true,
   kind: true,
   meta: true,
-}).extend({
-  note: z
-    .string()
-    .trim()
-    .max(MAX_NOTE_LENGTH, "Notes can be up to 2,000 characters")
-    .optional(),
 });
 
 export type NewItem = z.infer<typeof NewItemSchema>;
