@@ -10,13 +10,21 @@ import { CaptureRepositoryContext } from "@/features/capture/use-save-item";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { ItemsRepositoryContext } from "@/features/items/use-items";
+import { createInMemorySharingWorld } from "@/features/sharing/sharing-repository";
+import type { SharingRepository } from "@/features/sharing/sharing-repository";
+import { SharingRepositoryContext } from "@/features/sharing/use-sharing";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
 import type { SpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
 import { SpaceNotesRepositoryContext } from "@/features/space-notes/use-space-note";
 import { createInMemorySpacesRepository } from "@/features/spaces/spaces-repository";
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
-import { DEMO_ITEMS, DEMO_SPACE_NOTES, DEMO_SPACES } from "./demo-data";
+import {
+  DEMO_ITEMS,
+  DEMO_SPACE_IDS,
+  DEMO_SPACE_NOTES,
+  DEMO_SPACES,
+} from "./demo-data";
 
 // The in-memory fallback's account, used when Supabase isn't configured (tests,
 // CI, fresh clones); main.tsx passes the Supabase repository when it is.
@@ -36,6 +44,7 @@ export function AppProviders({
   spacesRepository,
   spaceNotesRepository,
   itemsRepository,
+  sharingRepository,
   queryClient,
 }: {
   children: ReactNode;
@@ -44,6 +53,7 @@ export function AppProviders({
   spacesRepository?: SpacesRepository;
   spaceNotesRepository?: SpaceNotesRepository;
   itemsRepository?: ItemsRepository;
+  sharingRepository?: SharingRepository;
   queryClient?: QueryClient;
 }) {
   const [defaultClient] = useState(() => new QueryClient());
@@ -66,6 +76,28 @@ export function AppProviders({
       // Supabase's reset link ends in "#...&type=recovery"; the demo reads the same
       // marker so the reset page can be tried without email.
       recovering: isRecoveryLink(window.location.hash),
+    }),
+  );
+  const activeAuth = authRepository ?? defaultAuth;
+  const [defaultSharing] = useState(() =>
+    // The signed-in account is who the sharing repository acts as; the demo account
+    // owns the shared demo space.
+    createInMemorySharingWorld({
+      seed: [
+        {
+          id: DEMO_SPACE_IDS.travels,
+          name: "Our travels",
+          ownerEmail: DEMO_ACCOUNT.email,
+        },
+      ],
+    }).repositoryFor(async () => {
+      const session = await activeAuth.getSession();
+      if (!session) throw new Error("Not signed in");
+      return {
+        id: session.userId,
+        email: session.email,
+        name: session.email.split("@")[0] ?? "Member",
+      };
     }),
   );
 
@@ -112,7 +144,11 @@ export function AppProviders({
               <CaptureRepositoryContext.Provider
                 value={captureRepository ?? defaultCapture}
               >
-                {children}
+                <SharingRepositoryContext.Provider
+                  value={sharingRepository ?? defaultSharing}
+                >
+                  {children}
+                </SharingRepositoryContext.Provider>
               </CaptureRepositoryContext.Provider>
             </ItemsRepositoryContext.Provider>
           </SpaceNotesRepositoryContext.Provider>
