@@ -84,7 +84,9 @@ export function SpaceNotesPanel({
           setDraft(null);
         }
       } catch {
-        // The failure shows in the status line; the text stays in the field.
+        // The failure shows in the status line; the text stays in the field. What was sent never
+        // reached the server, so it can't be where a later entry begins.
+        setOwnSave(null);
       } finally {
         sending.current = false;
         if (latest.current !== null && latest.current !== body) void send();
