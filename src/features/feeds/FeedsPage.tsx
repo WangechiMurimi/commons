@@ -58,7 +58,7 @@ export function FeedsPage() {
 
       <div role="status">
         {status && (
-          <p className="bg-frame text-frame-foreground rounded-xl px-4 py-3">
+          <p className="bg-frame text-frame-foreground rounded-xl px-4 py-3 break-all">
             {status}
           </p>
         )}
