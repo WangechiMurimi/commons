@@ -218,7 +218,12 @@ export function OpenItem({
       )}
 
       {phase !== "note" && (
-        <AddNote spaceName={spaceName} onAdd={onAddToNote} />
+        <AddNote
+          spaceName={spaceName}
+          draft={noteDraft}
+          onDraftChange={setNoteDraft}
+          onAdd={onAddToNote}
+        />
       )}
 
       {phase === "stop" && (
