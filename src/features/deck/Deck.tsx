@@ -155,7 +155,20 @@ export function Deck({
           <span aria-hidden="true">←</span>
           <span className="sr-only md:not-sr-only">Release</span>
         </button>
-        {shelfFull ? (
+        {shelfFull && top.goneAt ? (
+          // With no free shelf slot, opening a gone card can only release it, so say so.
+          <button
+            type="button"
+            onClick={() => onRelease(top)}
+            aria-label="Release gone item"
+            className={cn(
+              PRIMARY_BUTTON,
+              "h-14 flex-1 px-5 md:h-auto md:flex-none",
+            )}
+          >
+            Release
+          </button>
+        ) : shelfFull ? (
           <button
             type="button"
             disabled={busy}

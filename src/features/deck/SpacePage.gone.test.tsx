@@ -71,14 +71,18 @@ describe("SpacePage with a gone item", () => {
     ).toBeVisible();
   });
 
-  it("releases a gone card straight away when the shelf is full", async () => {
+  it("offers Release, not a swap, on a gone card when the shelf is full", async () => {
     const user = userEvent.setup();
     const { itemsRepository, designWaiting } = seeded({ fillShelf: true });
     await renderAt(`/s/${DEMO_SPACE_IDS.design}`, { itemsRepository });
 
-    await user.click(
-      await screen.findByRole("button", { name: /swap an item out/i }),
-    );
+    const release = await screen.findByRole("button", {
+      name: "Release gone item",
+    });
+    expect(
+      screen.queryByRole("button", { name: /swap an item out/i }),
+    ).not.toBeInTheDocument();
+    await user.click(release);
 
     // No swap prompt: the card was released and Undo is on offer.
     expect(await screen.findByRole("button", { name: "Undo" })).toBeVisible();
@@ -90,6 +94,42 @@ describe("SpacePage with a gone item", () => {
     );
     expect(released).toHaveLength(1);
     expect(designWaiting.map((i) => i.id)).toContain(released[0]?.id);
+  });
+
+  it("still releases a gone card with Enter when the shelf is full", async () => {
+    const user = userEvent.setup();
+    const { itemsRepository } = seeded({ fillShelf: true });
+    await renderAt(`/s/${DEMO_SPACE_IDS.design}`, { itemsRepository });
+
+    (await screen.findByRole("group", { name: /card deck/i })).focus();
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByRole("button", { name: "Undo" })).toBeVisible();
+    await waitFor(async () => {
+      const released = (await itemsRepository.list()).filter(
+        (i) => i.letGoReason === "Released",
+      );
+      expect(released).toHaveLength(1);
+    });
+  });
+
+  it("hides Open on a gone row in the list when the shelf is full", async () => {
+    const user = userEvent.setup();
+    const { itemsRepository, designWaiting } = seeded({ fillShelf: true });
+    await renderAt(`/s/${DEMO_SPACE_IDS.design}`, { itemsRepository });
+
+    await user.click(await screen.findByRole("button", { name: "List view" }));
+    const [first] = designWaiting;
+    if (!first) throw new Error("No gone Design items");
+
+    expect(
+      await within(main()).findByRole("button", {
+        name: `Release ${first.title}`,
+      }),
+    ).toBeVisible();
+    expect(
+      within(main()).queryByRole("button", { name: `Open ${first.title}` }),
+    ).not.toBeInTheDocument();
   });
 
   it("releases a gone item opened from the shelf, and Undo puts it back there", async () => {

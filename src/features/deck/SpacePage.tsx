@@ -270,7 +270,12 @@ function SpaceWorkspace({
           </div>
         ) : (
           <>
-            <ItemList items={deck.deck} onRelease={onRelease} onOpen={onOpen} />
+            <ItemList
+              items={deck.deck}
+              shelfFull={shelfFull}
+              onRelease={onRelease}
+              onOpen={onOpen}
+            />
             <UndoToast
               message={deck.undo && `Released “${deck.undo.title}”`}
               onUndo={onUndo}
