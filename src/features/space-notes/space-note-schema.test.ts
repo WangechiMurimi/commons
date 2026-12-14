@@ -30,6 +30,7 @@ describe("SpaceNoteSchema", () => {
       spaceId: "3f0c9a52-7d1e-4b8a-9c2f-1a2b3c4d5e6f",
       body: "Hello",
       updatedAt: "2026-12-11T09:00:00.000Z",
+      version: 1,
     };
     expect(SpaceNoteSchema.parse(note)).toEqual(note);
   });
@@ -40,6 +41,7 @@ describe("SpaceNoteSchema", () => {
         spaceId: "nope",
         body: "",
         updatedAt: "2026-12-11T09:00:00.000Z",
+        version: 1,
       }).success,
     ).toBe(false);
   });

@@ -17,6 +17,10 @@ export interface SpaceNotesRepository {
    * members of a shared space append at the same time and a read-then-save would drop entries.
    * Members only; the entry is formatted before the call. Mappers normalise `updated_at` with
    * `new Date(x).toISOString()`.
+   *
+   * `version` counts saves and appends of that note, starting at 1: the column is bumped by
+   * `save` and by `append_space_note` in the same statement as the body. Map it through as is;
+   * the app orders replies by it, never by `updated_at` (`now()` is the transaction's start).
    */
   append(spaceId: string, entry: NoteEntry): Promise<SpaceNote>;
   /** Drops the note of a deleted space. */
@@ -34,6 +38,7 @@ export function createInMemorySpaceNotesRepository(
       spaceId,
       body: SpaceNoteBodySchema.parse(body),
       updatedAt: now().toISOString(),
+      version: (notes.get(spaceId)?.version ?? 0) + 1,
     };
     notes.set(spaceId, note);
     return note;

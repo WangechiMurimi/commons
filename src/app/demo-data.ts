@@ -389,5 +389,6 @@ export const DEMO_SPACE_NOTES: SpaceNote[] = SPACE_KEYS.map((key) => {
     spaceId: DEMO_SPACE_IDS[key],
     body: [...NOTES[key], ...entries].join("\n\n"),
     updatedAt: CREATED,
+    version: 1,
   };
 });
