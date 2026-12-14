@@ -19,8 +19,9 @@ export interface SpaceNotesRepository {
    * `new Date(x).toISOString()`.
    *
    * `author` is set only for a shared space, and the header then ends with ` · <name>`
-   * (ADR 0019). `save_item` builds the same header server-side from `profiles` (#121), so
-   * the two stay in step: formatNoteEntry is the reference, including how it collapses line
+   * (ADR 0019). `save_item` builds the same header server-side from `profiles.name` (#121),
+   * falling back to "A member" and never to the email, since other members read it. The two
+   * stay in step: formatNoteEntry is the reference, including how it collapses line
    * breaks, swaps `"` for `”` and replaces a `·` inside the name.
    *
    * `version` counts saves and appends of that note, starting at 1: the column is bumped by
