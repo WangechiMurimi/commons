@@ -1,15 +1,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { ZodError } from "zod";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { NoteEntrySchema } from "./note-entry";
+import { noteFailureReason } from "./note-failure";
 
 function failureMessage(failure: unknown) {
-  if (failure instanceof ZodError)
-    return failure.issues[0]?.message ?? "Check the note.";
-  return "Couldn't add to the note. Your text is still here; try again.";
+  return (
+    noteFailureReason(failure) ??
+    "Couldn't add to the note. Your text is still here; try again."
+  );
 }
 
 /**
@@ -78,6 +79,8 @@ export function AddNote({
       setOpen(false);
     } catch (failure) {
       setError(failureMessage(failure));
+      // The button that had focus is disabled while sending; keep focus with the text.
+      box.current?.focus();
     } finally {
       setPending(false);
     }

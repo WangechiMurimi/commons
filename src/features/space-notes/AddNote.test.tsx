@@ -88,6 +88,7 @@ describe("AddNote", () => {
       /couldn.t add to the note/i,
     );
     expect(screen.getByRole("textbox")).toHaveValue("Keep me");
+    expect(screen.getByRole("textbox")).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: "Add to note" }));
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(2));

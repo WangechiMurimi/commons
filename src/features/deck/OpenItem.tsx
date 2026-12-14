@@ -139,6 +139,7 @@ export function OpenItem({
   const [notePending, setNotePending] = useState(false);
   // State alone can't stop a second submit that lands before the re-render.
   const noteSending = useRef(false);
+  const noteField = useRef<HTMLTextAreaElement>(null);
   const stopId = useId();
   const noteId = useId();
   const noteErrorId = useId();
@@ -158,6 +159,8 @@ export function OpenItem({
         setNoteError(
           "Couldn't add to the note. Your text is still here; try again, or skip.",
         );
+        // The submit button is disabled while sending, which would drop focus to the page.
+        noteField.current?.focus();
         return;
       } finally {
         noteSending.current = false;
@@ -286,6 +289,7 @@ export function OpenItem({
             Anything to add to the {spaceName} note?
           </label>
           <textarea
+            ref={noteField}
             id={noteId}
             rows={3}
             value={noteDraft}
@@ -293,6 +297,7 @@ export function OpenItem({
               setNoteDraft(e.target.value);
               setNoteError(null);
             }}
+            aria-invalid={noteError ? true : undefined}
             aria-describedby={noteError ? noteErrorId : undefined}
             className={cn(FIELD, "resize-y")}
           />
