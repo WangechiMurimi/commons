@@ -5,6 +5,7 @@ import { RequireAuth } from "@/features/auth/RequireAuth";
 import { ResetPasswordPage } from "@/features/auth/ResetPasswordPage";
 import { SignUpPage } from "@/features/auth/SignUpPage";
 import { SaveSheetPage } from "@/features/capture/SaveSheetPage";
+import { FeedsPage } from "@/features/feeds/FeedsPage";
 import { SpacePage } from "@/features/deck/SpacePage";
 import { RecentlyDeletedPage } from "@/features/recently-deleted/RecentlyDeletedPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
@@ -36,6 +37,7 @@ export function App() {
           </Route>
           <Route element={<WorkspaceLayout />}>
             <Route path="/save" element={<SaveSheetPage />} />
+            <Route path="/feeds" element={<FeedsPage />} />
             <Route path="/spaces" element={<ManageSpacesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
