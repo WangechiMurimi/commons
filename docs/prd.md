@@ -26,10 +26,10 @@ It addresses one problem: saved content is scattered across each platform's own 
 
 | Term              | Meaning                                                                                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Item              | A saved link with its metadata and optional note                                                                                                             |
+| Item              | A saved link with its metadata                                                                                                                               |
 | Space             | A user's own category of items, such as animals or furniture                                                                                                 |
-| Space note        | A running note on a space, written or recorded as audio                                                                                                      |
-| Item note         | An optional note on an item, such as why the user saved it                                                                                                   |
+| Space note        | A running written note on a space; item notes are added to it as entries                                                                                     |
+| Item note         | An optional note about an item, such as why the user saved it, added to the space note under the item's title and link                                       |
 | Shared space      | A space whose owner has invited specific people in                                                                                                           |
 | Card deck         | The view that shows a space's items one card at a time                                                                                                       |
 | Read later        | Swiping right on a card; the card moves to the back of the deck and its timer keeps running                                                                  |
@@ -55,22 +55,22 @@ Each area lists the stories it covers. Values marked \[TBD\] are open questions 
 - On iOS, an Apple Shortcut must send shared links to an authenticated save endpoint.
 - On desktop, users must be able to save through a bookmarklet or by pasting a link.
 - The save sheet must list the user's spaces with slots left, and must block saving to a full space.
-- An item note must be optional at capture.
+- At capture, an item note must be optional and hidden until the user chooses to add one.
 - The same link must not be saved twice in one space.
 
 ### Content (EMB-1 to EMB-3)
 
-- Each item must store URL, title, thumbnail URL, source and user notes, and no content.
+- Each item must store URL, title, thumbnail URL and source, and no content.
 - Public content from supported providers must play inline through official embeds.
 - Content that can't be embedded must show as a link card.
 - Content removed at the source must show as gone and be releasable in one action.
 
-### Spaces and notes (SPC-1 to SPC-4)
+### Spaces and notes (SPC-1, SPC-2, SPC-4)
 
 - Users must be able to create, rename and delete spaces.
 - Deleting a space must send its items to Recently Deleted.
-- Each space must have one space note that autosaves, with optional audio recordings.
-- Each item must support an optional note shown on its card.
+- Each space must have one written space note that autosaves.
+- Users must be able to add a note about any item. It must be added to the space note under the item's title and link, and must stay there after the item is deleted. Cards must not show it.
 - Opening a space must show its deck, space note and in-progress shelf together.
 
 ### Card deck (DECK-1, DECK-2, DECK-4, DECK-5)
@@ -78,7 +78,7 @@ Each area lists the stories it covers. Values marked \[TBD\] are open questions 
 - Opening a space must show the space's items one card at a time, ordered by urgency, fewest days left first.
 - Swipe right must mark read later, swipe left must release, and tap must open the item. A release must offer an immediate undo.
 - Every swipe must have a button and keyboard equivalent.
-- Each card must show its item note, source and days left, with an "expiring soon" marker near the end.
+- Each card must show its source and days left, with an "expiring soon" marker near the end.
 - Once every card has been seen, the deck must show a translucent end card: "All done!" when every card was handled, or "Saved for later" when the cards left were all put off, with a way to go round again.
 - Read later must move the card to the back of the deck, and can repeat until the item's timer runs out.
 - Users must be able to switch a space between the deck and a list that shows the same items, in the same order, with the same actions.
@@ -153,7 +153,7 @@ Each area lists the stories it covers. Values marked \[TBD\] are open questions 
 
 ## User stories
 
-There are 28 stories across nine areas. Each ID is referenced by the requirements above and by the GitHub Issues. DECK-3 was retired and its ID is not reused.
+There are 27 stories across nine areas. Each ID is referenced by the requirements above and by the GitHub Issues. DECK-3 and SPC-3 were retired and their IDs are not reused.
 
 ### Account
 
@@ -182,12 +182,12 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 - A bookmarklet saves the current page's URL to Commons.
 - The user can also paste a link into Commons to save it.
 
-**CAP-4 Choose a space at capture.** As a user, I want to pick a space and add a note when I save, so that I design my feed as I browse.
+**CAP-4 Choose a space at capture.** As a user, I want to pick a space and, if I like, add a note when I save, so that I design my feed as I browse.
 
 - The save sheet lists the user's spaces, including shared ones.
 - Each space shows how many slots are left.
 - A full space can't take the item, and the sheet offers to review that space.
-- The note is optional and can be skipped in one tap.
+- The note is hidden behind "Add a note" and goes into the space note under the item's title and link.
 
 ### Content and embeds
 
@@ -198,7 +198,7 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 
 **EMB-2 Link card fallback.** As a user, I want items that can't be embedded to still be usable, so that every save has a place.
 
-- Non-embeddable items show a card with title, source, the user's note and a link out.
+- Non-embeddable items show a card with title, source and a link out.
 
 **EMB-3 Removed content.** As a user, I want to know when saved content is gone, so that it doesn't take up a slot.
 
@@ -217,15 +217,12 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 - Each space has one note that the user can edit at any time.
 - The note saves automatically.
 
-**SPC-3 Audio space note.** As a user, I want to record audio into a space note, so that I can capture thoughts when typing is awkward.
+**SPC-4 Item note.** As a user, I want to note why an item matters to me, so that the thought stays after the item has gone.
 
-- The user can record, play back and delete recordings in a space note.
-- Recordings are listed in the order they were made.
-
-**SPC-4 Item note.** As a user, I want to add a note to an item, so that I remember why I saved it.
-
-- The user can add or edit a note on any item.
-- The note shows on the front of the item's card.
+- The user can add a note from any item. It is optional and hidden until the user chooses to add one.
+- The note is added to the space note, headed with the item's title and link.
+- The note stays in the space note after the item is released, finished, expired or deleted.
+- Cards don't show notes (ADR 0019).
 
 ### Card deck
 
@@ -236,9 +233,9 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 - Released items go to Recently Deleted.
 - A release can be undone straight away.
 
-**DECK-2 Card details.** As a user, I want each card to show its note and time left, so that I can decide quickly.
+**DECK-2 Card details.** As a user, I want each card to show its source and time left, so that I can decide quickly.
 
-- Each card shows the item note (if any), source and countdown, for example "29 days left to read this".
+- Each card shows its source and countdown, for example "29 days left to read this".
 - Items close to expiry are marked "expiring soon".
 
 **DECK-4 Read later.** As a user, I want to put a card off without losing it, so that I can come back to it when I'm ready.
@@ -267,7 +264,7 @@ There are 28 stories across nine areas. Each ID is referenced by the requirement
 
 **LIFE-3 Unfinished items.** As a user, I want to pick up where I stopped, so that unfinished items don't become a burden.
 
-- Marking an item not finished asks where the user stopped and saves it with the item, apart from the item note.
+- Marking an item not finished asks where the user stopped and saves it with the item.
 - The item moves to the in-progress shelf of eight slots and gets one extra month.
 - When the shelf is full, opening another item offers a swap: the user sends an in-progress item back to the deck. A swapped item gets 15 extra days, once.
 
