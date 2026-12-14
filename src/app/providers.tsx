@@ -7,6 +7,9 @@ import { AuthRepositoryContext } from "@/features/auth/use-auth";
 import { createInMemoryCaptureRepository } from "@/features/capture/capture-repository";
 import type { CaptureRepository } from "@/features/capture/capture-repository";
 import { CaptureRepositoryContext } from "@/features/capture/use-save-item";
+import { createInMemoryFeedsRepository } from "@/features/feeds/feeds-repository";
+import type { FeedsRepository } from "@/features/feeds/feeds-repository";
+import { FeedsRepositoryContext } from "@/features/feeds/use-feeds";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { ItemsRepositoryContext } from "@/features/items/use-items";
@@ -40,6 +43,7 @@ export function AppProviders({
   spaceNotesRepository,
   itemsRepository,
   sharingRepository,
+  feedsRepository,
   queryClient,
 }: {
   children: ReactNode;
@@ -49,6 +53,7 @@ export function AppProviders({
   spaceNotesRepository?: SpaceNotesRepository;
   itemsRepository?: ItemsRepository;
   sharingRepository?: SharingRepository;
+  feedsRepository?: FeedsRepository;
   queryClient?: QueryClient;
 }) {
   const [defaultClient] = useState(() => new QueryClient());
@@ -61,6 +66,7 @@ export function AppProviders({
   const [defaultItems] = useState(() =>
     createInMemoryItemsRepository({ seed: DEMO_ITEMS }),
   );
+  const [defaultFeeds] = useState(() => createInMemoryFeedsRepository());
   // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
   const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
   const [defaultAuth] = useState(() =>
@@ -129,7 +135,11 @@ export function AppProviders({
                 <SharingRepositoryContext.Provider
                   value={sharingRepository ?? defaultSharing}
                 >
-                  {children}
+                  <FeedsRepositoryContext.Provider
+                    value={feedsRepository ?? defaultFeeds}
+                  >
+                    {children}
+                  </FeedsRepositoryContext.Provider>
                 </SharingRepositoryContext.Provider>
               </CaptureRepositoryContext.Provider>
             </ItemsRepositoryContext.Provider>
