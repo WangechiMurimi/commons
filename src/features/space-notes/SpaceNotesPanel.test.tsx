@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { notifyManager, useQueryClient } from "@tanstack/react-query";
+import { flushSync } from "react-dom";
 import type { QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -267,6 +268,37 @@ describe("SpaceNotesPanel", () => {
       await waitFor(() => expect(repository.save).toHaveBeenCalledTimes(1));
       await user.type(field, "!");
       expect(field).toHaveValue(`${BASE} More!`);
+    });
+
+    it("does not add the panel's own saved text when a render sees the saved note before the save is recorded", async () => {
+      // No batching: every cache write renders at once, so nothing hides the order of the updates.
+      notifyManager.setScheduler((callback) => callback());
+      try {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        const { repository, client } = setup();
+        const write = client.setQueryData.bind(client);
+        vi.spyOn(client, "setQueryData").mockImplementation(((
+          ...args: Parameters<typeof write>
+        ) => {
+          let result: unknown;
+          flushSync(() => {
+            result = write(...args);
+          });
+          return result;
+        }) as typeof write);
+        const field = await screen.findByRole("textbox", {
+          name: "Space note",
+        });
+        await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+        await user.type(field, " More");
+        await act(() => vi.advanceTimersByTimeAsync(800));
+        await waitFor(() => expect(repository.save).toHaveBeenCalledTimes(1));
+
+        expect(field).toHaveValue(`${BASE} More`);
+      } finally {
+        notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+      }
     });
   });
 
