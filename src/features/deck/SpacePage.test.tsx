@@ -31,9 +31,10 @@ describe("SpacePage", () => {
     await cardTitle("Defaults are decisions");
     await user.click(within(main()).getByRole("button", { name: "Later" }));
     await cardTitle("Designing for finite feeds");
+    // A card carries no note of its own; what was written about it lives in the space note.
     expect(
-      within(main()).getByText("Compare with the card deck idea."),
-    ).toBeInTheDocument();
+      within(main()).queryByText("Compare with the card deck idea."),
+    ).not.toBeInTheDocument();
     expect(within(main()).getByText("11 days left")).toBeInTheDocument();
   });
 
@@ -225,7 +226,7 @@ describe("SpacePage", () => {
     await cardTitle("Defaults are decisions");
     const note = await spaceNotesRepository.get(DEMO_SPACE_IDS.design);
     expect(note?.body).toMatch(
-      /attention\.\n\nFrom "Paper prototyping in 60 seconds" · https:\/\/example\.com\/\S+\nSketch before pixels\.$/,
+      /\n\nFrom "Paper prototyping in 60 seconds" · https:\/\/example\.com\/\S+\nSketch before pixels\.$/,
     );
   });
 

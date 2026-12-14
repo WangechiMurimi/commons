@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { MAX_NOTE_LENGTH } from "./item-note-schema";
 
 export const ITEM_KINDS = ["video", "visual", "audio", "article"] as const;
 
@@ -31,7 +30,6 @@ export const ItemSchema = z.object({
   expiresAt: z.iso.datetime(),
   /** When the item went to Let go; it is deleted for good 30 days later (ADR 0015). */
   deletedAt: z.iso.datetime().optional(),
-  note: z.string().optional(),
   excerpt: z.string().optional(),
   status: ItemStatusSchema,
   /** Where the user stopped; set while the item is on the in-progress shelf. */
@@ -55,12 +53,6 @@ export const NewItemSchema = ItemSchema.pick({
   source: true,
   kind: true,
   meta: true,
-}).extend({
-  note: z
-    .string()
-    .trim()
-    .max(MAX_NOTE_LENGTH, "Notes can be up to 2,000 characters")
-    .optional(),
 });
 
 export type NewItem = z.infer<typeof NewItemSchema>;

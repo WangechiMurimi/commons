@@ -53,7 +53,7 @@ describe("SaveSheetPage notes", () => {
   });
 
   it("adds the note to the chosen space's note under the saved item's title and link", async () => {
-    const { user, spaceNotesRepository, append } = setup();
+    const { user, spaceNotesRepository, append, itemsRepository } = setup();
     await fillLink(user);
     await user.click(screen.getByRole("button", { name: "Add a note" }));
     await user.type(screen.getByLabelText(/^Note/), "For the bread weekend");
@@ -71,6 +71,9 @@ describe("SaveSheetPage notes", () => {
     expect(note?.body).toMatch(
       /Things that made today lighter\.\n\nFrom "Slow design" · https:\/\/www\.youtube\.com\/watch\?v=slow-design\nFor the bread weekend$/,
     );
+    // The note belongs to the space, not to the item.
+    const [saved] = await itemsRepository.list();
+    expect(saved).not.toHaveProperty("note");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
