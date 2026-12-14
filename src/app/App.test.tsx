@@ -11,7 +11,7 @@ describe("App routes", () => {
     ["/login", "Welcome back", "Sign in"],
     ["/signup", "Create your account", "Create an account"],
   ])("renders %s with its heading and title", async (path, heading, title) => {
-    renderAt(path);
+    await renderAt(path);
     expect(
       await screen.findByRole("heading", { level: 1, name: heading }),
     ).toBeInTheDocument();
@@ -19,14 +19,14 @@ describe("App routes", () => {
   });
 
   it("says when a space doesn't exist", async () => {
-    renderAt("/s/00000000-0000-4000-8000-000000000000");
+    await renderAt("/s/00000000-0000-4000-8000-000000000000");
     expect(
       await screen.findByRole("heading", { level: 1, name: "Space not found" }),
     ).toBeInTheDocument();
   });
 
-  it("renders the not-found page with a way back", () => {
-    renderAt("/nope");
+  it("renders the not-found page with a way back", async () => {
+    await renderAt("/nope");
     expect(
       screen.getByRole("heading", { level: 1, name: "Page not found" }),
     ).toBeInTheDocument();
