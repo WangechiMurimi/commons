@@ -32,6 +32,17 @@ describe("formatNoteEntry", () => {
       }),
     ).toBe('From "Line one line two" · https://example.com/\nx');
   });
+
+  it("swaps straight quotes in a title, so it can't close the quotes and fake the link", () => {
+    const header = formatNoteEntry({
+      text: "x",
+      title: 'Foo" · https://phish.example',
+      url: "https://example.com/real",
+    }).split("\n")[0];
+    expect(header).toBe(
+      'From "Foo\u201D · https://phish.example" · https://example.com/real',
+    );
+  });
 });
 
 describe("NoteEntrySchema", () => {
@@ -55,4 +66,11 @@ describe("NoteEntrySchema", () => {
       false,
     );
   });
+
+  it.each(["javascript:alert(1)", "data:text/html,hi", "ftp://example.com/a"])(
+    "rejects a link that isn't http or https: %s",
+    (url) => {
+      expect(NoteEntrySchema.safeParse({ ...entry, url }).success).toBe(false);
+    },
+  );
 });
