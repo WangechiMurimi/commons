@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { SwipeCard } from "./SwipeCard";
 
 const WIDTH = 300;
@@ -50,6 +56,18 @@ function preferReducedMotion() {
       removeEventListener: vi.fn(),
     })),
   );
+}
+
+// jsdom has no visualViewport; scale above 1 means the user has pinch-zoomed.
+function stubViewportScale(scale: number) {
+  const viewport = Object.assign(new EventTarget(), { scale });
+  vi.stubGlobal("visualViewport", viewport);
+  return (next: number) => {
+    viewport.scale = next;
+    act(() => {
+      viewport.dispatchEvent(new Event("resize"));
+    });
+  };
 }
 
 const card = () => screen.getByRole("article", { name: "Card" });
@@ -136,6 +154,58 @@ describe("SwipeCard", () => {
     });
     fireEvent.pointerMove(card(), { pointerId: 1, clientX: 300, clientY: 120 });
     expect(screen.getByText("Read later")).toHaveStyle({ opacity: "1" });
+  });
+
+  describe("while pinch-zoomed", () => {
+    // Commits are synchronous with reduced motion, so a wrong commit shows at once.
+    beforeEach(preferReducedMotion);
+
+    it("doesn't release or keep for later on a sideways drag, which is panning", () => {
+      stubViewportScale(2);
+      const actions = renderCard();
+      drag(card(), -150);
+      drag(card(), 150);
+      expect(actions.onRelease).not.toHaveBeenCalled();
+      expect(actions.onLater).not.toHaveBeenCalled();
+      expect(screen.getByText("Let go")).toHaveStyle({ opacity: "0" });
+    });
+
+    it("doesn't commit a drag when the user zooms in partway through it", () => {
+      const zoomTo = stubViewportScale(1);
+      const actions = renderCard();
+      fireEvent.pointerDown(card(), { pointerId: 1, button: 0, clientX: 100 });
+      fireEvent.pointerMove(card(), { pointerId: 1, clientX: 0 });
+      zoomTo(2);
+      fireEvent.pointerUp(card(), { pointerId: 1, clientX: -50 });
+      expect(actions.onRelease).not.toHaveBeenCalled();
+    });
+
+    it("still opens the item on a tap", () => {
+      stubViewportScale(2);
+      const actions = renderCard();
+      drag(card(), 2, 1);
+      expect(actions.onOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it("hands sideways panning back to the browser, and takes it again after zooming out", () => {
+      const zoomTo = stubViewportScale(1);
+      renderCard();
+      // touch-action is the only way to let the browser pan; it has no accessible name.
+      const surface = card().parentElement;
+      expect(surface).toHaveClass("touch-pan-y");
+      zoomTo(2);
+      expect(surface).toHaveClass("touch-auto");
+      expect(surface).not.toHaveClass("touch-pan-y");
+      zoomTo(1);
+      expect(surface).toHaveClass("touch-pan-y");
+    });
+
+    it("swipes as usual at normal scale", () => {
+      stubViewportScale(1);
+      const actions = renderCard();
+      drag(card(), -150);
+      expect(actions.onRelease).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("follows the first pointer and ignores a second one put down mid-drag", async () => {

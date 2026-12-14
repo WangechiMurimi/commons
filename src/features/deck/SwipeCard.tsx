@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PointerEvent, ReactNode } from "react";
 import { useMediaQuery } from "@/features/shell/use-media-query";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,18 @@ const FLY_OFF_WIDTHS = 1.5;
 // Controls on the card keep their own pointer behaviour instead of starting a drag.
 const INTERACTIVE =
   "a, button, input, select, textarea, label, summary, [contenteditable], [role='button']";
+
+// Only pinch-zoom shows in the visual viewport's scale. A low-vision user zoomed in
+// drags sideways to pan, so that must never release a card or put it off.
+function pinchZoomed() {
+  return (window.visualViewport?.scale ?? 1) > 1;
+}
+
+function subscribeToViewport(onChange: () => void) {
+  const viewport = window.visualViewport;
+  viewport?.addEventListener("resize", onChange);
+  return () => viewport?.removeEventListener("resize", onChange);
+}
 
 type Drag = {
   pointerId: number;
@@ -49,6 +61,11 @@ export function SwipeCard({
   onFlyOff,
 }: SwipeCardProps) {
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const zoomed = useSyncExternalStore(
+    subscribeToViewport,
+    pinchZoomed,
+    () => false,
+  );
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -91,7 +108,7 @@ export function SwipeCard({
     const moveY = event.clientY - start.y;
     if (Math.abs(moveX) > TAP_SLOP || Math.abs(moveY) > TAP_SLOP)
       start.moved = true;
-    setDx(swipeSlide(moveX, moveY));
+    setDx(pinchZoomed() ? 0 : swipeSlide(moveX, moveY));
   }
 
   function onPointerUp(event: PointerEvent<HTMLDivElement>) {
@@ -108,6 +125,8 @@ export function SwipeCard({
     });
     // A pointer that wandered off and came back is a drag let go, not a tap.
     if (outcome === "none" || (outcome === "open" && start.moved)) return;
+    // Checked on release too, since the user may have zoomed in mid-drag.
+    if (outcome !== "open" && pinchZoomed()) return;
     if (outcome === "open" || reducedMotion) {
       act(outcome);
       return;
@@ -143,7 +162,10 @@ export function SwipeCard({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       className={cn(
-        "relative cursor-grab touch-pan-y touch-pinch-zoom select-none active:cursor-grabbing",
+        "relative cursor-grab select-none active:cursor-grabbing",
+        // touch-action is read when a touch starts, so it must change with the zoom
+        // for the browser to pan sideways; pointer capture alone doesn't decide that.
+        zoomed ? "touch-auto" : "touch-pan-y touch-pinch-zoom",
         !dragging &&
           !reducedMotion &&
           "transition-transform duration-200 ease-out",
