@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/lib/use-page-title";
 import { AUTH_LINK_CLASS, AuthField, AuthLayout } from "./AuthLayout";
+import { SAME_PASSWORD_ERROR, WEAK_PASSWORD_ERROR } from "./auth-repository";
 import { NewPasswordSchema, credentialErrors } from "./auth-schema";
 import { useUpdatePassword } from "./use-auth";
 import { useRecovery } from "./use-session";
@@ -40,6 +41,16 @@ export function ResetPasswordPage() {
     );
   }
   return <NewPasswordForm />;
+}
+
+// Refusals the user can fix by choosing another password. They are signed in by
+// then, so these say nothing about other accounts.
+const FIXABLE_REFUSALS = new Set([SAME_PASSWORD_ERROR, WEAK_PASSWORD_ERROR]);
+
+function updateErrorMessage(error: Error) {
+  return FIXABLE_REFUSALS.has(error.message)
+    ? `${error.message}.`
+    : "Couldn't update your password. The link may have expired.";
 }
 
 function NewPasswordForm() {
@@ -84,9 +95,9 @@ function NewPasswordForm() {
           error={error}
         />
 
-        {updatePassword.isError && (
+        {updatePassword.error && (
           <p role="alert" className="text-destructive text-sm">
-            Couldn&apos;t update your password. The link may have expired.
+            {updateErrorMessage(updatePassword.error)}
           </p>
         )}
 

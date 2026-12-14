@@ -4,7 +4,10 @@ import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AppProviders } from "@/app/providers";
-import { createInMemoryAuthRepository } from "./auth-repository";
+import {
+  WEAK_PASSWORD_ERROR,
+  createInMemoryAuthRepository,
+} from "./auth-repository";
 import type { AuthRepository } from "./auth-repository";
 import { ResetPasswordPage } from "./ResetPasswordPage";
 
@@ -145,6 +148,28 @@ describe("ResetPasswordPage", () => {
     );
     await user.click(screen.getByRole("link", { name: "Request a new link" }));
     expect(screen.getByText("Forgot page")).toBeInTheDocument();
+  });
+
+  it("asks for a different password when the new one is the current one", async () => {
+    const user = userEvent.setup();
+    renderReset();
+    await submit(user, "correct-horse");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Choose a password different from your current one.",
+    );
+    expect(screen.getByLabelText("New password")).toBeInTheDocument();
+  });
+
+  it("asks for another password when the new one is too easy to guess", async () => {
+    const user = userEvent.setup();
+    renderReset({
+      ...signedIn(),
+      updatePassword: () => Promise.reject(new Error(WEAK_PASSWORD_ERROR)),
+    });
+    await submit(user, "password1234");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "That password is too easy to guess. Choose another one.",
+    );
   });
 
   it("disables the button and marks the form busy while updating", async () => {
