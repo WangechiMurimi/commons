@@ -7,17 +7,19 @@ import { createInMemorySpaceNotesRepository } from "./space-notes-repository";
 import { useSaveSpaceNote, useSpaceNote } from "./use-space-note";
 
 const SPACE_ID = "00000000-0000-4000-8000-000000000001";
-const note = (body: string, updatedAt: string): SpaceNote => ({
+const SAME_TIME = "2026-12-02T09:00:00.000Z";
+const note = (body: string, version: number): SpaceNote => ({
   spaceId: SPACE_ID,
   body,
-  updatedAt,
+  updatedAt: SAME_TIME,
+  version,
 });
 
 describe("writing a saved note to the cache", () => {
-  it("ignores a reply that is older than what the cache already holds", async () => {
+  // Every note here shares one updatedAt: only the version says which came later.
+  async function replyTo(cachedVersion: number, reply: SpaceNote) {
     const inner = createInMemorySpaceNotesRepository();
-    const late = note("old", "2026-12-02T09:00:00.000Z");
-    const repository = { ...inner, save: vi.fn().mockResolvedValue(late) };
+    const repository = { ...inner, save: vi.fn().mockResolvedValue(reply) };
     const wrapper = ({ children }: { children: ReactNode }) => (
       <AppProviders spaceNotesRepository={repository}>{children}</AppProviders>
     );
@@ -30,16 +32,30 @@ describe("writing a saved note to the cache", () => {
       { wrapper },
     );
     await waitFor(() => expect(result.current.read.isSuccess).toBe(true));
-    const newer = note("new", "2026-12-02T09:00:05.000Z");
     act(() =>
-      result.current.client.setQueryData(["space-note", SPACE_ID], newer),
+      result.current.client.setQueryData(
+        ["space-note", SPACE_ID],
+        note("cached", cachedVersion),
+      ),
     );
 
-    await act(() => result.current.saved.mutateAsync("old"));
+    await act(() => result.current.saved.mutateAsync("reply"));
 
     await waitFor(() => expect(result.current.saved.isSuccess).toBe(true));
-    expect(
-      result.current.client.getQueryData(["space-note", SPACE_ID]),
-    ).toEqual(newer);
+    return result.current.client.getQueryData<SpaceNote>([
+      "space-note",
+      SPACE_ID,
+    ]);
+  }
+
+  it.each([
+    ["older", 2],
+    ["the same version as", 3],
+  ])("ignores a reply that is %s what the cache holds", async (_, version) => {
+    expect((await replyTo(3, note("reply", version)))?.body).toBe("cached");
+  });
+
+  it("takes a reply with a later version", async () => {
+    expect((await replyTo(3, note("reply", 4)))?.body).toBe("reply");
   });
 });
