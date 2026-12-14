@@ -117,8 +117,34 @@ describe("SaveSheetPage", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("Link")).toHaveValue(YOUTUBE),
     );
-    expect(screen.getByText("Slow design")).toBeInTheDocument();
+    expect(screen.getByText("Slow")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("saves a shared title as the item's title", async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryItemsRepository({ seed: DEMO_ITEMS });
+    await renderAt(
+      `/save?url=${encodeURIComponent(YOUTUBE)}&title=${encodeURIComponent("  A talk on\n slow design ")}`,
+      { itemsRepository: repo },
+    );
+    expect(await screen.findByText("A talk on slow design")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: /Saved to/ });
+    const saved = (await repo.list()).find((i) => i.url === YOUTUBE);
+    expect(saved?.title).toBe("A talk on slow design");
+  });
+
+  it("guesses the title again once the shared link is replaced", async () => {
+    const user = userEvent.setup();
+    await renderAt(
+      `/save?url=${encodeURIComponent("https://example.com/x")}&title=Shared+page`,
+    );
+    const link = await screen.findByLabelText("Link");
+    await user.clear(link);
+    await user.type(link, YOUTUBE);
+    expect(screen.getByText("Slow design")).toBeInTheDocument();
+    expect(screen.queryByText("Shared page")).toBeNull();
   });
 
   it("leaves the link empty, with no error, when ?text= has no link", async () => {

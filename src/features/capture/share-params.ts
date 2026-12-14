@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_TITLE_LENGTH } from "@/features/items/item-schema";
 import { LinkSchema, normaliseUrl } from "./link-preview";
 
 /**
@@ -68,4 +69,32 @@ export function linkFromShareParams(params: URLSearchParams): string {
   });
   if (!parsed.success) return "";
   return asLink(parsed.data.url) ?? firstLinkIn(parsed.data.text) ?? "";
+}
+
+function looksLikeLink(text: string): boolean {
+  return (
+    z.url().safeParse(text).success ||
+    /^www\./i.test(text) ||
+    BARE_LINK_ALONE.test(text)
+  );
+}
+
+// Pages and apps often put the link itself in title, which says less than the
+// title guessed from the link.
+const SharedTitleSchema = z
+  .string()
+  .transform((title) =>
+    title.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE_LENGTH).trim(),
+  )
+  .pipe(
+    z
+      .string()
+      .min(1)
+      .refine((title) => !looksLikeLink(title)),
+  );
+
+/** The page title sent with a share or the bookmarklet, or null when it is no use. */
+export function titleFromShareParams(params: URLSearchParams): string | null {
+  const parsed = SharedTitleSchema.safeParse(params.get("title"));
+  return parsed.success ? parsed.data : null;
 }
