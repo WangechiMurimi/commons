@@ -1,9 +1,14 @@
 import { ZodError } from "zod";
-import { GENERIC_SIGN_IN_ERROR } from "./auth-repository";
+import {
+  GENERIC_SIGN_IN_ERROR,
+  SAME_PASSWORD_ERROR,
+  UPDATE_PASSWORD_ERROR,
+} from "./auth-repository";
 import type { AuthRepository } from "./auth-repository";
 import type { Session } from "./auth-schema";
 
 const PASSWORD = "correct-horse";
+const NEW_PASSWORD = "battery-staple";
 
 // Unique per test so the suite can run against a shared Supabase instance.
 function freshEmail() {
@@ -111,6 +116,39 @@ export function describeAuthRepositoryContract(
     it("rejects a password reset for an invalid email with a ZodError", async () => {
       await expect(repo.requestPasswordReset("nope")).rejects.toBeInstanceOf(
         ZodError,
+      );
+    });
+
+    it("updates the password, so only the new one signs in", async () => {
+      const email = freshEmail();
+      await repo.signUp({ email, password: PASSWORD });
+      await repo.updatePassword(NEW_PASSWORD);
+      await repo.signOut();
+      await expect(
+        repo.signInWithPassword({ email, password: PASSWORD }),
+      ).rejects.toThrow(GENERIC_SIGN_IN_ERROR);
+      await expect(
+        repo.signInWithPassword({ email, password: NEW_PASSWORD }),
+      ).resolves.toMatchObject({ email });
+    });
+
+    it("refuses the current password as the new one", async () => {
+      await repo.signUp({ email: freshEmail(), password: PASSWORD });
+      await expect(repo.updatePassword(PASSWORD)).rejects.toThrow(
+        SAME_PASSWORD_ERROR,
+      );
+    });
+
+    it("rejects a short new password with a ZodError", async () => {
+      await repo.signUp({ email: freshEmail(), password: PASSWORD });
+      await expect(repo.updatePassword("short")).rejects.toBeInstanceOf(
+        ZodError,
+      );
+    });
+
+    it("refuses to update the password when signed out", async () => {
+      await expect(repo.updatePassword(NEW_PASSWORD)).rejects.toThrow(
+        UPDATE_PASSWORD_ERROR,
       );
     });
   });

@@ -11,7 +11,12 @@ import type {
   User,
 } from "@supabase/supabase-js";
 import { ZodError } from "zod";
-import { GENERIC_SIGN_IN_ERROR } from "./auth-repository";
+import {
+  GENERIC_SIGN_IN_ERROR,
+  SAME_PASSWORD_ERROR,
+  UPDATE_PASSWORD_ERROR,
+  WEAK_PASSWORD_ERROR,
+} from "./auth-repository";
 import { describeAuthRepositoryContract } from "./auth-repository.contract";
 import type { Session } from "./auth-schema";
 import { createSupabaseAuthRepository } from "./supabase-auth-repository";
@@ -324,6 +329,59 @@ describe("createSupabaseAuthRepository", () => {
     });
   });
 
+  describe("updatePassword", () => {
+    it("asks Supabase to set the new password", async () => {
+      const client = fakeClient();
+      const update = vi.spyOn(client.auth, "updateUser").mockResolvedValue({
+        data: { user: user() },
+        error: null,
+      });
+      await createSupabaseAuthRepository(client).updatePassword(PASSWORD);
+      expect(update).toHaveBeenCalledWith({ password: PASSWORD });
+    });
+
+    it.each([
+      [
+        "the current password",
+        new AuthApiError("Same password", 422, "same_password"),
+        SAME_PASSWORD_ERROR,
+      ],
+      [
+        "a password Supabase thinks is weak",
+        new AuthApiError("Weak password", 422, "weak_password"),
+        WEAK_PASSWORD_ERROR,
+      ],
+      [
+        "an expired session",
+        new AuthApiError("Session expired", 403, "session_expired"),
+        UPDATE_PASSWORD_ERROR,
+      ],
+      [
+        "a network failure",
+        new AuthRetryableFetchError("Failed to fetch", 0),
+        UPDATE_PASSWORD_ERROR,
+      ],
+    ])("throws a fixed message for %s", async (_, error, message) => {
+      const client = fakeClient();
+      vi.spyOn(client.auth, "updateUser").mockResolvedValue({
+        data: { user: null },
+        error,
+      });
+      await expect(
+        createSupabaseAuthRepository(client).updatePassword(PASSWORD),
+      ).rejects.toThrow(message);
+    });
+
+    it("rejects a short password before asking Supabase", async () => {
+      const client = fakeClient();
+      const update = vi.spyOn(client.auth, "updateUser");
+      await expect(
+        createSupabaseAuthRepository(client).updatePassword("short"),
+      ).rejects.toBeInstanceOf(ZodError);
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
+
   describe("getSession", () => {
     it("returns null when signed out", async () => {
       const client = fakeClient();
@@ -416,6 +474,20 @@ describe("createSupabaseAuthRepository", () => {
           email: "other@commons.test",
         },
       ]);
+    });
+
+    // A reset link signs the user in with PASSWORD_RECOVERY in place of SIGNED_IN.
+    it("passes on the session a password-reset link starts", () => {
+      const client = fakeClient();
+      const { emit } = capture(client);
+      const seen: (Session | null)[] = [];
+      createSupabaseAuthRepository(client).onSessionChange((s) => seen.push(s));
+
+      emit("PASSWORD_RECOVERY", supabaseSession());
+      emit("INITIAL_SESSION", supabaseSession());
+      emit("SIGNED_IN", supabaseSession());
+
+      expect(seen).toEqual([SESSION]);
     });
 
     it("stops listening when unsubscribed", () => {

@@ -1,12 +1,19 @@
 import { isAuthApiError } from "@supabase/supabase-js";
 import type {
+  AuthChangeEvent,
   Session as SupabaseSession,
   SupabaseClient,
 } from "@supabase/supabase-js";
-import { GENERIC_SIGN_IN_ERROR } from "./auth-repository";
+import {
+  GENERIC_SIGN_IN_ERROR,
+  SAME_PASSWORD_ERROR,
+  UPDATE_PASSWORD_ERROR,
+  WEAK_PASSWORD_ERROR,
+} from "./auth-repository";
 import type { AuthRepository } from "./auth-repository";
 import {
   EmailSchema,
+  PasswordSchema,
   SessionSchema,
   SignInSchema,
   SignUpSchema,
@@ -15,6 +22,18 @@ import type { Session } from "./auth-schema";
 
 // Supabase's two ways of saying an email is taken; both become "check your email".
 const TAKEN_EMAIL_CODES = new Set(["user_already_exists", "email_exists"]);
+
+// Supabase's refusals of a new password that the user can fix by choosing another.
+const PASSWORD_REFUSALS = new Map([
+  ["same_password", SAME_PASSWORD_ERROR],
+  ["weak_password", WEAK_PASSWORD_ERROR],
+]);
+
+const SESSION_EVENTS = new Set<AuthChangeEvent>([
+  "SIGNED_IN",
+  "SIGNED_OUT",
+  "PASSWORD_RECOVERY",
+]);
 
 export type SupabaseAuthOptions = {
   /** Where Google sign-in and email confirmation return to. Supabase's site URL when omitted. */
@@ -101,6 +120,16 @@ export function createSupabaseAuthRepository(
       }
     },
 
+    async updatePassword(password) {
+      const next = PasswordSchema.parse(password);
+      const { error } = await client.auth.updateUser({ password: next });
+      if (!error) return;
+      const refusal = isAuthApiError(error)
+        ? PASSWORD_REFUSALS.get(error.code ?? "")
+        : undefined;
+      throw new Error(refusal ?? UPDATE_PASSWORD_ERROR);
+    },
+
     async getSession() {
       // Read from storage without a server check: fine for routing, and the
       // database checks the token on every request (RLS).
@@ -111,7 +140,8 @@ export function createSupabaseAuthRepository(
 
     onSessionChange(listener) {
       // Only real changes of user: Supabase also reports token refreshes and
-      // repeats SIGNED_IN when a tab regains focus.
+      // repeats SIGNED_IN when a tab regains focus. A password-reset link signs
+      // in with PASSWORD_RECOVERY in place of SIGNED_IN.
       let current: string | null | undefined;
       const { data } = client.auth.onAuthStateChange(
         (event, supabaseSession) => {
@@ -121,7 +151,7 @@ export function createSupabaseAuthRepository(
             current = next;
             return;
           }
-          if (event !== "SIGNED_IN" && event !== "SIGNED_OUT") return;
+          if (!SESSION_EVENTS.has(event)) return;
           if (next === current) return;
           current = next;
           listener(session);

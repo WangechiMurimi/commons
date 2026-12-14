@@ -1,10 +1,22 @@
-import { EmailSchema, SignInSchema, SignUpSchema } from "./auth-schema";
+import {
+  EmailSchema,
+  PasswordSchema,
+  SignInSchema,
+  SignUpSchema,
+} from "./auth-schema";
 import type { Session, SignIn, SignUp } from "./auth-schema";
 
 export type Account = { email: string; password: string };
 
 // One message for every credential failure, so the UI cannot reveal whether an account exists.
 export const GENERIC_SIGN_IN_ERROR = "Invalid email or password";
+
+// The user is signed in when these apply, so they reveal nothing about other accounts.
+export const SAME_PASSWORD_ERROR =
+  "Choose a password different from your current one";
+export const WEAK_PASSWORD_ERROR =
+  "That password is too easy to guess. Choose another one";
+export const UPDATE_PASSWORD_ERROR = "Could not update the password";
 
 type SessionListener = (session: Session | null) => void;
 
@@ -20,8 +32,18 @@ export interface AuthRepository {
   signOut(): Promise<void>;
   /** Validates the email (throws ZodError); resolves the same way whether or not the account exists. */
   requestPasswordReset(email: string): Promise<void>;
+  /**
+   * Sets a new password for the signed-in user, including one signed in by a
+   * password-reset link. Validates with PasswordSchema (throws ZodError). Throws
+   * SAME_PASSWORD_ERROR or WEAK_PASSWORD_ERROR when the password is refused, and
+   * UPDATE_PASSWORD_ERROR for anything else, such as no one being signed in.
+   */
+  updatePassword(password: string): Promise<void>;
   getSession(): Promise<Session | null>;
-  /** Called on every sign-in and sign-out. Returns an unsubscribe function. */
+  /**
+   * Called on every sign-in and sign-out, including the sign-in a password-reset
+   * link makes. Returns an unsubscribe function.
+   */
   onSessionChange(listener: SessionListener): () => void;
 }
 
@@ -72,6 +94,13 @@ export function createInMemoryAuthRepository(
     },
     async requestPasswordReset(email) {
       EmailSchema.parse(email);
+    },
+    async updatePassword(password) {
+      const next = PasswordSchema.parse(password);
+      const account = accounts.find((a) => a.userId === session?.userId);
+      if (!account) throw new Error(UPDATE_PASSWORD_ERROR);
+      if (account.password === next) throw new Error(SAME_PASSWORD_ERROR);
+      account.password = next;
     },
     async getSession() {
       return session;
