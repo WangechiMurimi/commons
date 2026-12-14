@@ -134,7 +134,7 @@ export function ItemCard({ item, tint }: { item: Item; tint: SpaceColour }) {
       <small className="text-muted-foreground text-sm">{kindMeta(item)}</small>
       {item.addedBy && (
         <small className="text-muted-foreground mt-1 block text-sm">
-          Added by {item.addedBy.name}
+          Added by {item.addedBy.name || "a member"}
         </small>
       )}
       {item.note && (

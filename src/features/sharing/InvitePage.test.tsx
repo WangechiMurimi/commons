@@ -1,5 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createInMemorySpacesRepository } from "@/features/spaces/spaces-repository";
+import type { Space } from "@/features/spaces/space-schema";
 import { renderAt } from "@/test/render-app";
 import { createSharingScene } from "./sharing-test-support";
 
@@ -10,6 +12,7 @@ describe("InvitePage", () => {
     await renderAt(`/invite/${token}`, {
       authRepository: scene.auth,
       sharingRepository: scene.sharing,
+      spacesRepository: createInMemorySpacesRepository(),
     });
 
     expect(
@@ -25,6 +28,7 @@ describe("InvitePage", () => {
     await renderAt(`/invite/${token}`, {
       authRepository: scene.auth,
       sharingRepository: scene.sharing,
+      spacesRepository: createInMemorySpacesRepository(),
     });
 
     await userEvent.click(
@@ -49,6 +53,7 @@ describe("InvitePage", () => {
     await renderAt(`/invite/${token}`, {
       authRepository: scene.auth,
       sharingRepository: scene.sharing,
+      spacesRepository: createInMemorySpacesRepository(),
     });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -68,6 +73,7 @@ describe("InvitePage", () => {
     await renderAt(`/invite/${token}`, {
       authRepository: scene.auth,
       sharingRepository: scene.sharing,
+      spacesRepository: createInMemorySpacesRepository(),
     });
 
     await userEvent.type(
@@ -83,5 +89,129 @@ describe("InvitePage", () => {
     expect(
       await screen.findByRole("heading", { name: "Join Our travels" }),
     ).toBeInTheDocument();
+  });
+
+  it("moves focus to the heading once joined", async () => {
+    const scene = createSharingScene();
+    const { token } = await scene.ownerRepository.createInvite(scene.spaceId);
+    await renderAt(`/invite/${token}`, {
+      authRepository: scene.auth,
+      sharingRepository: scene.sharing,
+      spacesRepository: createInMemorySpacesRepository(),
+    });
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Join space" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "You've joined Our travels" }),
+    ).toHaveFocus();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("names the owner as 'The owner' when they have no display name", async () => {
+    const scene = createSharingScene();
+    const unnamed = { id: crypto.randomUUID(), name: "" };
+    const spaceId = scene.world.addSpace(unnamed, "Quiet corner", "shared");
+    const { token } = await scene.world
+      .repositoryFor(unnamed)
+      .createInvite(spaceId);
+    await renderAt(`/invite/${token}`, {
+      authRepository: scene.auth,
+      sharingRepository: scene.sharing,
+      spacesRepository: createInMemorySpacesRepository(),
+    });
+
+    expect(
+      await screen.findByRole("heading", { name: "Join Quiet corner" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("The owner invited you to this space."),
+    ).toBeInTheDocument();
+  });
+
+  describe("a space the visitor is already in", () => {
+    function listed(id: string, role: "owner" | "member"): Space {
+      return {
+        id,
+        name: role === "owner" ? "Reading group" : "Our travels",
+        colour: "clay",
+        createdAt: "2026-12-10T12:00:00.000Z",
+        shared: true,
+        role,
+      };
+    }
+
+    it("says so, with a way in, when a member opens a forwarded link", async () => {
+      const scene = createSharingScene();
+      const id = await scene.readerJoinedSpace();
+      const { token } = await scene.ownerRepository.createInvite(id);
+      await renderAt(`/invite/${token}`, {
+        authRepository: scene.auth,
+        sharingRepository: scene.sharing,
+        spacesRepository: createInMemorySpacesRepository({
+          seed: [listed(id, "member")],
+        }),
+      });
+
+      expect(
+        await screen.findByRole("heading", {
+          name: "You're already in Our travels",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Open Our travels" }),
+      ).toHaveAttribute("href", `/s/${id}`);
+      expect(
+        screen.queryByRole("button", { name: "Join space" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says so when the owner opens their own link", async () => {
+      const scene = createSharingScene();
+      const id = await scene.readerOwnedSpace();
+      const { token } = await scene.sharing.createInvite(id);
+      await renderAt(`/invite/${token}`, {
+        authRepository: scene.auth,
+        sharingRepository: scene.sharing,
+        spacesRepository: createInMemorySpacesRepository({
+          seed: [listed(id, "owner")],
+        }),
+      });
+
+      expect(
+        await screen.findByRole("heading", {
+          name: "You're already in Reading group",
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("still lets the visitor join a different space with the same name", async () => {
+      const scene = createSharingScene();
+      const { token } = await scene.ownerRepository.createInvite(scene.spaceId);
+      await renderAt(`/invite/${token}`, {
+        authRepository: scene.auth,
+        sharingRepository: scene.sharing,
+        spacesRepository: createInMemorySpacesRepository({
+          seed: [listed("c0000000-0000-4000-8000-000000000009", "member")],
+        }),
+      });
+
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: "This is a different space",
+        }),
+      );
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Join space" }),
+      );
+
+      expect(
+        await screen.findByRole("heading", {
+          name: "You've joined Our travels",
+        }),
+      ).toBeInTheDocument();
+    });
   });
 });

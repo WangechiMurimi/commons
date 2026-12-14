@@ -41,7 +41,7 @@ export function ItemList({
             </small>
             {item.addedBy && (
               <small className="text-muted-foreground block text-sm">
-                Added by {item.addedBy.name}
+                Added by {item.addedBy.name || "a member"}
               </small>
             )}
           </span>

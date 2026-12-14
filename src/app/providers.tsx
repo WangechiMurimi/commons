@@ -81,7 +81,9 @@ export function AppProviders({
   const activeAuth = authRepository ?? defaultAuth;
   const [defaultSharing] = useState(() =>
     // The signed-in account is who the sharing repository acts as; the demo account
-    // owns the shared demo space.
+    // owns the shared demo space. This store is separate from the spaces repository, so
+    // a space joined through an invite link isn't in the list: opening it shows "Space
+    // not found" until the Supabase repositories are wired.
     createInMemorySharingWorld({
       seed: [
         {
