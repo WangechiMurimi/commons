@@ -319,6 +319,65 @@ describe("SpaceNotesPanel", () => {
       expect(field).toHaveValue(both);
     });
 
+    describe("when the user has deleted from the end", () => {
+      const ENTRY = {
+        text: "Why I kept it",
+        title: "A card",
+        url: "https://example.com/a",
+      };
+      const FORMATTED =
+        '\n\nFrom "A card" · https://example.com/a\nWhy I kept it';
+      const SHORTER = "First thought.\n\nSecond";
+
+      async function deleteAndSave(holdBeforeStore: boolean) {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        const view = setup();
+        const { repository, client } = view;
+        const store = repository.save.getMockImplementation();
+        if (!store) throw new Error("no repository save");
+        let release: () => void = () => undefined;
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        repository.save.mockImplementationOnce(async (id, body) => {
+          if (holdBeforeStore) await gate;
+          const note = await store(id, body);
+          if (!holdBeforeStore) await gate;
+          return note;
+        });
+        const field = await screen.findByRole("textbox", {
+          name: "Space note",
+        });
+        await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+        await user.type(field, "{Backspace>9/}");
+        await act(() => vi.advanceTimersByTimeAsync(800));
+        await waitFor(() => expect(repository.save).toHaveBeenCalledTimes(1));
+        expect(field).toHaveValue(SHORTER);
+
+        const note = await repository.append(SPACE_ID, ENTRY);
+        act(() => client.setQueryData(["space-note", SPACE_ID], note));
+        await act(() => vi.advanceTimersByTimeAsync(20));
+        return { field, repository, release };
+      }
+
+      it.each([
+        ["before", true],
+        ["after", false],
+      ])(
+        "doesn't bring the deleted words back when the entry arrives %s the save reaches the store",
+        async (_, holdBeforeStore) => {
+          const { field, repository, release } =
+            await deleteAndSave(holdBeforeStore);
+          const expected = `${SHORTER}${FORMATTED}`;
+          expect(field).toHaveValue(expected);
+
+          release();
+          await waitFor(() => expect(screen.getByText("Saved")).toBeVisible());
+          expect(field).toHaveValue(expected);
+          expect((await repository.get(SPACE_ID))?.body).toBe(expected);
+        },
+      );
+    });
+
     it("does not overwrite typing with a change it can't place", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       const { client } = setup();
