@@ -33,7 +33,9 @@ export class InviteNotRevocableError extends Error {
 
 /**
  * Timestamps are ISO 8601 with an offset, as Postgres writes them ("...00.123456+00:00"),
- * so compare them with Date.parse, never as strings. Names may be empty (profiles.display_name).
+ * so compare them with Date.parse, never as strings. Supabase mappers normalise timestamps
+ * with new Date(x).toISOString(): this applies to addedAt, lastOpenedAt and previousOpenedAt.
+ * Names may be empty (profiles.display_name).
  */
 export interface SharingRepository {
   /**
