@@ -77,7 +77,7 @@ describe("ManageSpacesPage", () => {
   });
 
   it("lists the seeded spaces with their counts and capacity", async () => {
-    renderAt("/spaces");
+    await renderAt("/spaces");
     const list = await spaceList();
     expect(within(list).getByText("Design")).toBeInTheDocument();
     expect(within(list).getByText("Little joys")).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe("ManageSpacesPage", () => {
   });
 
   it("lists shared spaces in their own group with Open", async () => {
-    renderAt("/spaces");
+    await renderAt("/spaces");
     const list = await screen.findByRole("list", { name: "Shared" });
     expect(within(list).getByText("Our travels")).toBeInTheDocument();
     expect(within(list).getByText(/\d+ waiting/)).toBeInTheDocument();

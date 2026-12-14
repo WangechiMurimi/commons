@@ -41,10 +41,10 @@ function renderEditor(
 describe("ItemNoteEditor", () => {
   it("starts closed with an Add note button", () => {
     renderEditor();
-    expect(screen.getByRole("button", { name: "Add note" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    const toggle = screen.getByRole("button", { name: "Add note" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    // Points at the form only while the form exists.
+    expect(toggle).not.toHaveAttribute("aria-controls");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
@@ -58,6 +58,10 @@ describe("ItemNoteEditor", () => {
     const box = screen.getByRole("textbox", { name: "Note" });
     expect(box).toHaveValue("");
     expect(box).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Add note" })).toHaveAttribute(
+      "aria-controls",
+      box.closest("form")?.id,
+    );
   });
 
   it("saves a new note and returns focus to the button", async () => {
@@ -121,6 +125,19 @@ describe("ItemNoteEditor", () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it("clears the error once the note is edited", async () => {
+    const { user } = renderEditor();
+    await user.click(screen.getByRole("button", { name: "Add note" }));
+    await user.click(screen.getByRole("textbox"));
+    await user.paste("a".repeat(2001));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+
+    await user.type(screen.getByRole("textbox"), "{Backspace}");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-invalid");
+  });
+
   it("shows a refused save and keeps the draft", async () => {
     const { user, onSaved } = renderEditor({ itemId: UNKNOWN_ID });
     await user.click(screen.getByRole("button", { name: "Add note" }));
@@ -146,6 +163,23 @@ describe("ItemNoteEditor", () => {
     expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
   });
 
+  // Closing would look like a discard while the save still lands.
+  it("can't be closed while saving", async () => {
+    const pending: ItemsRepository = {
+      ...createInMemoryItemsRepository(),
+      updateNote: () => new Promise(() => {}),
+    };
+    const { user } = renderEditor({}, pending);
+    await user.click(screen.getByRole("button", { name: "Add note" }));
+    await user.type(screen.getByRole("textbox"), "Hi");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+    await user.click(screen.getByRole("button", { name: "Add note" }));
+    expect(screen.getByRole("textbox")).toHaveValue("Hi");
+  });
+
   it("discards the draft on Cancel", async () => {
     const { user, onSaved } = renderEditor({ note: "Old note" });
     await user.click(screen.getByRole("button", { name: "Edit note" }));
@@ -168,4 +202,30 @@ describe("ItemNoteEditor", () => {
     expect(screen.getByRole("button", { name: "Edit note" })).toHaveFocus();
     expect(onParentKeyDown).not.toHaveBeenCalled();
   });
+
+  it("closes on Escape from the form's buttons too", async () => {
+    const { user, onParentKeyDown } = renderEditor({ note: "Old note" });
+    await user.click(screen.getByRole("button", { name: "Edit note" }));
+    onParentKeyDown.mockClear();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Save" }), {
+      key: "Escape",
+    });
+
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(onParentKeyDown).not.toHaveBeenCalled();
+  });
+
+  // ← would release the card and → put it off (#44).
+  it.each(["ArrowLeft", "ArrowRight", "Enter", " "])(
+    "keeps %j in the note box from reaching the deck",
+    async (key) => {
+      const { user, onParentKeyDown } = renderEditor();
+      await user.click(screen.getByRole("button", { name: "Add note" }));
+      onParentKeyDown.mockClear();
+      fireEvent.keyDown(screen.getByRole("textbox"), { key });
+
+      expect(onParentKeyDown).not.toHaveBeenCalled();
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
+    },
+  );
 });

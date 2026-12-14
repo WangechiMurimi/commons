@@ -25,6 +25,8 @@ export const SignUpSchema = SignInSchema;
 
 export type SignUp = z.infer<typeof SignUpSchema>;
 
+export const NewPasswordSchema = z.object({ password: PasswordSchema });
+
 export const SessionSchema = z.object({
   userId: z.string().min(1),
   email: z.email(),

@@ -5,6 +5,18 @@ import { MAX_URL_LENGTH } from "./normalize-url.ts";
 
 export const MAX_NOTE_LENGTH = 2000;
 
+/**
+ * A trimmed note within the limit. Counts code points, as Postgres
+ * char_length does; String.length would count each emoji twice.
+ */
+export const NoteTextSchema = z
+  .string()
+  .trim()
+  .refine(
+    (note) => [...note].length <= MAX_NOTE_LENGTH,
+    "Notes can be up to 2,000 characters",
+  );
+
 export const SaveItemRequestSchema = z.object({
   // guid, not uuid: seeded and test ids don't carry an RFC version digit.
   spaceId: z.guid("Choose a space"),
@@ -13,12 +25,7 @@ export const SaveItemRequestSchema = z.object({
     .trim()
     .min(1, "Enter a link")
     .max(MAX_URL_LENGTH, "Links can be up to 2,048 characters"),
-  note: z
-    .string()
-    .trim()
-    .max(MAX_NOTE_LENGTH, "Notes can be up to 2,000 characters")
-    .optional()
-    .transform((note) => note || undefined),
+  note: NoteTextSchema.optional().transform((note) => note || undefined),
 });
 
 export type SaveItemRequest = z.input<typeof SaveItemRequestSchema>;

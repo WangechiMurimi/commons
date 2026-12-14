@@ -60,6 +60,16 @@ export function describeCaptureRepositoryContract(
       await expect(save).rejects.toMatchObject({ code: "space_not_found" });
     });
 
+    // The Edge Function checks the link before asking the database about the
+    // space, so a bad link is reported first.
+    it("checks the link before the space", async () => {
+      const save = subject.repository.saveItem({
+        spaceId: UNKNOWN_SPACE_ID,
+        url: "ftp://example.com/file",
+      });
+      await expect(save).rejects.toMatchObject({ code: "invalid_request" });
+    });
+
     it("rejects invalid input before saving", async () => {
       await expect(
         subject.repository.saveItem({ spaceId: subject.spaceId, url: " " }),

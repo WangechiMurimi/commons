@@ -7,7 +7,7 @@ const SESSION_KEY = ["auth", "session"] as const;
 
 export const AuthRepositoryContext = createContext<AuthRepository | null>(null);
 
-function useAuthRepository(hook: string): AuthRepository {
+export function useAuthRepository(hook: string): AuthRepository {
   const repository = useContext(AuthRepositoryContext);
   if (!repository)
     throw new Error(`${hook} must be used inside <AppProviders>`);

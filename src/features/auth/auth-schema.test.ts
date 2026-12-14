@@ -1,4 +1,4 @@
-import { SignInSchema } from "./auth-schema";
+import { NewPasswordSchema, SignInSchema } from "./auth-schema";
 
 function messages(input: { email: string; password: string }) {
   const result = SignInSchema.safeParse(input);
@@ -41,5 +41,27 @@ describe("SignInSchema", () => {
     expect(
       SignInSchema.parse({ email: "  a@b.co  ", password: " spaced pw " }),
     ).toEqual({ email: "a@b.co", password: " spaced pw " });
+  });
+});
+
+describe("NewPasswordSchema", () => {
+  it("accepts a password of at least 8 characters", () => {
+    expect(
+      NewPasswordSchema.safeParse({ password: "longenough" }).success,
+    ).toBe(true);
+  });
+
+  it("applies the same password rule as sign-in", () => {
+    const result = NewPasswordSchema.safeParse({ password: "short" });
+    expect(
+      result.success ? [] : result.error.issues.map((i) => i.message),
+    ).toEqual(["Password must be at least 8 characters"]);
+  });
+
+  it("requires a password", () => {
+    const result = NewPasswordSchema.safeParse({ password: "" });
+    expect(
+      result.success ? [] : result.error.issues.map((i) => i.message),
+    ).toContain("Password is required");
   });
 });

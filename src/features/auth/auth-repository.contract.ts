@@ -23,6 +23,12 @@ function freshEmail() {
 export function describeAuthRepositoryContract(
   name: string,
   makeRepository: () => AuthRepository,
+  /**
+   * Opens a fresh repository the way following a password reset email does, for an
+   * account that already exists with this password. On Supabase that is verifying a
+   * recovery token, which fires PASSWORD_RECOVERY.
+   */
+  followResetLink: (email: string, password: string) => Promise<AuthRepository>,
 ) {
   describe(`${name} AuthRepository contract`, () => {
     let repo: AuthRepository;

@@ -58,6 +58,17 @@ describe("SaveItemRequestSchema", () => {
     ).toBe("Notes can be up to 2,000 characters");
   });
 
+  it("counts note characters as Postgres char_length does", () => {
+    const base = { spaceId: SPACE_ID, url: "https://example.com/a" };
+    expect(
+      SaveItemRequestSchema.safeParse({ ...base, note: "😀".repeat(2000) })
+        .success,
+    ).toBe(true);
+    expect(firstMessage({ ...base, note: "😀".repeat(2001) })).toBe(
+      "Notes can be up to 2,000 characters",
+    );
+  });
+
   it("requires a space id", () => {
     expect(firstMessage({ spaceId: "kitchen", url: "https://e.com" })).toBe(
       "Choose a space",

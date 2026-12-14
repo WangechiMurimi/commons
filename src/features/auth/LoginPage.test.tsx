@@ -210,3 +210,54 @@ describe("LoginPage authentication states", () => {
     );
   });
 });
+
+describe("LoginPage return path", () => {
+  function renderLoginFrom(state: unknown) {
+    const queryClient = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    });
+    render(
+      <AppProviders
+        authRepository={createInMemoryAuthRepository({ accounts })}
+        queryClient={queryClient}
+      >
+        <MemoryRouter initialEntries={[{ pathname: "/login", state }]}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/" element={<p>Home</p>} />
+            <Route path="/settings" element={<p>Settings</p>} />
+          </Routes>
+        </MemoryRouter>
+      </AppProviders>,
+    );
+  }
+
+  it("returns to the page the guard sent the user from", async () => {
+    const user = userEvent.setup();
+    renderLoginFrom({ from: "/settings" });
+    await fillAndSubmit(user);
+    expect(await screen.findByText("Settings")).toBeInTheDocument();
+  });
+
+  it("returns there after Google sign-in too", async () => {
+    const user = userEvent.setup();
+    renderLoginFrom({ from: "/settings" });
+    await user.click(
+      screen.getByRole("button", { name: "Continue with Google" }),
+    );
+    expect(await screen.findByText("Settings")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["a protocol-relative URL", { from: "//evil.example" }],
+    ["an absolute URL", { from: "https://evil.example" }],
+    ["a backslash URL", { from: "/\\evil.example" }],
+    ["a URL with a tab between slashes", { from: "/\t/evil.example" }],
+    ["a malformed state", { from: 42 }],
+  ])("goes home instead of following %s", async (_, state) => {
+    const user = userEvent.setup();
+    renderLoginFrom(state);
+    await fillAndSubmit(user);
+    expect(await screen.findByText("Home")).toBeInTheDocument();
+  });
+});

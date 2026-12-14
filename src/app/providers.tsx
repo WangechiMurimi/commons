@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import type { AuthRepository } from "@/features/auth/auth-repository";
@@ -54,12 +54,47 @@ export function AppProviders({
   // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
   const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
   const [defaultAuth] = useState(() =>
-    createInMemoryAuthRepository({ accounts: DEMO_ACCOUNTS }),
+    // Signed in from the start so the demo and its tests open any page directly.
+    createInMemoryAuthRepository({
+      accounts: [DEMO_ACCOUNT],
+      signedInAs: DEMO_ACCOUNT.email,
+      // Supabase's reset link ends in "#...&type=recovery"; the demo reads the same
+      // marker so the reset page can be tried without email.
+      recovering: isRecoveryLink(window.location.hash),
+    }),
   );
 
+  const client = queryClient ?? defaultClient;
+  const auth = authRepository ?? defaultAuth;
+
+  // Cached queries belong to whoever was signed in, so another account (or a
+  // signed-out visitor) must never see them, even for a moment.
+  useEffect(() => {
+    let userId: string | null | undefined;
+    let changed = false;
+    const unsubscribe = auth.onSessionChange((session) => {
+      changed = true;
+      const next = session?.userId ?? null;
+      if (next !== userId) {
+        // clear() alone would leave mounted queries showing the old account's data,
+        // so drop what's off screen and refetch what's on it.
+        client.removeQueries({ type: "inactive" });
+        void client.resetQueries();
+      }
+      userId = next;
+    });
+    auth.getSession().then(
+      (session) => {
+        if (!changed) userId = session?.userId ?? null;
+      },
+      () => {},
+    );
+    return unsubscribe;
+  }, [auth, client]);
+
   return (
-    <QueryClientProvider client={queryClient ?? defaultClient}>
-      <AuthRepositoryContext.Provider value={authRepository ?? defaultAuth}>
+    <QueryClientProvider client={client}>
+      <AuthRepositoryContext.Provider value={auth}>
         <SpacesRepositoryContext.Provider
           value={spacesRepository ?? defaultSpaces}
         >

@@ -59,6 +59,8 @@ export function ItemNoteEditor({
   }
 
   function close() {
+    // Closing mid-save would look like a discard while the save still lands.
+    if (update.isPending) return;
     returnFocus.current = true;
     setError(null);
     setOpen(false);
@@ -89,13 +91,14 @@ export function ItemNoteEditor({
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key !== "Escape") return;
-    // Keeps Escape from reaching the deck's shortcuts (#44).
+    // Keys pressed in the form never reach the deck's shortcuts (#44), where
+    // ← would release the card.
     event.stopPropagation();
-    close();
+    if (event.key === "Escape") close();
   }
 
-  const length = draft.trim().length;
+  // Code points, as the schema and Postgres count them.
+  const length = [...draft.trim()].length;
   const left = MAX_NOTE_LENGTH - length;
   const describedBy = [
     note ? ids.hint : null,
@@ -114,22 +117,32 @@ export function ItemNoteEditor({
         size="sm"
         className="self-start"
         aria-expanded={open}
-        aria-controls={ids.form}
+        aria-controls={open ? ids.form : undefined}
         onClick={open ? close : openEditor}
       >
         {note ? "Edit note" : "Add note"}
       </Button>
 
       {open && (
-        <form id={ids.form} className="flex flex-col gap-2" onSubmit={save}>
+        // The form's controls stay keyboard-operable; this only contains
+        // their key presses.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+        <form
+          id={ids.form}
+          className="flex flex-col gap-2"
+          onSubmit={save}
+          onKeyDown={onKeyDown}
+        >
           <Label htmlFor={ids.box}>{label}</Label>
           <Textarea
             ref={boxRef}
             id={ids.box}
             rows={3}
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={onKeyDown}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setError(null);
+            }}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy || undefined}
           />
@@ -147,7 +160,13 @@ export function ItemNoteEditor({
             <Button type="submit" size="sm" disabled={update.isPending}>
               {update.isPending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={close}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={update.isPending}
+              onClick={close}
+            >
               Cancel
             </Button>
             <p

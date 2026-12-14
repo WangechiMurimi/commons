@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { createClient, FunctionsHttpError } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { ZodError } from "zod";
 import { SaveItemError } from "./capture-repository";
 import { describeCaptureRepositoryContract } from "./capture-repository.contract";
@@ -72,6 +73,24 @@ describe("createSupabaseCaptureRepository", () => {
     });
   });
 
+  // The gateway rejects an expired token before the function runs, with its
+  // own body, so the status is all there is to go on.
+  it("reports a 401 the function didn't write as unauthorized", async () => {
+    const { client } = fakeClient({
+      data: null,
+      error: httpError(401, { msg: "Invalid JWT" }),
+    });
+    await expect(
+      createSupabaseCaptureRepository(client).saveItem({
+        spaceId: SPACE_ID,
+        url: "https://example.com/a",
+      }),
+    ).rejects.toMatchObject({
+      code: "unauthorized",
+      message: "Sign in to save links.",
+    });
+  });
+
   it.each([
     ["an unreadable error body", httpError(502, "Bad gateway")],
     ["a network failure", new Error("Failed to send a request")],
@@ -103,8 +122,25 @@ const testKey = import.meta.env.SUPABASE_TEST_ANON_KEY;
 const ALICE_ANIMALS = "5eed0000-0000-0000-0001-000000000001";
 
 describe.skipIf(!testUrl || !testKey)("against local Supabase", () => {
+  // Each run saves new links as alice; releasing them afterwards keeps her
+  // under the personal limit without a database reset. Released items wait
+  // in Recently Deleted, which doesn't count toward capacity.
+  const saved = new Set<string>();
+  let client: SupabaseClient | undefined;
+
+  afterEach(async () => {
+    const ids = [...saved];
+    saved.clear();
+    for (const itemId of ids) {
+      const result = await client?.rpc("release_item", {
+        target_item_id: itemId,
+      });
+      if (result?.error) throw new Error(`Could not release ${itemId}`);
+    }
+  });
+
   describeCaptureRepositoryContract("supabase", async () => {
-    const client = createClient(testUrl ?? "", testKey ?? "", {
+    client = createClient(testUrl ?? "", testKey ?? "", {
       auth: { persistSession: false },
     });
     const { error } = await client.auth.signInWithPassword({
@@ -112,8 +148,15 @@ describe.skipIf(!testUrl || !testKey)("against local Supabase", () => {
       password: "password123",
     });
     if (error) throw new Error("Could not sign in as the seeded user");
+    const repository = createSupabaseCaptureRepository(client);
     return {
-      repository: createSupabaseCaptureRepository(client),
+      repository: {
+        async saveItem(input) {
+          const result = await repository.saveItem(input);
+          saved.add(result.itemId);
+          return result;
+        },
+      },
       spaceId: ALICE_ANIMALS,
     };
   });

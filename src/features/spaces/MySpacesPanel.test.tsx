@@ -7,7 +7,7 @@ const panel = () => screen.getByRole("complementary", { name: "My spaces" });
 
 describe("MySpacesPanel", () => {
   it("lists personal and shared spaces with their item counts", async () => {
-    renderAt(`/s/${DEMO_SPACE_IDS.design}`);
+    await renderAt(`/s/${DEMO_SPACE_IDS.design}`);
     const personal = await within(panel()).findByRole("region", {
       name: "Personal",
     });
@@ -21,7 +21,7 @@ describe("MySpacesPanel", () => {
 
   it("filters spaces by search and says when nothing matches", async () => {
     const user = userEvent.setup();
-    renderAt(`/s/${DEMO_SPACE_IDS.design}`);
+    await renderAt(`/s/${DEMO_SPACE_IDS.design}`);
     const search = within(panel()).getByRole("searchbox", {
       name: "Search spaces",
     });
@@ -37,7 +37,7 @@ describe("MySpacesPanel", () => {
   });
 
   it("shows the Let go count and personal capacity", async () => {
-    renderAt(`/s/${DEMO_SPACE_IDS.design}`);
+    await renderAt(`/s/${DEMO_SPACE_IDS.design}`);
     expect(
       await within(panel()).findByText("Personal capacity · 23 / 30"),
     ).toBeInTheDocument();

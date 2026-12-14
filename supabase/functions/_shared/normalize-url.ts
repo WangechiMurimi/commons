@@ -2,6 +2,10 @@
 // only web-standard APIs.
 
 export const MAX_URL_LENGTH = 2048;
+/** The check on `items.source`. */
+export const MAX_SOURCE_LENGTH = 100;
+
+const TOO_LONG = "Enter a link of up to 2,048 characters";
 
 export type NormalizedUrl = {
   /** The link to open: tracking parameters, credentials and fragment removed. */
@@ -65,7 +69,7 @@ function isTracking(param: string, site: string): boolean {
 function parseHttpUrl(input: string): URL {
   const trimmed = input.trim();
   if (trimmed.length === 0 || trimmed.length > MAX_URL_LENGTH) {
-    throw new Error("Enter a link of up to 2,048 characters");
+    throw new Error(TOO_LONG);
   }
   let parsed: URL;
   try {
@@ -135,9 +139,21 @@ export function normalizeUrl(input: string): NormalizedUrl {
   const query = params.size > 0 ? `?${params.toString()}` : "";
   const port = cleaned.port ? `:${cleaned.port}` : "";
 
-  return {
+  const result = {
     url: cleaned.href,
     normalizedUrl: `https://${site}${port}${trimmedPath}${query}`,
     source: site,
   };
+  // Parsing percent-encodes and punycodes, and the dedupe key may add an "s",
+  // so the input check alone doesn't keep within the columns' checks.
+  if (
+    result.url.length > MAX_URL_LENGTH ||
+    result.normalizedUrl.length > MAX_URL_LENGTH
+  ) {
+    throw new Error(TOO_LONG);
+  }
+  if (result.source.length > MAX_SOURCE_LENGTH) {
+    throw new Error("This link's site name is too long to save");
+  }
+  return result;
 }

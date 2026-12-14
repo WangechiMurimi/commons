@@ -48,21 +48,40 @@ export interface AuthRepository {
 }
 
 export function createInMemoryAuthRepository(
-  opts: { accounts?: Account[] } = {},
+  opts: {
+    accounts?: Account[];
+    signedInAs?: string;
+    recovering?: boolean;
+  } = {},
 ): AuthRepository {
   const accounts = (opts.accounts ?? []).map((a) => ({
     ...a,
     userId: crypto.randomUUID(),
   }));
   const listeners = new Set<SessionListener>();
-  let session: Session | null = null;
 
   function findAccount(email: string) {
     return accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
   }
 
+  let session: Session | null = null;
+  if (opts.signedInAs !== undefined) {
+    const account = findAccount(opts.signedInAs);
+    if (!account) {
+      throw new Error(`No account for signedInAs: ${opts.signedInAs}`);
+    }
+    session = { userId: account.userId, email: account.email };
+  }
+  if (opts.recovering && !session) {
+    throw new Error(
+      "recovering needs signedInAs: a reset link opens a session",
+    );
+  }
+  let recovering = opts.recovering ?? false;
+
   function setSession<T extends Session | null>(next: T): T {
     session = next;
+    recovering = false;
     for (const listener of listeners) listener(next);
     return next;
   }
