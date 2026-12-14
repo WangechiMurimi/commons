@@ -42,11 +42,6 @@ describe("OpenItem notes", () => {
     expect(await screen.findByText("Added to the Design note")).toBeVisible();
   });
 
-  it("does not show a note on the item itself", () => {
-    renderOpen();
-    expect(screen.queryByText("My note")).not.toBeInTheDocument();
-  });
-
   describe("the finish prompt", () => {
     async function finish(
       props: Partial<ComponentProps<typeof OpenItem>> = {},

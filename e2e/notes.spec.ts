@@ -44,6 +44,12 @@ test("adds a note when saving a link, under its title and link in the space note
   await expect(spaceNote(page)).toHaveValue(
     /From "Slow design" · https:\/\/www\.youtube\.com\/watch\?v=slow-design\nFor the bread weekend$/,
   );
+
+  // The item was saved with that note, and still carries none of its own.
+  await main(page).getByRole("button", { name: "List view" }).click();
+  const list = main(page).getByRole("list", { name: "Items" });
+  await expect(list.getByText("Slow design")).toBeVisible();
+  await expect(main(page).getByText(/bread weekend/)).toHaveCount(0);
 });
 
 test("adds a note from an open card, and the open space note shows it", async ({
@@ -53,7 +59,6 @@ test("adds a note from an open card, and the open space note shows it", async ({
   await expect(
     main(page).getByText("Paper prototyping in 60 seconds"),
   ).toBeVisible();
-  await expect(main(page).getByText("My note")).toHaveCount(0);
   await main(page).getByRole("button", { name: "Open now" }).click();
 
   const toggle = main(page).getByRole("button", { name: "Add a note" });
