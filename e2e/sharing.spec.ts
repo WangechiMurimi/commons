@@ -53,6 +53,8 @@ test.describe("shared spaces", () => {
   }) => {
     await page.goto(TRAVELS);
     const dialog = await openPeople(page, "Our travels");
+    await expect(dialog.getByRole("listitem")).toHaveCount(2);
+    await expect(dialog).toContainText("Kamau");
     await expectNoViolations(page);
 
     await createLink(dialog);
@@ -145,6 +147,11 @@ test.describe("shared spaces", () => {
     await expect(dialog).toBeHidden();
     await expect(page).not.toHaveURL(new RegExp(`${BOOK_CLUB}$`));
     await expect(page.locator("#content")).toBeFocused();
+    await expect(
+      page
+        .getByRole("complementary", { name: "My spaces" })
+        .getByRole("link", { name: /Book club/ }),
+    ).toHaveCount(0);
   });
 
   test("a link that doesn't work says so, with no axe violations", async ({
