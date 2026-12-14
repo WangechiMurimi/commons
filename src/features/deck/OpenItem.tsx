@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { embedFor } from "@/features/items/embed";
 import type { Embed } from "@/features/items/embed";
 import type { Item } from "@/features/items/item-schema";
@@ -136,10 +136,36 @@ export function OpenItem({
   const [stopDraft, setStopDraft] = useState("");
   const [noteDraft, setNoteDraft] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
+  const [notePending, setNotePending] = useState(false);
+  // State alone can't stop a second submit that lands before the re-render.
+  const noteSending = useRef(false);
   const stopId = useId();
   const noteId = useId();
   const noteErrorId = useId();
   const stop = item.status === "in-progress" ? item.stop : undefined;
+
+  async function submitNote(event: FormEvent) {
+    event.preventDefault();
+    if (noteSending.current) return;
+    const text = noteDraft.trim();
+    if (text) {
+      noteSending.current = true;
+      setNotePending(true);
+      try {
+        await onAddToNote(text);
+      } catch {
+        // Stay here with the text, so nothing written is lost.
+        setNoteError(
+          "Couldn't add to the note. Your text is still here; try again, or skip.",
+        );
+        return;
+      } finally {
+        noteSending.current = false;
+        setNotePending(false);
+      }
+    }
+    onDone();
+  }
 
   return (
     <div className="mt-4 flex flex-col gap-3.5">
@@ -253,22 +279,7 @@ export function OpenItem({
 
       {phase === "note" && (
         <form
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const text = noteDraft.trim();
-            if (text) {
-              try {
-                await onAddToNote(text);
-              } catch {
-                // Stay here with the text, so nothing written is lost.
-                setNoteError(
-                  "Couldn't add to the note. Your text is still here; try again, or skip.",
-                );
-                return;
-              }
-            }
-            onDone();
-          }}
+          onSubmit={submitNote}
           className="bg-card text-card-foreground flex flex-col gap-2 rounded-2xl p-4"
         >
           <label htmlFor={noteId} className="font-semibold">
@@ -295,10 +306,19 @@ export function OpenItem({
             </p>
           )}
           <div className="flex gap-2.5">
-            <button type="submit" className={PRIMARY_BUTTON}>
-              Add to note
+            <button
+              type="submit"
+              disabled={notePending}
+              className={PRIMARY_BUTTON}
+            >
+              {notePending ? "Adding…" : "Add to note"}
             </button>
-            <button type="button" onClick={onDone} className={QUIET_BUTTON}>
+            <button
+              type="button"
+              disabled={notePending}
+              onClick={onDone}
+              className={QUIET_BUTTON}
+            >
               Skip
             </button>
           </div>
