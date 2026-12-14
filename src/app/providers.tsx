@@ -73,17 +73,18 @@ export function AppProviders({
       recovering: isRecoveryLink(window.location.hash),
     }),
   );
-  const activeAuth = authRepository ?? defaultAuth;
+  const auth = authRepository ?? defaultAuth;
   const [defaultSharing] = useState(() =>
-    createDemoSharingRepository({
-      auth: activeAuth,
-      spaces: spacesRepository ?? defaultSpaces,
-      accountEmail: DEMO_ACCOUNT.email,
-    }),
+    sharingRepository
+      ? null
+      : createDemoSharingRepository({
+          auth,
+          spaces: spacesRepository ?? defaultSpaces,
+          accountEmail: DEMO_ACCOUNT.email,
+        }),
   );
 
   const client = queryClient ?? defaultClient;
-  const auth = authRepository ?? defaultAuth;
 
   // Cached queries belong to whoever was signed in, so another account (or a
   // signed-out visitor) must never see them, even for a moment.
