@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 import type { NoteEntry } from "./note-entry";
+import type { SpaceNote } from "./space-note-schema";
 import type { SpaceNotesRepository } from "./space-notes-repository";
 
 export const SpaceNotesRepositoryContext =
@@ -14,6 +15,13 @@ function useSpaceNotesRepository(): SpaceNotesRepository {
 }
 
 const spaceNoteKey = (spaceId: string) => ["space-note", spaceId];
+
+/** A reply that arrives late, after a newer note is already cached, must not put the old text back. */
+function keepNewest(cached: SpaceNote | null | undefined, reply: SpaceNote) {
+  return cached && Date.parse(cached.updatedAt) > Date.parse(reply.updatedAt)
+    ? cached
+    : reply;
+}
 
 export function useSpaceNote(spaceId: string) {
   const repository = useSpaceNotesRepository();
@@ -29,7 +37,11 @@ export function useSaveSpaceNote(spaceId: string) {
   return useMutation({
     mutationFn: (body: string) => repository.save(spaceId, body),
     // Write the saved note straight into the cache: refetching mid-typing could overwrite the draft.
-    onSuccess: (note) => queryClient.setQueryData(spaceNoteKey(spaceId), note),
+    onSuccess: (note) =>
+      queryClient.setQueryData<SpaceNote | null>(
+        spaceNoteKey(spaceId),
+        (cached) => keepNewest(cached, note),
+      ),
   });
 }
 
@@ -42,6 +54,9 @@ export function useAppendSpaceNote() {
       repository.append(spaceId, entry),
     // Written straight into the cache, so an open space-note panel shows it at once.
     onSuccess: (note) =>
-      queryClient.setQueryData(spaceNoteKey(note.spaceId), note),
+      queryClient.setQueryData<SpaceNote | null>(
+        spaceNoteKey(note.spaceId),
+        (cached) => keepNewest(cached, note),
+      ),
   });
 }

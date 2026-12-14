@@ -31,7 +31,9 @@ export function SpaceNotesPanel({
   onCancelSwap,
 }: SpaceNotesPanelProps) {
   const note = useSpaceNote(space.id);
-  const { mutate, isPending, isError, isSuccess } = useSaveSpaceNote(space.id);
+  const { mutateAsync, isPending, isError, isSuccess } = useSaveSpaceNote(
+    space.id,
+  );
   const fieldId = useId();
   const errorId = useId();
   // Null while the user isn't mid-edit, so the field follows the cache (e.g. text the deck appends).
@@ -61,25 +63,37 @@ export function SpaceNotesPanel({
   const parsed = SpaceNoteBodySchema.safeParse(value);
   const error = parsed.success ? null : parsed.error.issues[0]?.message;
 
-  const flush = useCallback(() => {
-    clearTimeout(timer.current);
-    const body = latest.current;
-    if (body === null || !SpaceNoteBodySchema.safeParse(body).success) return;
-    // Recorded before sending: the hook writes the saved note to the cache first, and a render
-    // between that and any later bookkeeping would take the user's own typing for an entry.
-    setOwnSave(body);
-    mutate(body, {
-      onSuccess: () => {
+  // One save at a time: while one is pending the newest text waits in `latest`, and is sent when
+  // that save settles. Two in flight could answer out of order and put the older text back.
+  const sending = useRef(false);
+  const flush = useCallback(
+    async function send() {
+      clearTimeout(timer.current);
+      if (sending.current) return;
+      const body = latest.current;
+      if (body === null || !SpaceNoteBodySchema.safeParse(body).success) return;
+      sending.current = true;
+      // Recorded before sending: the hook writes the saved note to the cache first, and a render
+      // between that and any later bookkeeping would take the user's own typing for an entry.
+      setOwnSave(body);
+      try {
+        await mutateAsync(body);
         if (latest.current === body) {
           latest.current = null;
           setDraft(null);
         }
-      },
-    });
-  }, [mutate]);
+      } catch {
+        // The failure shows in the status line; the text stays in the field.
+      } finally {
+        sending.current = false;
+        if (latest.current !== null && latest.current !== body) void send();
+      }
+    },
+    [mutateAsync],
+  );
 
   // Leaving the space within the debounce window must not lose the last words.
-  useEffect(() => flush, [flush]);
+  useEffect(() => () => void flush(), [flush]);
 
   // A draft changed by an added entry still has to be saved.
   useEffect(() => {

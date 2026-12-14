@@ -12,6 +12,7 @@ import type { SpaceNotesPanelProps } from "./SpaceNotesPanel";
 import { SPACE_NOTE_MAX } from "./space-note-schema";
 import { createInMemorySpaceNotesRepository } from "./space-notes-repository";
 
+const BASE_NOTE = "First thought.\n\nSecond thought.";
 const SPACE_ID = "00000000-0000-4000-8000-000000000001";
 const space: Space = {
   id: SPACE_ID,
@@ -156,6 +157,43 @@ describe("SpaceNotesPanel", () => {
       await user.type(field, "!");
       await user.tab();
       expect(await screen.findByText("Couldn't save")).toBeInTheDocument();
+    });
+
+    it("sends one save at a time, and a late reply to an earlier save doesn't rewind the note", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { repository } = setup();
+      const store = repository.save.getMockImplementation();
+      if (!store) throw new Error("no repository save");
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      // The first save reaches the store at once, but its reply is held back.
+      repository.save.mockImplementationOnce(async (id, body) => {
+        const note = await store(id, body);
+        await gate;
+        return note;
+      });
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, " A");
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      await waitFor(() => expect(repository.save).toHaveBeenCalledTimes(1));
+      await user.type(field, " B");
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      // Still waiting on the first reply: the newer text is held, not sent alongside it.
+      expect(repository.save).toHaveBeenCalledTimes(1);
+
+      release();
+      const both = `${BASE_NOTE} A B`;
+      await waitFor(() => expect(repository.save).toHaveBeenCalledTimes(2));
+      expect(repository.save).toHaveBeenLastCalledWith(SPACE_ID, both);
+      await waitFor(() => expect(screen.getByText("Saved")).toBeVisible());
+      expect(field).toHaveValue(both);
+      expect((await repository.get(SPACE_ID))?.body).toBe(both);
+
+      // The next edit builds on both words.
+      await user.type(field, "!");
+      expect(field).toHaveValue(`${both}!`);
     });
 
     it("rejects a note over the limit and does not save it", async () => {
