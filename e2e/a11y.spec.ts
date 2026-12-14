@@ -35,3 +35,11 @@ test("has no axe violations on /login after a failed sign-in", async ({
   await expect(page.getByRole("alert")).toHaveText("Invalid email or password");
   await expectNoViolations(page);
 });
+
+test("has no axe violations on /save with a prefilled link", async ({
+  page,
+}) => {
+  await page.goto(`/save?url=${encodeURIComponent("https://example.com/x")}`);
+  await expect(page.getByLabel("Link")).toHaveValue("https://example.com/x");
+  await expectNoViolations(page);
+});
