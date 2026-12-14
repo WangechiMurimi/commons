@@ -4,7 +4,7 @@ import { PRIMARY_BUTTON, QUIET_BUTTON } from "@/features/deck/buttons";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { usePageTitle } from "@/lib/use-page-title";
 import { nameOrFallback } from "./display-name";
-import { InvalidInviteError } from "./sharing-repository";
+import { AlreadyMemberError, InvalidInviteError } from "./sharing-repository";
 import { useAcceptInvite, useInvitePreview } from "./use-sharing";
 
 const INVALID_MESSAGE = new InvalidInviteError().message;
@@ -17,6 +17,41 @@ function BackLink() {
         Back to my spaces
       </Link>
     </p>
+  );
+}
+
+function AlreadyIn({
+  spaceName,
+  spaceId,
+  onDifferentSpace,
+}: {
+  spaceName: string;
+  spaceId: string | null;
+  onDifferentSpace?: () => void;
+}) {
+  return (
+    <div>
+      <h1 className={HEADING}>You're already in {spaceName}</h1>
+      {spaceId && (
+        <p className="mt-3">
+          <Link to={`/s/${spaceId}`} className={PRIMARY_BUTTON}>
+            Open {spaceName}
+          </Link>
+        </p>
+      )}
+      {onDifferentSpace && (
+        <p className="mt-3">
+          <button
+            type="button"
+            onClick={onDifferentSpace}
+            className={QUIET_BUTTON}
+          >
+            This is a different space
+          </button>
+        </p>
+      )}
+      <BackLink />
+    </div>
   );
 }
 
@@ -59,6 +94,16 @@ export function InvitePage() {
       </p>
     );
 
+  if (preview.isSuccess && accept.error instanceof AlreadyMemberError) {
+    const { spaceId } = accept.error;
+    return (
+      <AlreadyIn
+        spaceName={preview.data.spaceName}
+        spaceId={spaces.data?.some((s) => s.id === spaceId) ? spaceId : null}
+      />
+    );
+  }
+
   if (preview.isError || accept.isError) {
     const reason = accept.error ?? preview.error;
     return (
@@ -81,24 +126,11 @@ export function InvitePage() {
 
   if (already) {
     return (
-      <div>
-        <h1 className={HEADING}>You're already in {spaceName}</h1>
-        <p className="mt-3">
-          <Link to={`/s/${already.id}`} className={PRIMARY_BUTTON}>
-            Open {spaceName}
-          </Link>
-        </p>
-        <p className="mt-3">
-          <button
-            type="button"
-            onClick={() => setDifferentSpace(true)}
-            className={QUIET_BUTTON}
-          >
-            This is a different space
-          </button>
-        </p>
-        <BackLink />
-      </div>
+      <AlreadyIn
+        spaceName={spaceName}
+        spaceId={already.id}
+        onDifferentSpace={() => setDifferentSpace(true)}
+      />
     );
   }
 

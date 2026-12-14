@@ -1,4 +1,5 @@
 import {
+  AlreadyMemberError,
   InvalidInviteError,
   InviteNotRevocableError,
   SharingNotAllowedError,
@@ -161,13 +162,23 @@ export function describeSharingRepositoryContract(
         );
       });
 
-      it("rejects someone who is already a member, without using the link", async () => {
+      it("tells someone who is already a member which space, without using the link", async () => {
         await joinAsMember();
         const { token } = await f.owner.createInvite(f.sharedSpaceId);
-        await expect(f.member.acceptInvite(token)).rejects.toBeInstanceOf(
+        const refused = f.member.acceptInvite(token);
+        await expect(refused).rejects.toBeInstanceOf(AlreadyMemberError);
+        await expect(refused).rejects.toMatchObject({
+          spaceId: f.sharedSpaceId,
+        });
+        await f.outsider.acceptInvite(token);
+      });
+
+      it("checks the link before membership, so the owner's used link is invalid", async () => {
+        const { token } = await f.owner.createInvite(f.sharedSpaceId);
+        await f.member.acceptInvite(token);
+        await expect(f.owner.acceptInvite(token)).rejects.toBeInstanceOf(
           InvalidInviteError,
         );
-        await f.outsider.acceptInvite(token);
       });
     });
 

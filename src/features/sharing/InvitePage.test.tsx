@@ -187,6 +187,69 @@ describe("InvitePage", () => {
       ).toBeInTheDocument();
     });
 
+    // The name match is a guess, so a real member can say "different" and press Join.
+    it("says so, with a way in, when a member presses Join after all", async () => {
+      const scene = createSharingScene();
+      const id = await scene.readerJoinedSpace();
+      const { token } = await scene.ownerRepository.createInvite(id);
+      await renderAt(`/invite/${token}`, {
+        authRepository: scene.auth,
+        sharingRepository: scene.sharing,
+        spacesRepository: createInMemorySpacesRepository({
+          seed: [listed(id, "member")],
+        }),
+      });
+
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: "This is a different space",
+        }),
+      );
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Join space" }),
+      );
+
+      expect(
+        await screen.findByRole("heading", {
+          name: "You're already in Our travels",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Open Our travels" }),
+      ).toHaveAttribute("href", `/s/${id}`);
+      expect(screen.queryByText(/isn't valid/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "This is a different space" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says so without a link when the space isn't in the list yet", async () => {
+      const scene = createSharingScene();
+      const id = await scene.readerJoinedSpace();
+      const { token } = await scene.ownerRepository.createInvite(id);
+      await renderAt(`/invite/${token}`, {
+        authRepository: scene.auth,
+        sharingRepository: scene.sharing,
+        spacesRepository: createInMemorySpacesRepository(),
+      });
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Join space" }),
+      );
+
+      expect(
+        await screen.findByRole("heading", {
+          name: "You're already in Our travels",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Open Our travels" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Back to my spaces" }),
+      ).toBeInTheDocument();
+    });
+
     it("still lets the visitor join a different space with the same name", async () => {
       const scene = createSharingScene();
       const { token } = await scene.ownerRepository.createInvite(scene.spaceId);
