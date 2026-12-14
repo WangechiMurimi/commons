@@ -5,6 +5,7 @@ import { useSpaces } from "@/features/spaces/use-spaces";
 import { usePageTitle } from "@/lib/use-page-title";
 import { nameOrFallback } from "./display-name";
 import { AlreadyMemberError, InvalidInviteError } from "./sharing-repository";
+import { InviteTokenSchema } from "./sharing-schema";
 import { useAcceptInvite, useInvitePreview } from "./use-sharing";
 
 const INVALID_MESSAGE = new InvalidInviteError().message;
@@ -58,7 +59,8 @@ function AlreadyIn({
 /** Shows where an invite link leads, then joins the space. Sits behind RequireAuth. */
 export function InvitePage() {
   usePageTitle("Join a space");
-  const { token = "" } = useParams();
+  const parsed = InviteTokenSchema.safeParse(useParams().token);
+  const token = parsed.success ? parsed.data : null;
   const preview = useInvitePreview(token);
   const spaces = useSpaces();
   const accept = useAcceptInvite();
@@ -86,14 +88,6 @@ export function InvitePage() {
     );
   }
 
-  // Wait for the spaces too, so "Join" never shows for a space the visitor is already in.
-  if (preview.isPending || (preview.isSuccess && spaces.isPending))
-    return (
-      <p role="status" className="text-muted-foreground">
-        Checking your invite…
-      </p>
-    );
-
   if (preview.isSuccess && accept.error instanceof AlreadyMemberError) {
     const { spaceId } = accept.error;
     return (
@@ -104,13 +98,13 @@ export function InvitePage() {
     );
   }
 
-  if (preview.isError || accept.isError) {
+  if (token === null || preview.isError || accept.isError) {
     const reason = accept.error ?? preview.error;
     return (
       <div>
         <h1 className={HEADING}>This invite didn't work</h1>
         <p role="alert" className="mt-2">
-          {reason instanceof InvalidInviteError
+          {token === null || reason instanceof InvalidInviteError
             ? INVALID_MESSAGE
             : "Couldn't check this invite. Try again."}
         </p>
@@ -118,6 +112,14 @@ export function InvitePage() {
       </div>
     );
   }
+
+  // Wait for the spaces too, so "Join" never shows for a space the visitor is already in.
+  if (preview.isPending || (preview.isSuccess && spaces.isPending))
+    return (
+      <p role="status" className="text-muted-foreground">
+        Checking your invite…
+      </p>
+    );
 
   const { spaceName, ownerName } = preview.data;
   const already = differentSpace

@@ -23,11 +23,13 @@ export function useMembers(spaceId: string) {
   });
 }
 
-export function useInvitePreview(token: string) {
+/** `null` for a link that failed to parse: nothing is fetched. */
+export function useInvitePreview(token: string | null) {
   const repository = useSharingRepository();
   return useQuery({
     queryKey: ["invite-preview", token],
-    queryFn: () => repository.previewInvite(token),
+    queryFn: () => repository.previewInvite(token ?? ""),
+    enabled: token !== null,
     // A failed link stays failed; retrying would only delay the message.
     retry: false,
   });

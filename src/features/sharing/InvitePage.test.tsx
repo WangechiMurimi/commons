@@ -67,6 +67,21 @@ describe("InvitePage", () => {
     ).toBeInTheDocument();
   });
 
+  it("turns away a malformed link without asking the repository", async () => {
+    const scene = createSharingScene();
+    const preview = vi.spyOn(scene.sharing, "previewInvite");
+    await renderAt("/invite/%20%20", {
+      authRepository: scene.auth,
+      sharingRepository: scene.sharing,
+      spacesRepository: createInMemorySpacesRepository(),
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This invite link isn't valid any more.",
+    );
+    expect(preview).not.toHaveBeenCalled();
+  });
+
   it("returns to the invite after signing in", async () => {
     const scene = createSharingScene({ signedIn: false });
     const { token } = await scene.ownerRepository.createInvite(scene.spaceId);
