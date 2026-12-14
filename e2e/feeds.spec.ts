@@ -28,7 +28,7 @@ test("adds a feed to a space, sees it listed and removes it (RSS-1)", async ({
   await page.getByLabel("Feed URL").fill("https://news.example/atom.xml");
   await page
     .getByLabel("Space", { exact: true })
-    .selectOption({ label: "Our travels" });
+    .selectOption({ label: "Our travels (shared)" });
   await page.getByRole("button", { name: "Add feed" }).click();
 
   const list = page.getByRole("list", { name: "Your feeds" });

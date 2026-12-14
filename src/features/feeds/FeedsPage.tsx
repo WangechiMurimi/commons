@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +48,7 @@ export function FeedsPage() {
 
       <AddFeedForm
         spaces={spaceList}
+        loading={spaces.isPending}
         spaceName={spaceName}
         onAdded={(feed) =>
           setStatus(
@@ -106,10 +107,12 @@ export function FeedsPage() {
 
 function AddFeedForm({
   spaces,
+  loading,
   spaceName,
   onAdded,
 }: {
   spaces: Space[];
+  loading: boolean;
   spaceName: (id: string) => string | undefined;
   onAdded: (feed: Feed) => void;
 }) {
@@ -120,7 +123,11 @@ function AddFeedForm({
   const [error, setError] = useState<string | null>(null);
   const urlId = useId();
   const spaceId = useId();
-  const spaceValue = picked ?? spaces[0]?.id ?? "";
+  // A space that was deleted or left since it was picked falls back to the first.
+  const spaceValue = spaces.some((space) => space.id === picked)
+    ? (picked ?? "")
+    : (spaces[0]?.id ?? "");
+  const noSpaces = !loading && spaces.length === 0;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -177,11 +184,15 @@ function AddFeedForm({
           />
         </div>
         <div className="min-w-44 space-y-1.5">
-          <Label htmlFor={spaceId} className="font-semibold">
-            Space
-          </Label>
+          {noSpaces ? (
+            <p className="text-sm leading-none font-semibold">Space</p>
+          ) : (
+            <Label htmlFor={spaceId} className="font-semibold">
+              Space
+            </Label>
+          )}
           <div className="flex items-center gap-2">
-            {spaces.length > 0 ? (
+            {!noSpaces ? (
               <select
                 id={spaceId}
                 value={spaceValue}
@@ -196,13 +207,12 @@ function AddFeedForm({
               >
                 {spaces.map((space) => (
                   <option key={space.id} value={space.id}>
-                    {space.name}
+                    {space.shared ? `${space.name} (shared)` : space.name}
                   </option>
                 ))}
               </select>
             ) : (
               <Link
-                id={spaceId}
                 to="/spaces"
                 className={cn("text-link font-semibold underline", FOCUS)}
               >
@@ -213,7 +223,7 @@ function AddFeedForm({
         </div>
         <Button
           type="submit"
-          disabled={addFeed.isPending || spaces.length === 0}
+          disabled={addFeed.isPending || noSpaces}
           className={PILL}
         >
           Add feed
@@ -292,6 +302,10 @@ function RemoveConfirm({
 }) {
   const removeFeed = useRemoveFeed();
   const keepRef = useRef<HTMLButtonElement>(null);
+  const messageId = useId();
+  const escapeKeeps = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Escape") onKeep();
+  };
 
   // Remove was just pressed, so start on the safe choice.
   useEffect(() => {
@@ -300,11 +314,12 @@ function RemoveConfirm({
 
   return (
     <div
-      role="alertdialog"
+      role="group"
       aria-label={`Remove ${feedName(feed)}`}
+      aria-describedby={messageId}
       className="bg-warn-wash mt-3 flex flex-wrap items-center gap-2.5 rounded-xl px-3.5 py-3"
     >
-      <p className="min-w-60 flex-1 text-sm">
+      <p id={messageId} className="min-w-60 flex-1 text-sm">
         Posts from this feed stop arriving. Items already saved stay.
       </p>
       {removeFeed.isError && (
@@ -316,14 +331,23 @@ function RemoveConfirm({
         ref={keepRef}
         variant="ghost"
         onClick={onKeep}
+        onKeyDown={escapeKeeps}
         className={cn(PILL, "bg-card")}
       >
         Keep
       </Button>
       <Button
         variant="destructive"
-        disabled={removeFeed.isPending}
-        onClick={() => removeFeed.mutate(feed.id, { onSuccess: onRemoved })}
+        // aria-disabled, not disabled, so focus stays here while it works.
+        aria-disabled={removeFeed.isPending}
+        onKeyDown={escapeKeeps}
+        onClick={() => {
+          if (removeFeed.isPending) return;
+          removeFeed.mutate(feed.id, {
+            onSuccess: onRemoved,
+            onError: () => keepRef.current?.focus(),
+          });
+        }}
         className={PILL}
       >
         Yes, remove
