@@ -1,5 +1,7 @@
 import type { Item } from "@/features/items/item-schema";
 import { addDays } from "@/features/items/rules";
+import { formatNoteEntry } from "@/features/space-notes/note-entry";
+import type { NoteEntry } from "@/features/space-notes/note-entry";
 import type { SpaceNote } from "@/features/space-notes/space-note-schema";
 import type { Space } from "@/features/spaces/space-schema";
 
@@ -74,7 +76,9 @@ const SPACE_KEYS: SpaceKey[] = [
 ];
 
 type Sample = Pick<Item, "source" | "kind" | "title" | "meta"> &
-  Partial<Pick<Item, "note" | "excerpt" | "stop" | "addedBy" | "addedAt">> & {
+  Partial<Pick<Item, "excerpt" | "stop" | "addedBy" | "addedAt">> & {
+    /** Becomes an entry in the space's note, under this item's title and link. */
+    note?: string;
     /** Days until expiry, counted from when the demo loads. */
     daysLeft: number;
     /** The source has removed it, so the demo shows the gone state (EMB-3). */
@@ -328,12 +332,21 @@ const DESIGN_SHELF: Sample[] = [
 const LOADED_AT = new Date().toISOString();
 
 let counter = 0;
-function toItem(spaceId: string, { daysLeft, gone, ...sample }: Sample): Item {
+// Notes written on demo items, collected in order as the items are built.
+const ENTRIES: { spaceId: string; entry: NoteEntry }[] = [];
+
+function toItem(
+  spaceId: string,
+  { daysLeft, gone, note, ...sample }: Sample,
+): Item {
   counter += 1;
+  const url = `https://example.com/item-${counter}`;
+  if (note)
+    ENTRIES.push({ spaceId, entry: { text: note, title: sample.title, url } });
   return {
     id: uuid("b", counter),
     spaceId,
-    url: `https://example.com/item-${counter}`,
+    url,
     status: sample.stop ? "in-progress" : "waiting",
     expiresAt: addDays(LOADED_AT, daysLeft),
     ...(gone && { goneAt: addDays(LOADED_AT, -1) }),
@@ -364,9 +377,17 @@ const NOTES: Record<keyof typeof DEMO_SPACE_IDS, string[]> = {
   club: ["Shared space. Designed later."],
 };
 
-/** Each space note is one body; blank lines separate its paragraphs. */
-export const DEMO_SPACE_NOTES: SpaceNote[] = SPACE_KEYS.map((key) => ({
-  spaceId: DEMO_SPACE_IDS[key],
-  body: NOTES[key].join("\n\n"),
-  updatedAt: CREATED,
-}));
+/**
+ * Each space note is one body; blank lines separate its paragraphs. Notes once kept on demo
+ * items follow the space's own paragraphs as entries, headed with the item's title and link.
+ */
+export const DEMO_SPACE_NOTES: SpaceNote[] = SPACE_KEYS.map((key) => {
+  const entries = ENTRIES.filter((e) => e.spaceId === DEMO_SPACE_IDS[key]).map(
+    (e) => formatNoteEntry(e.entry),
+  );
+  return {
+    spaceId: DEMO_SPACE_IDS[key],
+    body: [...NOTES[key], ...entries].join("\n\n"),
+    updatedAt: CREATED,
+  };
+});

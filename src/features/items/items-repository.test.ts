@@ -155,12 +155,10 @@ describe("in-memory items repository", () => {
       source: "RSS",
       kind: "article" as const,
       meta: "",
-      note: "",
     };
     expect(await repo.save(input)).toMatchObject({
       status: "waiting",
       expiresAt: at(ITEM_TIMER_DAYS),
-      note: undefined,
     });
     await expect(repo.save(input)).rejects.toBeInstanceOf(DuplicateItemError);
   });
@@ -252,37 +250,12 @@ describe("in-memory items repository", () => {
 });
 
 // On the real clock, like a database, with an item that won't expire during
-// the run. item(2) is never seeded, so it stands in for another member's item.
+// the run.
 describeItemsRepositoryContract("in-memory", async () => {
   const seeded = testItem(item(1).id);
   return {
     repository: createInMemoryItemsRepository({ seed: [seeded] }),
     spaceId: seeded.spaceId,
     itemId: seeded.id,
-    othersItemId: item(2).id,
   };
-});
-
-describe("in-memory item notes", () => {
-  it("replaces a seeded note and shows it on the item", async () => {
-    const repo = repoWith([item(1, { note: "Seeded" })]);
-    await expect(
-      repo.updateNote({ itemId: item(1).id, note: "Seeded, then edited" }),
-    ).resolves.toMatchObject({ note: "Seeded, then edited" });
-    const [saved] = await repo.list();
-    expect(saved?.note).toBe("Seeded, then edited");
-  });
-
-  it("removes the note when it is cleared", async () => {
-    const repo = repoWith([item(1, { note: "Seeded" })]);
-    await repo.updateNote({ itemId: item(1).id, note: "  " });
-    const [saved] = await repo.list();
-    expect(saved?.note).toBeUndefined();
-  });
-
-  it("knows no items by default", async () => {
-    await expect(
-      repoWith().updateNote({ itemId: item(1).id, note: "Hi" }),
-    ).rejects.toMatchObject({ code: "item_not_found" });
-  });
 });

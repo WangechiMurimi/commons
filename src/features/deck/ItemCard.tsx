@@ -155,14 +155,6 @@ export function ItemCard({ item, tint }: { item: Item; tint: SpaceColour }) {
         </small>
       )}
       {item.goneAt && <GoneNotice>Release it to free the slot.</GoneNotice>}
-      {item.note && (
-        <div className="bg-muted mt-2.5 rounded-lg p-2.5">
-          <small className="text-label text-muted-foreground block uppercase">
-            My note
-          </small>
-          {item.note}
-        </div>
-      )}
     </article>
   );
 }

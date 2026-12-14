@@ -1,13 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { normalizeUrl } from "../../../supabase/functions/_shared/normalize-url.ts";
-import { ItemNoteRowSchema, UpdateItemNoteSchema } from "./item-note-schema";
 import { ITEM_KINDS, NewItemSchema, StopSchema } from "./item-schema";
 import type { Item, LetGoReason } from "./item-schema";
 import {
   DuplicateItemError,
   ItemActionError,
-  ItemNoteError,
   ItemNotFoundError,
   RestoreNotAllowedError,
 } from "./items-repository";
@@ -41,7 +39,6 @@ const ItemRowSchema = z.object({
   meta: z.string().nullable(),
   excerpt: z.string().nullable(),
   status: z.enum(["unopened", "read_later", "in_progress", "finished"]),
-  note: z.string().nullable(),
   stop_point: z.string().nullable(),
   expires_at: TimestampSchema,
   opened_at: TimestampSchema.nullable(),
@@ -92,7 +89,6 @@ function toItem(row: ItemRow): Item {
     kind: row.kind,
     meta: row.meta ?? "",
     expiresAt: iso(row.expires_at),
-    note: row.note ?? undefined,
     excerpt: row.excerpt ?? undefined,
     status: "waiting",
     swapBonusUsed: row.swap_bonus_used,
@@ -192,10 +188,6 @@ function toItems(data: unknown): ItemRow[] {
   });
 }
 
-// The update reaches only the caller's own row, so at most one comes back;
-// none means the item is unknown, someone else's or not yet seen.
-const UpdatedRowsSchema = z.array(ItemNoteRowSchema).max(1);
-
 export function createSupabaseItemsRepository(
   client: SupabaseClient,
   opts: { now?: () => Date } = {},
@@ -266,7 +258,6 @@ export function createSupabaseItemsRepository(
         item_url: link.url,
         item_normalized_url: link.normalizedUrl,
         item_source: parsed.source,
-        item_note: parsed.note || null,
         item_title: parsed.title,
         item_kind: parsed.kind,
         item_meta: parsed.meta || null,
@@ -299,28 +290,6 @@ export function createSupabaseItemsRepository(
 
     async restore(id, days) {
       return change(id, "restore_item", { restore_days: days ?? null });
-    },
-
-    async updateNote(input) {
-      const { itemId, note } = UpdateItemNoteSchema.parse(input);
-      const { data: auth } = await client.auth.getSession();
-      const userId = auth.session?.user.id;
-      if (!userId) throw new ItemNoteError("item_not_found");
-
-      const { data, error } = await client
-        .from("member_item_state")
-        .update({ note })
-        .eq("item_id", itemId)
-        .eq("user_id", userId)
-        .select("item_id, note");
-      if (error) throw new ItemNoteError("server_error");
-
-      const rows = UpdatedRowsSchema.safeParse(data);
-      if (!rows.success) throw new ItemNoteError("server_error");
-
-      const [row] = rows.data;
-      if (!row) throw new ItemNoteError("item_not_found");
-      return { itemId: row.item_id, note: row.note };
     },
   };
 }

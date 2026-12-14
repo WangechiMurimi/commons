@@ -1,10 +1,6 @@
 import { ZodError } from "zod";
 import type { NewItem } from "./item-schema";
-import {
-  DuplicateItemError,
-  ItemNoteError,
-  ItemNotFoundError,
-} from "./items-repository";
+import { DuplicateItemError, ItemNotFoundError } from "./items-repository";
 import type { ItemsRepository } from "./items-repository";
 import {
   DAY_MS,
@@ -19,8 +15,6 @@ export type ItemsContractSubject = {
   spaceId: string;
   /** An item the caller has a row for. */
   itemId: string;
-  /** An item in a space the caller does not belong to. */
-  othersItemId: string;
 };
 
 const UNKNOWN_ITEM_ID = "00000000-0000-0000-0000-00000000dead";
@@ -37,14 +31,10 @@ export function describeItemsRepositoryContract(
 ) {
   describe(`${name} (ItemsRepository contract)`, () => {
     let subject: ItemsContractSubject;
-    // A fresh note per test, so runs against a real database can't pass on
-    // a value an earlier run left behind.
-    let note: string;
     let saved: string[];
 
     beforeEach(async () => {
       subject = await setup();
-      note = `Contract note ${crypto.randomUUID()}`;
       saved = [];
     });
 
@@ -211,55 +201,6 @@ export function describeItemsRepositoryContract(
         await expect(act(UNKNOWN_ITEM_ID)).rejects.toBeInstanceOf(
           ItemNotFoundError,
         );
-      });
-    });
-
-    describe("item notes", () => {
-      it("adds a note, trimmed", async () => {
-        await expect(
-          subject.repository.updateNote({
-            itemId: subject.itemId,
-            note: `  ${note}  `,
-          }),
-        ).resolves.toEqual({ itemId: subject.itemId, note });
-      });
-
-      it("replaces an existing note", async () => {
-        await subject.repository.updateNote({ itemId: subject.itemId, note });
-        await expect(
-          subject.repository.updateNote({
-            itemId: subject.itemId,
-            note: `${note} (edited)`,
-          }),
-        ).resolves.toMatchObject({ note: `${note} (edited)` });
-      });
-
-      it("removes the note when it is blank", async () => {
-        await subject.repository.updateNote({ itemId: subject.itemId, note });
-        await expect(
-          subject.repository.updateNote({ itemId: subject.itemId, note: "  " }),
-        ).resolves.toEqual({ itemId: subject.itemId, note: null });
-      });
-
-      it("rejects a note over 2,000 characters", async () => {
-        await expect(
-          subject.repository.updateNote({
-            itemId: subject.itemId,
-            note: "a".repeat(2001),
-          }),
-        ).rejects.toBeInstanceOf(ZodError);
-      });
-
-      it.each([
-        ["an unknown item", () => UNKNOWN_ITEM_ID],
-        ["another member's item", () => subject.othersItemId],
-      ])("treats %s as not found", async (_, itemId) => {
-        const update = subject.repository.updateNote({
-          itemId: itemId(),
-          note,
-        });
-        await expect(update).rejects.toBeInstanceOf(ItemNoteError);
-        await expect(update).rejects.toMatchObject({ code: "item_not_found" });
       });
     });
   });
