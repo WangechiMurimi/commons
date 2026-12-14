@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { testItem } from "@/features/items/test-item";
@@ -89,6 +89,29 @@ describe("OpenItem notes", () => {
         screen.getByRole("button", { name: "Add to note" }),
       );
       expect(view.onAddToNote).toHaveBeenCalledWith("Half written");
+    });
+
+    it("adds once when it is submitted twice while the first is still pending", async () => {
+      let finishAdding: () => void = () => undefined;
+      const onAddToNote = vi.fn(
+        () => new Promise<void>((resolve) => (finishAdding = resolve)),
+      );
+      const { user, onDone } = await finish({ onAddToNote });
+      await user.type(
+        screen.getByRole("textbox", { name: /anything to add/i }),
+        "Once only",
+      );
+      const form = screen
+        .getByRole("textbox", { name: /anything to add/i })
+        .closest("form");
+      if (!form) throw new Error("no form");
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+
+      expect(onAddToNote).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: "Adding…" })).toBeDisabled();
+      finishAdding();
+      await vi.waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     });
 
     it("skips without adding anything", async () => {
