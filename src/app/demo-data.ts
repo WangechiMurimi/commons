@@ -77,6 +77,8 @@ type Sample = Pick<Item, "source" | "kind" | "title" | "meta"> &
   Partial<Pick<Item, "note" | "excerpt" | "stop" | "addedBy" | "addedAt">> & {
     /** Days until expiry, counted from when the demo loads. */
     daysLeft: number;
+    /** The source has removed it, so the demo shows the gone state (EMB-3). */
+    gone?: true;
   };
 
 // A fictional second member of "Our travels", so the demo shows who added what.
@@ -191,6 +193,7 @@ const WAITING: Record<keyof typeof DEMO_SPACE_IDS, Sample[]> = {
       title: "A walk through Lamu old town",
       meta: "Reel · 2 min",
       daysLeft: 5,
+      gone: true,
     },
     {
       source: "Podcast",
@@ -325,7 +328,7 @@ const DESIGN_SHELF: Sample[] = [
 const LOADED_AT = new Date().toISOString();
 
 let counter = 0;
-function toItem(spaceId: string, { daysLeft, ...sample }: Sample): Item {
+function toItem(spaceId: string, { daysLeft, gone, ...sample }: Sample): Item {
   counter += 1;
   return {
     id: uuid("b", counter),
@@ -333,6 +336,7 @@ function toItem(spaceId: string, { daysLeft, ...sample }: Sample): Item {
     url: `https://example.com/item-${counter}`,
     status: sample.stop ? "in-progress" : "waiting",
     expiresAt: addDays(LOADED_AT, daysLeft),
+    ...(gone && { goneAt: addDays(LOADED_AT, -1) }),
     swapBonusUsed: false,
     notFinishedBonusUsed: false,
     restoreDaysUsed: 0,
