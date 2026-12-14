@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import { renderAt } from "@/test/render-app";
@@ -25,7 +25,8 @@ describe("SettingsPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Profile and settings" }),
     ).toBeInTheDocument();
-    expect(document.title).toBe("Profile and settings");
+    // The title is set in an effect, which can land after the heading on a busy machine.
+    await waitFor(() => expect(document.title).toBe("Profile and settings"));
     const profile = screen.getByRole("region", { name: "Profile" });
     expect(await within(profile).findByText("slots free")).toBeInTheDocument();
     expect(within(profile).getByText("spaces")).toBeInTheDocument();
