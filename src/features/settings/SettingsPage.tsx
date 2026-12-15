@@ -13,6 +13,7 @@ import {
   SWAP_BONUS_DAYS,
 } from "@/features/items/rules";
 import { useSignOut } from "@/features/auth/use-auth";
+import { useFeedsEnabled } from "@/features/feeds/feeds-enabled";
 import { useItems } from "@/features/items/use-items";
 import { personalSlotsUsed } from "@/features/spaces/space-counts";
 import { useSpaces } from "@/features/spaces/use-spaces";
@@ -20,7 +21,6 @@ import { ThemeSchema, useTheme } from "@/features/shell/theme";
 import type { Theme } from "@/features/shell/theme";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
-import { useFeedsEnabled } from "@/features/feeds/feeds-enabled";
 import { FEED_CAP, FeedUrlSchema, feedName } from "./feeds";
 import type { Feed } from "./feeds";
 import { Switch } from "./Switch";

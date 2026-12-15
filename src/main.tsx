@@ -28,7 +28,9 @@ createRoot(root).render(
     <AppProviders
       authRepository={authRepository}
       {...repositories}
-      // Feeds have no Supabase repository yet; kept to in-memory runs (#126).
+      // Hidden with Supabase until feeds are stored and refreshed server-side:
+      // the repository, the parser (#62) and the refresh job (#64), not the
+      // repository alone (#126).
       feedsEnabled={supabase === null}
     >
       <BrowserRouter>
