@@ -7,6 +7,7 @@ import { DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
 import { SPACE_NOTE_MAX } from "@/features/space-notes/space-note-schema";
+import { pasteLink } from "./save-sheet-test-support";
 
 const YOUTUBE = "https://www.youtube.com/watch?v=slow-design";
 
@@ -35,7 +36,7 @@ function setup() {
 }
 
 async function fillLink(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(await screen.findByLabelText("Link"), YOUTUBE);
+  await pasteLink(user, YOUTUBE);
   await user.click(screen.getByRole("radio", { name: /Little joys/ }));
 }
 
@@ -169,7 +170,7 @@ describe("SaveSheetPage notes", () => {
     );
   });
 
-  it("names the writer when the space is shared, and not when it is personal", async () => {
+  it("names no writer when the space is personal", async () => {
     const { user, append } = setup();
     await fillLink(user);
     await user.click(screen.getByRole("button", { name: "Add a note" }));
@@ -177,18 +178,17 @@ describe("SaveSheetPage notes", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: "Saved to Little joys" });
     expect(append.mock.calls[0]?.[1]).not.toHaveProperty("author");
+  });
 
-    await user.click(screen.getByRole("button", { name: "Save another" }));
-    await user.type(
-      await screen.findByLabelText("Link"),
-      "https://www.youtube.com/watch?v=shared-one",
-    );
+  it("names the writer as A member when the space is shared, without their email", async () => {
+    const { user, append } = setup();
+    await pasteLink(user, YOUTUBE);
     await user.click(screen.getByRole("radio", { name: /Our travels/ }));
     await user.click(screen.getByRole("button", { name: "Add a note" }));
     await user.type(screen.getByLabelText(/^Note/), "Shared");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: "Saved to Our travels" });
-    expect(append.mock.calls[1]?.[1]).toMatchObject({
+    expect(append.mock.calls[0]?.[1]).toMatchObject({
       text: "Shared",
       author: "A member",
     });
