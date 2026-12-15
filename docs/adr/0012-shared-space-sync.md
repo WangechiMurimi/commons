@@ -1,6 +1,6 @@
 # 0012. Sync shared spaces by polling first, real-time later
 
-Status: proposed · 2026-12-06
+Status: accepted · 2026-12-14
 
 ## Context
 
