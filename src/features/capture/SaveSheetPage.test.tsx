@@ -7,6 +7,7 @@ import { DEMO_ITEMS, DEMO_SPACE_IDS } from "@/app/demo-data";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { Item } from "@/features/items/item-schema";
 import { renderAt } from "@/test/render-app";
+import { pasteLink } from "./save-sheet-test-support";
 
 const YOUTUBE = "https://www.youtube.com/watch?v=slow-design";
 
@@ -38,7 +39,7 @@ describe("SaveSheetPage", () => {
   it("shows a preview for a pasted YouTube link", async () => {
     const user = userEvent.setup();
     await renderAt("/save");
-    await user.type(await screen.findByLabelText("Link"), YOUTUBE);
+    await pasteLink(user, YOUTUBE);
     expect(screen.getByText("Slow design")).toBeInTheDocument();
     expect(screen.getByText("YouTube · Video")).toBeInTheDocument();
   });
@@ -46,7 +47,7 @@ describe("SaveSheetPage", () => {
   it("saves to a space, confirms, and resets on Save another", async () => {
     const user = userEvent.setup();
     await renderAt("/save");
-    await user.type(await screen.findByLabelText("Link"), YOUTUBE);
+    await pasteLink(user, YOUTUBE);
     await user.click(screen.getByRole("radio", { name: /Little joys/ }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(
@@ -63,11 +64,11 @@ describe("SaveSheetPage", () => {
   it("refuses a link already in the chosen space", async () => {
     const user = userEvent.setup();
     await renderAt("/save");
-    await user.type(await screen.findByLabelText("Link"), YOUTUBE);
+    await pasteLink(user, YOUTUBE);
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: /Saved to/ });
     await user.click(screen.getByRole("button", { name: "Save another" }));
-    await user.type(await screen.findByLabelText("Link"), YOUTUBE);
+    await pasteLink(user, YOUTUBE);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This link is already in Design.",
     );
@@ -77,7 +78,7 @@ describe("SaveSheetPage", () => {
   it("blocks Save on a full personal space and offers to review it", async () => {
     const user = userEvent.setup();
     renderFull(fillerItems(30, DEMO_SPACE_IDS.design));
-    await user.type(await screen.findByLabelText("Link"), YOUTUBE);
+    await pasteLink(user, YOUTUBE);
     await user.click(await screen.findByRole("radio", { name: /Design/ }));
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -91,7 +92,7 @@ describe("SaveSheetPage", () => {
   it("blocks Save on a shared space at its limit while others stay open", async () => {
     const user = userEvent.setup();
     renderFull(fillerItems(30, DEMO_SPACE_IDS.travels));
-    await user.type(await screen.findByLabelText("Link"), YOUTUBE);
+    await pasteLink(user, YOUTUBE);
     await user.click(await screen.findByRole("radio", { name: /Our travels/ }));
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(
