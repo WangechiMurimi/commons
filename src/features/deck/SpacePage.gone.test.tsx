@@ -122,7 +122,7 @@ describe("SpacePage with a gone item", () => {
     const { itemsRepository, designWaiting } = seeded({ fillShelf: true });
     await renderAt(`/s/${DEMO_SPACE_IDS.design}`, { itemsRepository });
 
-    await user.click(await screen.findByRole("button", { name: "List view" }));
+    await user.click(await screen.findByRole("button", { name: "Grid view" }));
     const [first] = designWaiting;
     if (!first) throw new Error("No gone Design items");
 

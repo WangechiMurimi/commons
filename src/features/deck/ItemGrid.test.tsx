@@ -1,9 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { testItem } from "@/features/items/test-item";
-import { ItemList } from "./ItemList";
+import { ItemGrid } from "./ItemGrid";
 
-describe("ItemList gone items", () => {
+describe("ItemGrid gone items", () => {
   const live = testItem("l1", { title: "Still there" });
   const gone = testItem("g1", {
     title: "Taken down",
@@ -13,7 +13,7 @@ describe("ItemList gone items", () => {
   it("marks a gone row and still offers Release on it", async () => {
     const onRelease = vi.fn();
     render(
-      <ItemList items={[live, gone]} onRelease={onRelease} onOpen={vi.fn()} />,
+      <ItemGrid items={[live, gone]} onRelease={onRelease} onOpen={vi.fn()} />,
     );
 
     const rows = screen.getAllByRole("listitem");
@@ -28,7 +28,7 @@ describe("ItemList gone items", () => {
 
   it("loads no frame for a gone row whose link would embed", () => {
     const { container } = render(
-      <ItemList
+      <ItemGrid
         items={[
           testItem("g2", {
             kind: "video",

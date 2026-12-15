@@ -36,7 +36,7 @@ test("shows a gone item on its card, open view and list row, and releases it", a
   await expectNoViolations(page);
   await main(page).getByRole("button", { name: "Back to the deck" }).click();
 
-  await page.getByRole("button", { name: "List view" }).click();
+  await page.getByRole("button", { name: "Grid view" }).click();
   const row = main(page).getByRole("listitem").filter({
     hasText: "A walk through Lamu old town",
   });

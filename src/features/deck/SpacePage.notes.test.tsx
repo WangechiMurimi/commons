@@ -127,7 +127,7 @@ describe("a note added from a card", () => {
       await screen.findByRole("link", { name: "Go to Little joys" }),
     );
 
-    await user.click(await screen.findByRole("button", { name: "List view" }));
+    await user.click(await screen.findByRole("button", { name: "Grid view" }));
     const list = within(main()).getByRole("list", { name: "Items" });
     expect(within(list).getByText("Slow design")).toBeVisible();
     expect(within(list).queryByText(/bread weekend/)).toBeNull();

@@ -46,7 +46,7 @@ test("adds a note when saving a link, under its title and link in the space note
   );
 
   // The item was saved with that note, and still carries none of its own.
-  await main(page).getByRole("button", { name: "List view" }).click();
+  await main(page).getByRole("button", { name: "Grid view" }).click();
   const list = main(page).getByRole("list", { name: "Items" });
   await expect(list.getByText("Slow design")).toBeVisible();
   await expect(main(page).getByText(/bread weekend/)).toHaveCount(0);

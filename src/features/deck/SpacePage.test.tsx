@@ -226,18 +226,18 @@ describe("SpacePage", () => {
     );
   });
 
-  it("switches between deck and list, and keeps the choice across spaces", async () => {
+  it("switches between deck and grid, and keeps the choice across spaces", async () => {
     const user = userEvent.setup();
     await renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     const deckView = within(main()).getByRole("button", { name: "Deck view" });
     expect(deckView).toHaveAttribute("aria-pressed", "true");
 
-    await user.click(within(main()).getByRole("button", { name: "List view" }));
+    await user.click(within(main()).getByRole("button", { name: "Grid view" }));
     const list = within(main()).getByRole("list", { name: "Items" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(6);
     expect(
-      within(main()).getByRole("button", { name: "List view" }),
+      within(main()).getByRole("button", { name: "Grid view" }),
     ).toHaveAttribute("aria-pressed", "true");
 
     await user.click(
@@ -260,7 +260,7 @@ describe("SpacePage", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      within(main()).getByRole("button", { name: "List view" }),
+      within(main()).getByRole("button", { name: "Grid view" }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
       within(main()).getByRole("button", {
