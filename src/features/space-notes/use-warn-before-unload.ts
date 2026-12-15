@@ -4,7 +4,11 @@ import { useEffect } from "react";
 export function useWarnBeforeUnload(active: boolean) {
   useEffect(() => {
     if (!active) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    const ask = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      // Older Safari and Chromium only show the prompt when returnValue is set too.
+      event.returnValue = "";
+    };
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
   }, [active]);
