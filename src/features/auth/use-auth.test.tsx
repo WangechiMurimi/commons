@@ -98,6 +98,21 @@ describe("useGoogleSignIn", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.userId).not.toBe("");
   });
+
+  it("passes the return path to the repository", async () => {
+    const repository = createInMemoryAuthRepository();
+    const google = vi.spyOn(repository, "signInWithGoogle");
+    const { result } = renderHook(() => useGoogleSignIn(), {
+      wrapper: ({ children }) => (
+        <AppProviders authRepository={repository}>{children}</AppProviders>
+      ),
+    });
+    act(() => {
+      result.current.mutate("/settings");
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(google).toHaveBeenCalledWith("/settings");
+  });
 });
 
 describe("useSignUp", () => {
