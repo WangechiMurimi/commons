@@ -1,5 +1,5 @@
 begin;
-select plan(32);
+select plan(35);
 
 -- alice owns Animals and Birds (personal) and Furniture (shared, bob is a
 -- member). carol is an outsider. Limits are lowered so capacity is reachable.
@@ -52,10 +52,16 @@ select results_eq(
 );
 
 select results_eq(
-  $$select status::text, note, stop_point, swap_bonus_used, not_finished_bonus_used, restore_days_used
+  $$select status::text, stop_point, swap_bonus_used, not_finished_bonus_used, restore_days_used
     from public.member_item_state$$,
-  $$values ('unopened', 'Watch the ending', null::text, false, false, 0)$$,
-  'The saver gets an unopened row with the trimmed note and no bonuses spent'
+  $$values ('unopened', null::text, false, false, 0)$$,
+  'The saver gets an unopened row with no bonuses spent'
+);
+
+select is(
+  (select body from public.space_notes where space_id = 'a0000000-0000-0000-0000-000000000001'),
+  E'From "Cat on a piano" · https://www.youtube.com/watch?v=cat1\nWatch the ending',
+  'The trimmed note is added to the space note under the item''s title and link, without a name'
 );
 
 select is(
@@ -83,9 +89,9 @@ select is(
 );
 
 select is(
-  (select note from public.member_item_state),
-  'Watch the ending',
-  'Saving a duplicate keeps the existing note'
+  (select body from public.space_notes where space_id = 'a0000000-0000-0000-0000-000000000001'),
+  E'From "Cat on a piano" · https://www.youtube.com/watch?v=cat1\nWatch the ending',
+  'Saving a duplicate without a note leaves the space note as it was'
 );
 
 select is(
@@ -101,9 +107,9 @@ select is(
 );
 
 select is(
-  (select note from public.member_item_state),
-  'Now for the soundtrack',
-  'Saving a duplicate with a note replaces the note, as a revisit does'
+  (select body from public.space_notes where space_id = 'a0000000-0000-0000-0000-000000000001'),
+  E'From "Cat on a piano" · https://www.youtube.com/watch?v=cat1\nWatch the ending\n\nFrom "Cat on a piano" · https://www.youtube.com/watch?v=cat1\nNow for the soundtrack',
+  'A note given with a duplicate is added to the space note, under the first saver''s link'
 );
 
 select is(
@@ -125,11 +131,9 @@ select results_eq(
 );
 
 select is(
-  (select note from public.member_item_state state
-   join public.items item on item.id = state.item_id
-   where item.normalized_url = 'https://example.com/robin'),
-  null,
-  'A blank note is stored as no note'
+  (select body from public.space_notes where space_id = 'b0000000-0000-0000-0000-000000000001'),
+  '',
+  'A blank note adds nothing to the space note'
 );
 
 -- Personal capacity is shared across personal spaces
@@ -139,11 +143,17 @@ select throws_ok(
     'https://example.com/dog',
     'https://example.com/dog',
     'example.com',
-    null
+    'Lost with the save'
   )$$,
   'P0001',
   'space full',
   'A save is rejected once personal spaces are full'
+);
+
+select is(
+  (select body from public.space_notes where space_id = 'a0000000-0000-0000-0000-000000000001'),
+  E'From "Cat on a piano" · https://www.youtube.com/watch?v=cat1\nWatch the ending\n\nFrom "Cat on a piano" · https://www.youtube.com/watch?v=cat1\nNow for the soundtrack',
+  'A rejected save adds no note'
 );
 
 select is(
@@ -162,7 +172,6 @@ select is(
 reset role;
 update public.member_item_state state
 set status = 'in_progress',
-    note = 'Stopped at 3:10',
     opened_at = now(),
     deleted_at = now(),
     deleted_reason = 'released',
@@ -187,12 +196,12 @@ select is(
 );
 
 select results_eq(
-  $$select status::text, note, opened_at, deleted_at, deleted_reason::text
+  $$select status::text, opened_at, deleted_at, deleted_reason::text
     from public.member_item_state state
     join public.items item on item.id = state.item_id
     where item.normalized_url = 'https://youtube.com/watch?v=cat1'$$,
-  $$values ('unopened', 'Stopped at 3:10', null::timestamptz, null::timestamptz, null::text)$$,
-  'A revisit leaves Recently Deleted as unopened and keeps the note'
+  $$values ('unopened', null::timestamptz, null::timestamptz, null::text)$$,
+  'A revisit leaves Recently Deleted as unopened'
 );
 
 select results_eq(
@@ -231,10 +240,9 @@ select is(
 );
 
 select is(
-  (select note from public.member_item_state
-   where item_id = (select id from public.items where normalized_url = 'https://example.com/robin')),
-  'Second look',
-  'A note given on a revisit replaces the old one'
+  (select body from public.space_notes where space_id = 'b0000000-0000-0000-0000-000000000001'),
+  E'From "example.com" · https://example.com/robin\nSecond look',
+  'A note given on a revisit is added to the space note, headed with the host when there is no title'
 );
 
 reset role;
@@ -305,6 +313,12 @@ select results_eq(
     where item.space_id = 'f0000000-0000-0000-0000-000000000001'$$,
   $$values (2)$$,
   'The shared item is not duplicated'
+);
+
+select is(
+  (select body from public.space_notes where space_id = 'f0000000-0000-0000-0000-000000000001'),
+  E'From "example.com" · https://example.com/chair · bob\nFor the hallway',
+  'In a shared space the header also names the writer'
 );
 
 select throws_ok(

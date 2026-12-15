@@ -56,15 +56,20 @@ insert into public.items (id, space_id, url, normalized_url, title, source, kind
 
 -- alice has opened one Furniture item; bob hasn't seen the chair yet, so he
 -- has no row for it (ADR 0015: rows start on first view).
-insert into public.member_item_state (item_id, user_id, status, note, stop_point, expires_at, opened_at, not_finished_bonus_used) values
-  ('5eed0000-0000-0000-0002-000000000001', '5eed0000-0000-0000-0000-00000000000a', 'unopened', 'For the weekend', null, now() + interval '90 days', null, false),
-  ('5eed0000-0000-0000-0002-000000000002', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, null, now() + interval '90 days', null, false),
-  ('5eed0000-0000-0000-0002-000000000003', '5eed0000-0000-0000-0000-00000000000a', 'in_progress', 'For the hallway', 'Stopped at sanding', now() + interval '120 days', now(), true),
-  ('5eed0000-0000-0000-0002-000000000004', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, null, now() + interval '90 days', null, false);
+insert into public.member_item_state (item_id, user_id, status, stop_point, expires_at, opened_at, not_finished_bonus_used) values
+  ('5eed0000-0000-0000-0002-000000000001', '5eed0000-0000-0000-0000-00000000000a', 'unopened', null, now() + interval '90 days', null, false),
+  ('5eed0000-0000-0000-0002-000000000002', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, now() + interval '90 days', null, false),
+  ('5eed0000-0000-0000-0002-000000000003', '5eed0000-0000-0000-0000-00000000000a', 'in_progress', 'Stopped at sanding', now() + interval '120 days', now(), true),
+  ('5eed0000-0000-0000-0002-000000000004', '5eed0000-0000-0000-0000-00000000000b', 'unopened', null, now() + interval '90 days', null, false);
+
+-- Item notes live in the space note as entries under the item's title and
+-- link (ADR 0019); in a shared space the header also names the writer.
+update public.space_notes set body = E'From "Otters holding hands" · https://example.com/otters\nFor the weekend', version = version + 1
+where space_id = '5eed0000-0000-0000-0001-000000000001';
+update public.space_notes set body = E'From "Restoring a mid-century chair" · https://example.com/chair · Alice\nFor the hallway', version = version + 1
+where space_id = '5eed0000-0000-0000-0001-000000000003';
 
 -- alice follows one feed into Animals, with one post waiting in its queue.
--- No recordings are seeded: a row would point at an audio file that doesn't
--- exist in Storage.
 insert into public.feeds (id, user_id, space_id, url, title) values
   ('5eed0000-0000-0000-0003-000000000001', '5eed0000-0000-0000-0000-00000000000a',
    '5eed0000-0000-0000-0001-000000000001', 'https://example.com/otters.xml', 'Otter news');

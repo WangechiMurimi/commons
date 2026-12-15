@@ -82,7 +82,6 @@ function row(extra: Record<string, unknown> = {}) {
     meta: "2 min",
     excerpt: null,
     status: "unopened",
-    note: null,
     stop_point: null,
     expires_at: "2027-03-14T12:00:00.123456+00:00",
     opened_at: null,
