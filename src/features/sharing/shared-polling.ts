@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import type { Query } from "@tanstack/react-query";
 import { SPACES_KEY } from "@/features/spaces/query-keys";
 import type { Space } from "@/features/spaces/space-schema";
@@ -39,9 +39,13 @@ export function useItemsPolling(): {
   refetchIntervalInBackground: boolean;
 } {
   const queryClient = useQueryClient();
-  const inSharedSpace = useSyncExternalStore(
-    (onChange) => queryClient.getQueryCache().subscribe(onChange),
-    () => hasSharedSpace(queryClient.getQueryData<Space[]>(SPACES_KEY)),
+  // A new function each render would make React resubscribe on every render.
+  const subscribe = useCallback(
+    (onChange: () => void) => queryClient.getQueryCache().subscribe(onChange),
+    [queryClient],
+  );
+  const inSharedSpace = useSyncExternalStore(subscribe, () =>
+    hasSharedSpace(queryClient.getQueryData<Space[]>(SPACES_KEY)),
   );
   return {
     ...WHILE_VISIBLE,
