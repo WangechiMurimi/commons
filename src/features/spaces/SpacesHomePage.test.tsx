@@ -1,6 +1,37 @@
-import { screen } from "@testing-library/react";
-import { DEMO_SPACE_IDS } from "@/app/demo-data";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { DEMO_ITEMS, DEMO_SPACES, DEMO_SPACE_IDS } from "@/app/demo-data";
+import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
+import { createInMemoryItemsRepository } from "@/features/items/items-repository";
+import { createInMemoryOnboardingRepository } from "@/features/onboarding/onboarding-repository";
 import { renderAt, stubDesktop } from "@/test/render-app";
+import { createInMemorySpacesRepository } from "./spaces-repository";
+
+const ACCOUNT = { email: "new@example.com", password: "a-long-password-1" };
+
+async function setup({
+  spaces = [],
+  items = [],
+  onboardingRepository = createInMemoryOnboardingRepository(),
+}: {
+  spaces?: typeof DEMO_SPACES;
+  items?: typeof DEMO_ITEMS;
+  onboardingRepository?: ReturnType<typeof createInMemoryOnboardingRepository>;
+} = {}) {
+  const authRepository = createInMemoryAuthRepository({
+    accounts: [ACCOUNT],
+    signedInAs: ACCOUNT.email,
+  });
+  const session = await authRepository.getSession();
+  const userId = session?.userId ?? "";
+  await renderAt("/", {
+    authRepository,
+    spacesRepository: createInMemorySpacesRepository({ seed: spaces }),
+    itemsRepository: createInMemoryItemsRepository({ seed: items }),
+    onboardingRepository,
+  });
+  return { userId, onboardingRepository };
+}
 
 describe("SpacesHomePage", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -8,7 +39,7 @@ describe("SpacesHomePage", () => {
   it("lists spaces with slots in use on a phone", async () => {
     await renderAt("/");
     expect(
-      screen.getByRole("heading", { level: 1, name: "My spaces" }),
+      await screen.findByRole("heading", { level: 1, name: "My spaces" }),
     ).toBeInTheDocument();
     expect(
       await screen.findByText("23 of 30 slots in use"),
@@ -32,5 +63,125 @@ describe("SpacesHomePage", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Design" }),
     ).toBeInTheDocument();
+  });
+
+  it("greets a brand-new account with the checklist", async () => {
+    const { userId, onboardingRepository } = await setup();
+    expect(
+      await screen.findByRole("heading", { name: "Welcome to Commons" }),
+    ).toBeInTheDocument();
+    await waitFor(async () =>
+      expect((await onboardingRepository.get(userId)).startedAt).not.toBeNull(),
+    );
+  });
+
+  it("keeps the checklist after a reload with a space", async () => {
+    const onboardingRepository = createInMemoryOnboardingRepository();
+    const authRepository = createInMemoryAuthRepository({
+      accounts: [ACCOUNT],
+      signedInAs: ACCOUNT.email,
+    });
+    const userId = (await authRepository.getSession())?.userId ?? "";
+    await onboardingRepository.markStarted(userId);
+    await renderAt("/", {
+      authRepository,
+      spacesRepository: createInMemorySpacesRepository({
+        seed: DEMO_SPACES.slice(0, 1),
+      }),
+      itemsRepository: createInMemoryItemsRepository(),
+      onboardingRepository,
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Welcome to Commons" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Create your first space, done" }),
+    ).toBeInTheDocument();
+  });
+
+  it("never shows it to an account with data", async () => {
+    const { userId, onboardingRepository } = await setup({
+      spaces: DEMO_SPACES,
+      items: DEMO_ITEMS,
+    });
+    expect(await screen.findByText(/slots in use/)).toBeInTheDocument();
+    await waitFor(async () =>
+      expect(
+        (await onboardingRepository.get(userId)).finishedAt,
+      ).not.toBeNull(),
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Welcome to Commons" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides it for good on skip", async () => {
+    const { userId, onboardingRepository } = await setup();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Skip for now" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "Welcome to Commons" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect((await onboardingRepository.get(userId)).finishedAt).not.toBeNull();
+  });
+
+  it("hides it once all three steps are done", async () => {
+    const onboardingRepository = createInMemoryOnboardingRepository();
+    const authRepository = createInMemoryAuthRepository({
+      accounts: [ACCOUNT],
+      signedInAs: ACCOUNT.email,
+    });
+    const userId = (await authRepository.getSession())?.userId ?? "";
+    await onboardingRepository.markStarted(userId);
+    await onboardingRepository.markDeckTried(userId);
+    await renderAt("/", {
+      authRepository,
+      spacesRepository: createInMemorySpacesRepository({
+        seed: DEMO_SPACES.slice(0, 1),
+      }),
+      itemsRepository: createInMemoryItemsRepository({
+        seed: DEMO_ITEMS.slice(0, 1),
+      }),
+      onboardingRepository,
+    });
+    expect(await screen.findByText(/slots in use/)).toBeInTheDocument();
+    await waitFor(async () =>
+      expect(
+        (await onboardingRepository.get(userId)).finishedAt,
+      ).not.toBeNull(),
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Welcome to Commons" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("stays on the checklist on desktop while it shows", async () => {
+    stubDesktop();
+    await setup();
+    expect(
+      await screen.findByRole("heading", { name: "Welcome to Commons" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Design" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("waits for the onboarding state before redirecting", async () => {
+    stubDesktop();
+    const onboardingRepository = {
+      ...createInMemoryOnboardingRepository(),
+      get: () => new Promise<never>(() => {}),
+    };
+    await renderAt("/", { onboardingRepository });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(
+      screen.queryByRole("heading", { name: "Welcome to Commons" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Design" }),
+    ).not.toBeInTheDocument();
   });
 });
