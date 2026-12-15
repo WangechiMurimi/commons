@@ -10,6 +10,7 @@ import {
   useRestoreItem,
   useSetBackItem,
 } from "@/features/items/use-items";
+import { useMarkDeckTried } from "@/features/onboarding/use-mark-deck-tried";
 import { SharedSpaceBar } from "@/features/sharing/SharedSpaceBar";
 import { Workspace } from "@/features/shell/AppShell";
 import { SpaceNotesPanel } from "@/features/space-notes/SpaceNotesPanel";
@@ -97,11 +98,13 @@ function SpaceWorkspace({
   const setBack = useSetBackItem();
   const appendNote = useAppendSpaceNote();
   const author = useNoteAuthor(space);
+  const markDeckTried = useMarkDeckTried();
 
   const shelfFull = inProgress.length >= SHELF_SIZE;
   const openedItem = opened && items?.find((i) => i.id === opened.id);
 
   function onRelease(item: Item) {
+    markDeckTried();
     setUndoTakesFocus(false);
     deck.release(item);
     release.mutate(item.id);
@@ -134,6 +137,7 @@ function SpaceWorkspace({
   }
 
   function onOpen(item: Item) {
+    markDeckTried();
     // A gone item can't be opened, so it needs no free shelf slot: it can only be released.
     if (shelfFull && item.goneAt) {
       onRelease(item);
@@ -268,7 +272,10 @@ function SpaceWorkspace({
                 end={deck.end}
                 shelfFull={shelfFull}
                 onRelease={onRelease}
-                onLater={deck.later}
+                onLater={() => {
+                  markDeckTried();
+                  deck.later();
+                }}
                 onOpen={onOpen}
                 onGoRound={deck.goRound}
                 onBusyChange={setDeckBusy}
