@@ -84,8 +84,9 @@ export function AppProviders({
       emptyDemo || authRepository === undefined,
     ),
   );
-  // Only used without Supabase. It is given no spaces, so demo saves are refused
-  // as space_not_found even though the demo spaces repository is seeded.
+  // No page reads the capture repository yet: the save sheet saves through
+  // ItemsRepository. It is kept for the save-item endpoint the iOS Shortcut and
+  // bookmarklet will use (#31), and is given no spaces.
   const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
   const [defaultAuth] = useState(() =>
     // Signed in from the start so the demo and its tests open any page directly.
