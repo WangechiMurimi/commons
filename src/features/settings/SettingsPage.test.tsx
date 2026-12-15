@@ -61,26 +61,16 @@ describe("SettingsPage", () => {
     expect(sw).toHaveAttribute("aria-checked", "true");
   });
 
-  it("adds and removes a feed", async () => {
-    const user = await openSection("RSS subscriptions");
-    await user.type(
-      await screen.findByLabelText("Feed address"),
-      "https://www.example.com/feed.xml",
-    );
-    await user.click(screen.getByRole("button", { name: "Add feed" }));
-    expect(screen.getByText("example.com")).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("button", { name: "Remove example.com" }),
-    );
-    expect(screen.queryByText("example.com")).not.toBeInTheDocument();
-  });
-
-  it("explains a feed address that is not a web address", async () => {
-    const user = await openSection("RSS subscriptions");
-    await user.type(await screen.findByLabelText("Feed address"), "nonsense");
-    await user.click(screen.getByRole("button", { name: "Add feed" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter a web address");
+  // Its feeds were made up and never saved (#126); Feeds return with the Supabase repository.
+  it("has no RSS section", async () => {
+    await renderAt("/settings");
+    expect(
+      within(screen.getByRole("navigation", { name: "Settings" })).queryByRole(
+        "button",
+        { name: "RSS subscriptions" },
+      ),
+    ).toBeNull();
+    expect(screen.queryByText("Smashing Magazine")).toBeNull();
   });
 
   it("offers a working bookmarklet on desktop (CAP-3)", async () => {

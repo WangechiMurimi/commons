@@ -7,12 +7,10 @@ async function expectNoViolations(page: Page) {
   expect(results.violations).toEqual([]);
 }
 
+// The nav doesn't link to Feeds until feeds reach Supabase and bring in posts (#126), so the
+// page is opened by its address.
 async function openFeeds(page: Page) {
-  await page.goto("/");
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "Feeds" })
-    .click();
+  await page.goto("/feeds");
   await expect(
     page.getByRole("heading", { level: 1, name: "Feeds" }),
   ).toBeVisible();

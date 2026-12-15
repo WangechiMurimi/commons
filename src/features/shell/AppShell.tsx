@@ -1,4 +1,4 @@
-import { CirclePlus, Layers, LayoutGrid, Rss, UserRound } from "lucide-react";
+import { CirclePlus, Layers, LayoutGrid, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
@@ -12,7 +12,9 @@ const DESTINATIONS: Destination[] = [
   { to: "/", label: "Spaces", icon: LayoutGrid },
   { to: "/save", label: "Save a link", icon: CirclePlus },
   { to: "/spaces", label: "Manage spaces", icon: Layers },
-  { to: "/feeds", label: "Feeds", icon: Rss },
+  // No Feeds link yet: feeds stay in memory until they reach Supabase and bring in posts
+  // (#126, #64), and the deployed app shouldn't offer feeds that vanish on reload. /feeds still
+  // opens, for development and its tests.
   { to: "/settings", label: "Profile and settings", icon: UserRound },
 ];
 

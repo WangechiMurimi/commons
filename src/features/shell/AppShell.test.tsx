@@ -25,11 +25,14 @@ describe("AppShell", () => {
     ).toHaveAttribute("href", "/settings");
   });
 
-  it("links to Feeds, and marks it current on its page", async () => {
+  // Feeds are kept only in memory until feeds reach Supabase and bring in posts (#126, #64),
+  // so the deployed app doesn't link to a page whose feeds vanish on reload.
+  it("doesn't link to Feeds yet, though the page still opens", async () => {
     await renderAt("/feeds");
-    const link = within(nav()).getByRole("link", { name: "Feeds" });
-    expect(link).toHaveAttribute("href", "/feeds");
-    expect(link).toHaveAttribute("aria-current", "page");
+    expect(within(nav()).queryByRole("link", { name: "Feeds" })).toBeNull();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Feeds" }),
+    ).toBeVisible();
   });
 
   it("keeps Spaces current inside a space and in Let go", async () => {
