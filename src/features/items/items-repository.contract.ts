@@ -107,6 +107,12 @@ export function describeItemsRepositoryContract(
           ZodError,
         );
       });
+
+      it("rejects a link that is not a web link", async () => {
+        await expect(
+          saveFresh({ url: "ftp://example.com/file" }),
+        ).rejects.toBeInstanceOf(ZodError);
+      });
     });
 
     describe("lifecycle", () => {

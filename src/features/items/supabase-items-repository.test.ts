@@ -206,6 +206,17 @@ describe("createSupabaseItemsRepository", () => {
       });
     });
 
+    it.each(["javascript:alert(1)", "data:text/html,x", "ftp://a.test/f"])(
+      "leaves out a row whose url is %s",
+      async (url) => {
+        const other = "c0000000-0000-0000-0000-000000000009";
+        const { repository } = clientReplying(() =>
+          json([row({ item_id: other, url }), row()]),
+        );
+        expect((await repository.list()).map((i) => i.id)).toEqual([ITEM_ID]);
+      },
+    );
+
     it("lists the most recently changed item first", async () => {
       const older = "c0000000-0000-0000-0000-000000000002";
       const opened = "c0000000-0000-0000-0000-000000000003";
@@ -362,7 +373,8 @@ describe("createSupabaseItemsRepository", () => {
       await expect(
         repository.save({ ...input, url: "not a link" }),
       ).rejects.toBeInstanceOf(ZodError);
-      // ItemSchema accepts only http(s), so a non-web scheme stops at the parse.
+      // NewItemSchema takes its url from ItemSchema, which accepts only http(s),
+      // so a non-web scheme stops at the parse, before normalizeUrl.
       await expect(
         repository.save({ ...input, url: "ftp://example.com/file" }),
       ).rejects.toBeInstanceOf(ZodError);
