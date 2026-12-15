@@ -325,6 +325,8 @@ update public.member_item_state
 set deleted_at = now(), deleted_reason = 'released'
 where item_id = (select id from public.items where normalized_url = 'https://example.com/table');
 select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
+-- bob hasn't seen the table, so it still holds a slot until he lets it go too.
+select public.release_item((select id from public.items where normalized_url = 'https://example.com/table'));
 
 select is(
   (select outcome from public.save_item(
