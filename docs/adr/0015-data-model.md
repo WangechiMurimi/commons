@@ -1,6 +1,6 @@
 # 0015. Data model
 
-Status: accepted · 2026-12-13 (#85) · proposed 2026-12-10, amended 2026-12-13 to match the canvas build (#92) and the #83 and #84 reviews (#85) · partly superseded by [0019](0019-item-notes-in-the-space-note.md) · 2026-12-14
+Status: accepted · 2026-12-13 (#85) · proposed 2026-12-10, amended 2026-12-13 to match the canvas build (#92) and the #83 and #84 reviews (#85), and 2026-12-15 for items a member hasn't seen (#127) · partly superseded by [0019](0019-item-notes-in-the-space-note.md) · 2026-12-14
 
 Supersedes the per-item timer in [0008](0008-item-timers-and-recently-deleted.md).
 
@@ -99,6 +99,9 @@ Each one holds back only the migration it affects.
 
 - ADR 0008 is superseded where it puts the timer on the item: timers are per member. Its server jobs, 30-day Recently Deleted and timer rules still stand.
 - The deck query left-joins `items` with the signed-in member's `member_item_state` rows, because a member has no row for an item they haven't seen yet.
+- An item a member hasn't seen is waiting for them. Its timer starts when it reached their deck: the later of when it was saved and when they joined the space. The first lifecycle function they call creates their row with that timer (`list_items`, `private.ensure_member_state`).
+- In a shared space, an item takes a slot while any member holds it or hasn't seen it yet.
+- Because a missing row means "not seen yet", the daily jobs (#50) must not leave an item with a missing row for a member who has dealt with it. Expiry gives an unseen item past its timer an expired row. Permanent deletion deletes a member's row only together with the item, once no member holds it; until then the row stays and `list_items` leaves it out.
 - Each table gets a Zod schema, and Supabase repositories parse rows with it.
 - Policy tests need local Supabase with at least two users, and CI needs a Supabase step (ADR 0001, step 5).
 - One item row can outlive its saver, so the daily job must clean up items with no member rows left.
