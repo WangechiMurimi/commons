@@ -16,12 +16,13 @@ describe("ItemGrid gone items", () => {
       <ItemGrid items={[live, gone]} onRelease={onRelease} onOpen={vi.fn()} />,
     );
 
-    const rows = screen.getAllByRole("listitem");
-    expect(within(rows[0]!).queryByText(/gone from the source/i)).toBeNull();
-    expect(within(rows[1]!).getByText(/gone from the source/i)).toBeVisible();
+    const [liveRow, goneRow] = screen.getAllByRole("listitem");
+    if (!liveRow || !goneRow) throw new Error("expected two rows");
+    expect(within(liveRow).queryByText(/gone from the source/i)).toBeNull();
+    expect(within(goneRow).getByText(/gone from the source/i)).toBeVisible();
 
     await userEvent.click(
-      within(rows[1]!).getByRole("button", { name: "Release Taken down" }),
+      within(goneRow).getByRole("button", { name: "Release Taken down" }),
     );
     expect(onRelease).toHaveBeenCalledWith(gone);
   });
