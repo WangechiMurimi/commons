@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AppProviders } from "@/app/providers";
 import {
   GENERIC_SIGN_IN_ERROR,
+  SAME_EMAIL_ERROR,
   UPDATE_PASSWORD_ERROR,
   createInMemoryAuthRepository,
 } from "./auth-repository";
@@ -14,6 +15,7 @@ import {
   useSignIn,
   useSignOut,
   useSignUp,
+  useUpdateEmail,
   useUpdatePassword,
 } from "./use-auth";
 
@@ -178,5 +180,45 @@ describe("useUpdatePassword", () => {
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe(UPDATE_PASSWORD_ERROR);
+  });
+});
+
+describe("useUpdateEmail", () => {
+  function signedInWrapper({ children }: { children: ReactNode }) {
+    return (
+      <AppProviders
+        authRepository={createInMemoryAuthRepository({
+          accounts,
+          signedInAs: "reader@commons.test",
+        })}
+        queryClient={
+          new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+        }
+      >
+        {children}
+      </AppProviders>
+    );
+  }
+
+  it("asks to change the email of the signed-in user", async () => {
+    const { result } = renderHook(() => useUpdateEmail(), {
+      wrapper: signedInWrapper,
+    });
+    act(() => {
+      result.current.mutate("new-reader@commons.test");
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  });
+
+  it("passes on the repository's refusal", async () => {
+    const { result } = renderHook(() => useUpdateEmail(), {
+      wrapper: signedInWrapper,
+    });
+    act(() => {
+      result.current.mutate("reader@commons.test");
+    });
+    await waitFor(() =>
+      expect(result.current.error?.message).toBe(SAME_EMAIL_ERROR),
+    );
   });
 });

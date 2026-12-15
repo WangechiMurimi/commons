@@ -6,7 +6,9 @@ import type {
 } from "@supabase/supabase-js";
 import {
   GENERIC_SIGN_IN_ERROR,
+  SAME_EMAIL_ERROR,
   SAME_PASSWORD_ERROR,
+  UPDATE_EMAIL_ERROR,
   UPDATE_PASSWORD_ERROR,
   WEAK_PASSWORD_ERROR,
 } from "./auth-repository";
@@ -20,7 +22,8 @@ import {
 } from "./auth-schema";
 import type { Session } from "./auth-schema";
 
-// Supabase's two ways of saying an email is taken; both become "check your email".
+// Supabase's two ways of saying an email is taken; both become "check your email",
+// at sign-up and when changing the email.
 const TAKEN_EMAIL_CODES = new Set(["user_already_exists", "email_exists"]);
 
 // Supabase's refusals of a new password that the user can fix by choosing another.
@@ -36,7 +39,10 @@ const SESSION_EVENTS = new Set<AuthChangeEvent>([
 ]);
 
 export type SupabaseAuthOptions = {
-  /** Where Google sign-in and email confirmation return to. Supabase's site URL when omitted. */
+  /**
+   * Where Google sign-in, sign-up confirmation and email-change confirmation
+   * return to. Supabase's site URL when omitted.
+   */
   redirectTo?: string;
   /** The page a password-reset link opens. Supabase's site URL when omitted. */
   passwordResetRedirectTo?: string;
@@ -154,6 +160,30 @@ export function createSupabaseAuthRepository(
         ? PASSWORD_REFUSALS.get(error.code ?? "")
         : undefined;
       throw new Error(refusal ?? UPDATE_PASSWORD_ERROR);
+    },
+
+    async updateEmail(email) {
+      const next = EmailSchema.parse(email);
+      const { data } = await client.auth.getSession();
+      const current = data.session?.user.email;
+      if (!current) throw new Error(UPDATE_EMAIL_ERROR);
+      if (current.toLowerCase() === next.toLowerCase()) {
+        throw new Error(SAME_EMAIL_ERROR);
+      }
+      // With secure email change on, Supabase mails a confirmation link and
+      // changes the address only once it is followed, so the session keeps the
+      // current address until then.
+      const { error } = await client.auth.updateUser(
+        { email: next },
+        { emailRedirectTo: options.redirectTo },
+      );
+      if (!error) return;
+      // A taken address resolves like a sent link, so this can't reveal whether
+      // an account exists; the user waits for an email that never comes.
+      if (isAuthApiError(error) && TAKEN_EMAIL_CODES.has(error.code ?? "")) {
+        return;
+      }
+      throw new Error(UPDATE_EMAIL_ERROR);
     },
 
     async isRecovering() {
