@@ -3,6 +3,17 @@
 -- with the item's title and link, so it outlives the item (SPC-4). SPC-3 is
 -- retired, so recordings and their bucket go.
 
+-- 0. Storage objects can't be deleted with SQL: their files would stay behind.
+-- So the recordings bucket must already be empty, emptied through the Storage
+-- API. Checked first, so the migration stops before it changes anything.
+do $$
+begin
+  if exists (select 1 from storage.objects where bucket_id = 'recordings') then
+    raise exception 'The recordings bucket still holds files. Empty it through the Storage API, then run this migration again.';
+  end if;
+end;
+$$;
+
 -- 1. Entries
 
 -- One entry as it sits in the space note. Mirrors formatNoteEntry in
@@ -108,10 +119,10 @@ grant execute on function public.append_space_note(uuid, text) to authenticated;
 
 -- The caller's note about an item, added to the item's space note. In a
 -- shared space the header names the writer.
+-- Not security definer: its only caller, save_item, already runs as the owner.
 create function private.append_item_note(target_item_id uuid, note_text text)
 returns void
 language sql
-security definer
 set search_path = ''
 as $$
   select public.append_space_note(
@@ -161,6 +172,12 @@ declare
   my_state public.member_item_state;
   result_outcome text;
 begin
+  -- The limit the dropped member_item_state.note column held, with the same
+  -- error code, now that save_item can be called without the Edge Function.
+  if char_length(clean_note) > 2000 then
+    raise exception 'note too long' using errcode = 'check_violation';
+  end if;
+
   select s.kind into target_kind
   from public.spaces s
   where s.id = target_space_id
@@ -248,11 +265,13 @@ begin
 end;
 $$;
 
--- 3. Existing card notes move into space notes, oldest first. Nothing is
--- deleted. The migration runs without a signed-in user, so updated_by is
--- left empty.
+-- 3. Existing card notes move into space notes, oldest first, Let go items
+-- included. Nothing is deleted. The migration runs without a signed-in user,
+-- so updated_by is left empty. Each copy creates the note row if a space has
+-- none, so no entry is skipped before the column is dropped. Checked against
+-- fixture data by scripts/check-space-note-copy.sh.
 
--- A personal space's notes go into its own note.
+-- A live personal space's notes go into its own note.
 with entries as (
   select i.space_id,
     string_agg(
@@ -263,18 +282,21 @@ with entries as (
   join public.items i on i.id = m.item_id
   join public.spaces s on s.id = i.space_id
   where s.kind = 'personal'
+    and s.deleted_at is null
     and nullif(btrim(m.note, E' \t\r\n'), '') is not null
   group by i.space_id
 )
-update public.space_notes n
-set body = case when n.body ~ '^\s*$' then e.body else n.body || E'\n\n' || e.body end,
-    version = n.version + 1
-from entries e
-where n.space_id = e.space_id;
+insert into public.space_notes as n (space_id, body)
+select space_id, body from entries
+on conflict (space_id) do update
+  set body = case when n.body ~ '^\s*$' then excluded.body else n.body || E'\n\n' || excluded.body end,
+      version = n.version + 1;
 
 -- Notes in a shared space were private to their writer, so they don't go
--- into the shared note. Each writer gets them in a personal space of their
--- own, "Notes from <space>", made if they don't have one (ADR 0019).
+-- into the shared note; and a deleted personal space's note can't be opened
+-- again. Each writer gets those notes in a live personal space of their own,
+-- "Notes from <space>", made if they don't have one (ADR 0019). Two spaces
+-- whose names match, or match once cut to 60 characters, share one.
 do $$
 declare
   source record;
@@ -282,7 +304,7 @@ declare
   notes_space_name text;
 begin
   for source in
-    select m.user_id, s.id as shared_space_id, s.name as shared_space_name,
+    select m.user_id, s.id as source_space_id, s.name as source_space_name,
       string_agg(
         private.note_entry(i.title, i.url, null, btrim(m.note, E' \t\r\n')),
         E'\n\n' order by m.created_at, i.id
@@ -290,11 +312,12 @@ begin
     from public.member_item_state m
     join public.items i on i.id = m.item_id
     join public.spaces s on s.id = i.space_id
-    where s.kind = 'shared'
+    where (s.kind = 'shared' or s.deleted_at is not null)
       and nullif(btrim(m.note, E' \t\r\n'), '') is not null
     group by m.user_id, s.id, s.name
+    order by m.user_id, min(m.created_at), s.id
   loop
-    notes_space_name := btrim(left('Notes from ' || btrim(source.shared_space_name), 60));
+    notes_space_name := btrim(left('Notes from ' || btrim(source.source_space_name), 60));
 
     select s.id into notes_space_id
     from public.spaces s
@@ -303,7 +326,7 @@ begin
       and s.kind = 'personal'
       and s.deleted_at is null
       and s.name = notes_space_name
-    order by s.created_at
+    order by s.created_at, s.id
     limit 1;
 
     if notes_space_id is null then
@@ -315,10 +338,11 @@ begin
       values (notes_space_id, source.user_id, 'owner');
     end if;
 
-    update public.space_notes n
-    set body = case when n.body ~ '^\s*$' then source.body else n.body || E'\n\n' || source.body end,
-        version = n.version + 1
-    where n.space_id = notes_space_id;
+    insert into public.space_notes as n (space_id, body)
+    values (notes_space_id, source.body)
+    on conflict (space_id) do update
+      set body = case when n.body ~ '^\s*$' then excluded.body else n.body || E'\n\n' || excluded.body end,
+          version = n.version + 1;
 
     notes_space_id := null;
   end loop;
@@ -405,16 +429,6 @@ drop policy "Members upload audio files to their spaces" on storage.objects;
 drop policy "Uploaders and owners delete audio files" on storage.objects;
 
 drop table public.space_recordings;
-
--- Storage objects can't be deleted with SQL: their files would stay behind.
--- So the bucket must already be empty, emptied through the Storage API.
-do $$
-begin
-  if exists (select 1 from storage.objects where bucket_id = 'recordings') then
-    raise exception 'The recordings bucket still holds files. Empty it through the Storage API, then run this migration again.';
-  end if;
-end;
-$$;
 
 -- Storage refuses SQL deletes unless this is set; the bucket is empty, so no
 -- file is left without its row.
