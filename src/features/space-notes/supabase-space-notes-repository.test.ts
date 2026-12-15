@@ -95,6 +95,24 @@ describe("createSupabaseSpaceNotesRepository", () => {
     expect(requestOf(fetch, 1).method).toBe("GET");
   });
 
+  it("reports the version trigger's refusal as a conflict", async () => {
+    const { repository } = repositoryAnswering([
+      () =>
+        json(
+          {
+            code: "40001",
+            message: "space note changed",
+            details: null,
+            hint: null,
+          },
+          409,
+        ),
+    ]);
+    await expect(repository.save(SPACE_ID, "Stale", 3)).rejects.toBeInstanceOf(
+      SpaceNoteConflictError,
+    );
+  });
+
   it("doesn't call it a conflict when the space can't be read at all", async () => {
     const { repository } = repositoryAnswering([
       () => json([]),
@@ -168,7 +186,7 @@ describe("createSupabaseSpaceNotesRepository", () => {
 });
 
 // Runs against local Supabase as the seeded user alice, in two spaces made for each test and
-// deleted after it. Opt in with SUPABASE_TEST_URL and SUPABASE_TEST_ANON_KEY.
+// moved to Let go after it (delete_space only marks them deleted). Opt in with SUPABASE_TEST_URL and SUPABASE_TEST_ANON_KEY.
 const testUrl = import.meta.env.SUPABASE_TEST_URL;
 const testKey = import.meta.env.SUPABASE_TEST_ANON_KEY;
 

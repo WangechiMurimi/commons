@@ -493,6 +493,8 @@ describe("SpaceNotesPanel", () => {
       await act(() => vi.advanceTimersByTimeAsync(800));
       const both = `${BASE_NOTE} More.\n\n${ENTRY}`;
       await waitFor(() => expect(field).toHaveValue(both));
+      // The refused save was only a step on the way: nothing failed.
+      expect(screen.queryByText("Couldn't save")).toBeNull();
       await act(() => vi.advanceTimersByTimeAsync(800));
       await waitFor(() =>
         expect(repository.save).toHaveBeenLastCalledWith(SPACE_ID, both, 2),
@@ -531,6 +533,59 @@ describe("SpaceNotesPanel", () => {
       );
       expect(await screen.findByText("Saved")).toBeVisible();
       expect(screen.queryByText(/changed somewhere else/i)).toBeNull();
+    });
+
+    it("keeps asking when an entry is added on top of the rewrite, and doesn't save over it", async () => {
+      const { repository, client } = setup();
+      const { field } = await typeMore();
+      await repository.save(SPACE_ID, "Rewritten elsewhere", 1);
+      repository.save.mockClear();
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      expect(await screen.findByText(/changed somewhere else/i)).toBeVisible();
+
+      // A card adds an entry while the alert is open, and writes it to the cache as
+      // useAppendSpaceNote does. It extends the rewrite, not the text the typing is built on.
+      const appended = await repository.append(SPACE_ID, fromCard);
+      client.setQueryData(["space-note", SPACE_ID], appended);
+      await act(() => vi.advanceTimersByTimeAsync(1600));
+
+      expect(screen.getByText(/changed somewhere else/i)).toBeVisible();
+      expect(field).toHaveValue(`${BASE_NOTE} More.`);
+      expect(repository.save).toHaveBeenCalledTimes(1);
+      expect((await repository.get(SPACE_ID))?.body).toBe(
+        `Rewritten elsewhere\n\n${ENTRY}`,
+      );
+    });
+
+    it("doesn't take in a rewrite fetched while typing because an entry follows it", async () => {
+      const { repository, client } = setup();
+      const { field } = await typeMore();
+      // A refetch (on window focus, say) brings a rewrite before the autosave fires, then an
+      // entry lands on top of it.
+      const rewritten = await repository.save(
+        SPACE_ID,
+        "Rewritten elsewhere",
+        1,
+      );
+      // The cache tells its observers on a zero-delay timer, so each write gets its own render.
+      client.setQueryData(["space-note", SPACE_ID], rewritten);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      const appended = await repository.append(SPACE_ID, fromCard);
+      client.setQueryData(["space-note", SPACE_ID], appended);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      repository.save.mockClear();
+
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      expect(await screen.findByText(/changed somewhere else/i)).toBeVisible();
+      expect(field).toHaveValue(`${BASE_NOTE} More.`);
+      expect(repository.save).toHaveBeenCalledWith(
+        SPACE_ID,
+        `${BASE_NOTE} More.`,
+        1,
+      );
+      expect((await repository.get(SPACE_ID))?.body).toBe(
+        `Rewritten elsewhere\n\n${ENTRY}`,
+      );
     });
 
     it("shows the other text instead when the user picks it", async () => {

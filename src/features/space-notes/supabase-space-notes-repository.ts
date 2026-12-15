@@ -45,6 +45,9 @@ function tooLong(): ZodError {
 // Codes, not message text, so a reworded exception in a migration can't change the mapping (#133).
 function failure(error: PostgrestError): Error {
   if (error.code === "23514") return tooLong();
+  // check_space_note_version's refusal. The guarded update shouldn't reach it, but if the
+  // query changes, a stale save must still read as a conflict.
+  if (error.code === "40001") return new SpaceNoteConflictError();
   return new Error(`Space note request failed (${error.code})`);
 }
 

@@ -33,9 +33,13 @@ export function SpaceNotesPanel({
 }: SpaceNotesPanelProps) {
   const note = useSpaceNote(space.id);
   const { refetch } = note;
-  const { mutateAsync, isPending, isError, isSuccess } = useSaveSpaceNote(
-    space.id,
-  );
+  const {
+    mutateAsync,
+    isPending,
+    isError,
+    isSuccess,
+    error: saveError,
+  } = useSaveSpaceNote(space.id);
   const fieldId = useId();
   const errorId = useId();
   // Null while the user isn't mid-edit, so the field follows the cache (e.g. text the deck appends).
@@ -51,10 +55,16 @@ export function SpaceNotesPanel({
   const [seen, setSeen] = useState(cached);
   const [seenVersion, setSeenVersion] = useState(cachedVersion);
   const [ownSave, setOwnSave] = useState<string | null>(null);
-  // The version of the note the field's text is built on. An autosave sends it, and the
-  // repository refuses the save if the note has moved on since, rather than drop what another
-  // member or a card added (#141). It moves only when the field accounts for the newer note.
-  const [baseVersion, setBaseVersion] = useState(cachedVersion);
+  // The note the field's text is built on, and its version. An autosave sends the version, and
+  // the repository refuses the save if the note has moved on since, rather than drop what another
+  // member or a card added (#141). Both move only when the field takes in the newer note: it
+  // follows the cache, the panel saved it, or an entry was placed after the typing. A change the
+  // field couldn't place leaves them, so a later entry can't make it look placed.
+  const [base, setBase] = useState({
+    body: cached ?? "",
+    version: cachedVersion,
+  });
+  const baseVersion = base.version;
   // The note changed elsewhere in a way that can't be placed around the typing: autosave
   // stops and the user chooses which text to keep.
   const [conflict, setConflict] = useState(false);
@@ -62,17 +72,18 @@ export function SpaceNotesPanel({
     setSeen(cached);
     setSeenVersion(cachedVersion);
     if (draft === null || cached === ownSave) {
-      setBaseVersion(cachedVersion);
+      setBase({ body: cached ?? "", version: cachedVersion });
     } else if (cached !== null) {
-      // An entry lands on the text the panel last saw or the text it has sent, whichever the
-      // server had when the entry was appended: the longer of the two that the cache starts with
-      // is where the entry begins. Anything else is a change that can't be placed.
-      const base = [ownSave, seen]
+      // An entry lands on the note the field is built on or the text the panel has sent,
+      // whichever the server had when the entry was appended: the longer of the two that the
+      // cache starts with is where the entry begins. Anything else is a change that can't be
+      // placed, and an open conflict stays open.
+      const start = [ownSave, base.body]
         .filter((b): b is string => b !== null && cached.startsWith(b))
         .sort((x, y) => y.length - x.length)[0];
-      if (base !== undefined) {
-        setDraft(draft + cached.slice(base.length));
-        setBaseVersion(cachedVersion);
+      if (start !== undefined) {
+        setDraft(draft + cached.slice(start.length));
+        setBase({ body: cached, version: cachedVersion });
         setConflict(false);
       }
     }
@@ -160,7 +171,7 @@ export function SpaceNotesPanel({
   /** Saves the typing over the newer note. */
   function keepMine() {
     setConflict(false);
-    setBaseVersion(cachedVersion);
+    setBase({ body: cached ?? "", version: cachedVersion });
     edit(draft ?? "");
   }
 
@@ -170,14 +181,15 @@ export function SpaceNotesPanel({
     latest.current = null;
     setDraft(null);
     setConflict(false);
-    setBaseVersion(cachedVersion);
+    setBase({ body: cached ?? "", version: cachedVersion });
   }
 
   const status = error
     ? null
     : conflict
       ? "Not saved"
-      : isError
+      : // A refused stale save is handled above: the field takes in the newer note and saves again.
+        isError && !(saveError instanceof SpaceNoteConflictError)
         ? "Couldn't save"
         : isPending || draft !== null
           ? "Saving…"

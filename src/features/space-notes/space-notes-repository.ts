@@ -19,7 +19,8 @@ export interface SpaceNotesRepository {
   get(spaceId: string): Promise<SpaceNote | null>;
   /**
    * Replaces the whole note, if it is still at `expectedVersion`: the version the text was
-   * based on, 0 when `get` gave null. Otherwise throws SpaceNoteConflictError and changes
+   * based on. In memory, a space with no note yet is at version 0; in Supabase every space has
+   * a note, so a null `get` means the space can't be read and `save` throws. Otherwise throws SpaceNoteConflictError and changes
    * nothing, so a stale autosave can't drop entries added meanwhile. Throws ZodError on an
    * invalid body.
    */
