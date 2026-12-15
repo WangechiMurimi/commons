@@ -58,12 +58,19 @@ describe("createAppRepositories", () => {
     );
   });
 
-  // No Supabase space-notes repository yet (#126); until then notes stay in
-  // memory, so the in-memory default must still apply.
-  it("leaves space notes to AppProviders", () => {
-    const repositories = createAppRepositories(
-      clientAnswering(async () => empty()),
+  it("reads space notes from Supabase", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () =>
+        new Response("null", {
+          headers: { "content-type": "application/json" },
+        }),
     );
-    expect(repositories).not.toHaveProperty("spaceNotesRepository");
+    const { spaceNotesRepository } = createAppRepositories(
+      clientAnswering(fetch),
+    );
+    await expect(
+      spaceNotesRepository?.get("f0000000-0000-0000-0000-000000000001"),
+    ).resolves.toBeNull();
+    expect(String(fetch.mock.calls[0]?.[0])).toContain("/rest/v1/space_notes");
   });
 });
