@@ -13,18 +13,15 @@ const ZONES = [
 ] as const;
 
 const SPACE = "00000000-0000-4000-8000-0000000000a1";
-const originalZone = process.env.TZ;
-
 afterEach(() => {
-  if (originalZone === undefined) delete process.env.TZ;
-  else process.env.TZ = originalZone;
+  vi.unstubAllEnvs();
 });
 
 describe.each(ZONES)("in $zone", ({ zone, change }) => {
   const [year, month, day] = change;
 
   beforeEach(() => {
-    process.env.TZ = zone;
+    vi.stubEnv("TZ", zone);
     // Fails loudly if this runner ignores TZ, instead of passing on UTC.
     expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(zone);
   });
