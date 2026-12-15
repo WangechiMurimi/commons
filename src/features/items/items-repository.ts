@@ -220,6 +220,8 @@ export function createInMemoryItemsRepository(
       }));
     },
     async restore(id, days) {
+      // An item past its 30 days is already gone, even if nothing has listed since.
+      sweep();
       return update(id, (item) => {
         const restored = {
           ...item,

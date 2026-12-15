@@ -218,6 +218,15 @@ describe("restore time (ADR 0018)", () => {
       expiresAt: addDays(clock.toISOString(), 7),
     });
   });
+
+  it("can no longer be restored once its 30 days are up", async () => {
+    const repo = repoWith(seeded());
+    await expire(repo);
+    setClock(after(expiresAt, LET_GO_RETENTION_DAYS));
+    await expect(repo.restore(ID, 7)).rejects.toMatchObject({
+      name: "ItemNotFoundError",
+    });
+  });
 });
 
 describe("timer bonuses", () => {
