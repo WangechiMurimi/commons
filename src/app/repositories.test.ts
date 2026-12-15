@@ -47,6 +47,17 @@ describe("createAppRepositories", () => {
     expect(String(fetch.mock.calls[0]?.[0])).toContain(path);
   });
 
+  it("reads members from Supabase instead of the demo sharing seed", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => empty());
+    const { sharingRepository } = createAppRepositories(clientAnswering(fetch));
+    await expect(
+      sharingRepository?.listMembers("f0000000-0000-0000-0000-000000000001"),
+    ).resolves.toEqual([]);
+    expect(String(fetch.mock.calls[0]?.[0])).toContain(
+      "/rest/v1/space_members",
+    );
+  });
+
   // No Supabase space-notes repository yet (#126); until then notes stay in
   // memory, so the in-memory default must still apply.
   it("leaves space notes to AppProviders", () => {

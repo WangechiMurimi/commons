@@ -44,6 +44,14 @@ export class InviteNotRevocableError extends Error {
   }
 }
 
+/** Anything else the server answers: no details, so nothing about the database leaks. */
+export class SharingServerError extends Error {
+  constructor() {
+    super("Couldn't reach this space. Try again.");
+    this.name = "SharingServerError";
+  }
+}
+
 /**
  * Timestamps are ISO 8601 with an offset, as Postgres writes them ("...00.123456+00:00"),
  * so compare them with Date.parse, never as strings. Supabase mappers normalise timestamps
@@ -62,11 +70,8 @@ export interface SharingRepository {
    * RPC accept_invite. Joins the caller as a member and resolves the space id.
    * Throws InvalidInviteError for any link that can't be accepted, checked first, and
    * AlreadyMemberError (with the space id) when a valid link leads to a space the
-   * caller is in; the link stays unused.
-   * Mapping (Collins): accept_invite raises 'invalid invite' for an existing member too,
-   * so the RPC needs a distinct error first, for example
-   * `raise exception 'already a member' using errcode = 'unique_violation', detail = invite.space_id`,
-   * mapped to new AlreadyMemberError(detail).
+   * caller is in; the link stays unused. accept_invite raises unique_violation with
+   * the space id as its detail for that (#145).
    */
   acceptInvite(token: string): Promise<string>;
   /** RPC revoke_invite. Throws InviteNotRevocableError, including for a non-owner. */
@@ -86,9 +91,9 @@ export interface SharingRepository {
    */
   leaveSpace(spaceId: string): Promise<void>;
   /**
-   * Table space_members, update of the caller's last_opened_at. Resolves the value from
-   * before this call: select first, then update, or use a small RPC, because UPDATE ...
-   * RETURNING gives the new value. Throws SharingNotAllowedError for a non-member.
+   * RPC mark_space_opened: sets the caller's last_opened_at to the server's time and
+   * resolves the value from before this call. Throws SharingNotAllowedError for a
+   * non-member.
    */
   markOpened(spaceId: string): Promise<Opened>;
 }
