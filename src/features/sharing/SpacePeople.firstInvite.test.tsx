@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AppProviders } from "@/app/providers";
+import { SpaceNotesPanel } from "@/features/space-notes/SpaceNotesPanel";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
 import type { SpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
 import type { SpaceNote } from "@/features/space-notes/space-note-schema";
@@ -33,6 +34,8 @@ async function setup(
     notes?: (base: SpaceNotesRepository) => SpaceNotesRepository;
     spaces?: (base: SpacesRepository) => SpacesRepository;
     sharing?: (base: SharingRepository) => SharingRepository;
+    /** Renders the page's notes panel beside the dialog; runs before People opens. */
+    withPanel?: (panel: HTMLElement) => Promise<void>;
   } = {},
 ) {
   const scene = createSharingScene();
@@ -76,11 +79,35 @@ async function setup(
     >
       <MemoryRouter initialEntries={["/s/x"]}>
         <Routes>
-          <Route path="/s/x" element={<SpacePeople space={shared} />} />
+          <Route
+            path="/s/x"
+            element={
+              <>
+                <SpacePeople space={shared} />
+                {opts.withPanel && (
+                  <SpaceNotesPanel
+                    space={shared}
+                    shelf={[]}
+                    swapping={false}
+                    onResume={() => {}}
+                    onSetBack={() => {}}
+                    onCancelSwap={() => {}}
+                  />
+                )}
+              </>
+            }
+          />
         </Routes>
       </MemoryRouter>
     </AppProviders>,
   );
+  if (opts.withPanel) {
+    await opts.withPanel(
+      await screen.findByRole("complementary", {
+        name: "Space notes and in progress",
+      }),
+    );
+  }
   await userEvent.click(screen.getByRole("button", { name: "People" }));
   const dialog = await screen.findByRole("dialog", { name: /People in/ });
   return { scene, id, dialog, notes: baseNotes, spaces: baseSpaces };
@@ -437,5 +464,107 @@ describe("the first invite for a space that has a note (ADR 0019)", () => {
       ).toBeEnabled(),
     );
     expect(within(dialog).queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("a note with text the panel has not saved yet", () => {
+  const typeMore = async (panel: HTMLElement) => {
+    const field = await within(panel).findByRole("textbox", {
+      name: "Space note",
+    });
+    await waitFor(() => expect(field).toHaveValue(NOTE));
+    await userEvent.type(field, " Not saved yet.");
+  };
+
+  it("offers no move while an earlier save has failed and the draft is still in the panel", async () => {
+    const { dialog } = await setup({
+      note: NOTE,
+      notes: (base) => ({
+        ...base,
+        save: () => Promise.reject(new Error("offline")),
+      }),
+      withPanel: async (panel) => {
+        await typeMore(panel);
+        expect(
+          await within(panel).findByText(
+            "Couldn't save",
+            {},
+            { timeout: 3000 },
+          ),
+        ).toBeVisible();
+      },
+    });
+    await userEvent.click(await createLink(dialog));
+    const question = await within(dialog).findByRole("group", {
+      name: "This space has a note",
+    });
+    expect(
+      within(question).getByRole("button", {
+        name: "Move the note to a personal space",
+      }),
+    ).toBeDisabled();
+    expect(
+      within(question).getByText(/Wait for the note to save/),
+    ).toBeVisible();
+  });
+
+  it("still asks when the only text is unsaved, because it will reach the space after the link", async () => {
+    const { dialog } = await setup({
+      notes: (base) => ({
+        ...base,
+        save: () => Promise.reject(new Error("offline")),
+      }),
+      withPanel: async (panel) => {
+        const field = await within(panel).findByRole("textbox", {
+          name: "Space note",
+        });
+        await userEvent.type(field, "Only in the panel.");
+        expect(
+          await within(panel).findByText(
+            "Couldn't save",
+            {},
+            { timeout: 3000 },
+          ),
+        ).toBeVisible();
+      },
+    });
+    await userEvent.click(await createLink(dialog));
+    expect(
+      await within(dialog).findByRole("group", {
+        name: "This space has a note",
+      }),
+    ).toBeVisible();
+  });
+
+  it("offers the move once the save goes through", async () => {
+    let finish: () => void = () => {};
+    const { dialog } = await setup({
+      note: NOTE,
+      notes: (base) => ({
+        ...base,
+        save: (spaceId, body) =>
+          new Promise((resolve, reject) => {
+            finish = () => base.save(spaceId, body).then(resolve, reject);
+          }),
+      }),
+      withPanel: async (panel) => {
+        await typeMore(panel);
+        expect(await within(panel).findByText("Saving…")).toBeVisible();
+        await new Promise((r) => setTimeout(r, 1000));
+      },
+    });
+    await userEvent.click(await createLink(dialog));
+    const question = await within(dialog).findByRole("group", {
+      name: "This space has a note",
+    });
+    const move = within(question).getByRole("button", {
+      name: "Move the note to a personal space",
+    });
+    expect(move).toBeDisabled();
+    finish();
+    await waitFor(() => expect(move).toBeEnabled());
+    expect(
+      within(question).queryByText(/Wait for the note to save/),
+    ).toBeNull();
   });
 });

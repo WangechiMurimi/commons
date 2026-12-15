@@ -14,6 +14,7 @@ import {
   PRIMARY_BUTTON,
   QUIET_BUTTON,
 } from "@/features/deck/buttons";
+import { useNoteUnsaved } from "@/features/space-notes/unsaved-note";
 import { useSpaceNote } from "@/features/space-notes/use-space-note";
 import type { Space } from "@/features/spaces/space-schema";
 import { useSpaces } from "@/features/spaces/use-spaces";
@@ -225,7 +226,9 @@ function InviteLink({ space }: { space: Space }) {
   // Not knowing is not the same as "no note": wait, or stop, rather than invite past the question.
   const checking =
     note.isPending || invited.isPending || note.isError || invited.isError;
-  const mustAsk = invited.data === false && noteBody.trim() !== "";
+  // Text still in the panel counts as a note: it reaches the server after the link exists.
+  const unsaved = useNoteUnsaved(spaceId);
+  const mustAsk = invited.data === false && (noteBody.trim() !== "" || unsaved);
   const revoke = useRevokeInvite();
   const [invite, setInvite] = useState<Invite | null>(null);
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
@@ -268,7 +271,6 @@ function InviteLink({ space }: { space: Space }) {
     } catch (error) {
       const failure = error instanceof NoteMoveError ? error : "other";
       setMoveError(failure);
-      // The text is in both places: a second move would copy it again.
       // For "clear" the text is in both places, so a second move would copy it twice; for "invite"
       // the note is already empty, so there is nothing left to move.
       if (failure !== "other" && failure.stage !== "copy") setStep("idle");
@@ -302,6 +304,7 @@ function InviteLink({ space }: { space: Space }) {
           </button>
           <button
             type="button"
+            disabled={unsaved}
             onClick={() => {
               setMoveError(null);
               setTarget(personal[0]?.id ?? NEW_SPACE);
@@ -319,6 +322,12 @@ function InviteLink({ space }: { space: Space }) {
             Back
           </button>
         </div>
+        {unsaved && (
+          <p className="text-muted-foreground text-sm">
+            Wait for the note to save before moving it. The newest text is not
+            saved yet.
+          </p>
+        )}
         {create.isError && (
           <p role="alert">Couldn't create a link. Try again.</p>
         )}
