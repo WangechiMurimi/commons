@@ -30,7 +30,7 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <div className="mx-auto flex min-h-dvh max-w-360 flex-col md:h-full md:min-h-0 md:flex-row md:gap-4 md:p-5">
+      <div className="flex min-h-dvh flex-col md:h-full md:min-h-0 md:flex-row md:gap-4 md:p-4">
         <nav
           aria-label="Main"
           className="bg-frame text-frame-foreground fixed bottom-5.5 left-1/2 z-40 flex -translate-x-1/2 gap-1.5 rounded-full p-2 md:static md:w-16 md:shrink-0 md:translate-x-0 md:flex-col md:items-center md:gap-7.5 md:rounded-rail md:px-0 md:py-4"
