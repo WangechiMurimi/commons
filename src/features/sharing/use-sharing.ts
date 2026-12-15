@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
+import { membersPolling } from "./shared-polling";
 import type { SharingRepository } from "./sharing-repository";
 
 export const SharingRepositoryContext = createContext<SharingRepository | null>(
@@ -20,6 +21,7 @@ export function useMembers(spaceId: string) {
   return useQuery({
     queryKey: membersKey(spaceId),
     queryFn: () => repository.listMembers(spaceId),
+    ...membersPolling,
   });
 }
 
