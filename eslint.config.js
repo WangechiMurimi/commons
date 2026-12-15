@@ -32,6 +32,8 @@ export default defineConfig([
         "error",
         { nav: ["navigation"], ul: ["list"], ol: ["list"] },
       ],
+      // AGENTS.md bans non-null `!`; `recommended` doesn't include this rule.
+      "@typescript-eslint/no-non-null-assertion": "error",
     },
   },
   {
