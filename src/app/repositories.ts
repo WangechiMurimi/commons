@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createSupabaseFeedsRepository } from "@/features/feeds/supabase-feeds-repository";
+import type { FeedsRepository } from "@/features/feeds/feeds-repository";
 import { createSupabaseItemsRepository } from "@/features/items/supabase-items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { createSupabaseSharingRepository } from "@/features/sharing/supabase-sharing-repository";
@@ -13,6 +15,7 @@ export type AppRepositories = {
   itemsRepository?: ItemsRepository;
   sharingRepository?: SharingRepository;
   spaceNotesRepository?: SpaceNotesRepository;
+  feedsRepository?: FeedsRepository;
 };
 
 /**
@@ -30,5 +33,8 @@ export function createAppRepositories(
     // Given here, AppProviders never builds the demo sharing repository (#145).
     sharingRepository: createSupabaseSharingRepository(client),
     spaceNotesRepository: createSupabaseSpaceNotesRepository(client),
+    // The nav still doesn't link to Feeds: a saved feed brings in no posts until the
+    // refresh job (#64) runs.
+    feedsRepository: createSupabaseFeedsRepository(client),
   };
 }

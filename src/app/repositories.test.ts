@@ -40,6 +40,7 @@ describe("createAppRepositories", () => {
   it.each([
     ["spaces", "spacesRepository", "/rest/v1/spaces"],
     ["items", "itemsRepository", "/rest/v1/rpc/list_items"],
+    ["feeds", "feedsRepository", "/rest/v1/feeds"],
   ] as const)("reads %s from Supabase", async (_, key, path) => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => empty());
     const repositories = createAppRepositories(clientAnswering(fetch));
