@@ -17,15 +17,32 @@ describe("ShortcutSetupPage", () => {
     const steps = within(screen.getByRole("list", { name: "Setup steps" }));
     expect(steps.getAllByRole("listitem")).toHaveLength(3);
     expect(
-      steps.getByRole("heading", { name: "Get your key" }),
+      steps.getByRole("heading", { name: "Create your key" }),
     ).toBeInTheDocument();
+    for (const number of ["1", "2", "3"]) {
+      expect(steps.getByText(number)).toBeVisible();
+    }
+  });
+
+  it("says plainly that the shortcut isn't available yet", async () => {
+    await renderAt("/settings/shortcut");
+    expect(screen.getByText(/^Not available yet\./)).toBeInTheDocument();
+    expect(screen.queryByText(/appears in the share sheet/)).toBeNull();
+  });
+
+  it("marks the shortcut step as not available yet", async () => {
+    await renderAt("/settings/shortcut");
+    const step = screen
+      .getByRole("heading", { name: "Add the shortcut" })
+      .closest("li");
+    expect(step).toHaveTextContent("Not available yet");
   });
 
   it("marks the key step as not available yet", async () => {
     await renderAt("/settings/shortcut");
-    const button = screen.getByRole("button", { name: "Get your key" });
+    const button = screen.getByRole("button", { name: "Create key" });
     expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription("Available soon");
+    expect(button).toHaveAccessibleDescription("Not available yet");
   });
 
   it("links back to Settings", async () => {
