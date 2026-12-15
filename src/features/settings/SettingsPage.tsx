@@ -426,14 +426,27 @@ function NotificationsSection() {
   const prefs = useNotificationPrefs();
   const update = useUpdateNotificationPrefs();
   const [permission, allowPush] = usePushPermission();
+  const [pending, setPending] = useState<ReadonlySet<NotificationId>>(
+    () => new Set(),
+  );
   const statusId = useId();
   const granted = permission === "granted";
   const reachable = granted || permission === "default";
 
-  function handleSwitch(id: NotificationId, checked: boolean) {
-    update.mutate({ [id]: checked });
-    if (id === "expiring" && checked && permission === "default") {
-      void allowPush();
+  // Browser permission covers all push, so turning anything on asks once.
+  async function handleSwitch(id: NotificationId, checked: boolean) {
+    setPending((current) => new Set(current).add(id));
+    if (checked && permission === "default") void allowPush();
+    try {
+      await update.mutateAsync({ [id]: checked });
+    } catch {
+      // update.isError carries the failure to the alert below.
+    } finally {
+      setPending((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
     }
   }
 
@@ -465,7 +478,7 @@ function NotificationsSection() {
           aria-label="Loading notification settings"
           className="text-muted-foreground mt-4 text-sm"
         >
-          Loading�
+          Loading…
         </p>
       )}
       {prefs.isError && (
@@ -505,8 +518,8 @@ function NotificationsSection() {
                   label={label}
                   describedBy={`hint-${id}`}
                   checked={prefs.data[id]}
-                  busy={update.isPending}
-                  onCheckedChange={(checked) => handleSwitch(id, checked)}
+                  busy={pending.has(id)}
+                  onCheckedChange={(checked) => void handleSwitch(id, checked)}
                 />
               </li>
             ))}

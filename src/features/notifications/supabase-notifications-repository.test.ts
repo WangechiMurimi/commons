@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { AuthError, createClient } from "@supabase/supabase-js";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { ZodError } from "zod";
 import { DEFAULT_NOTIFICATION_PREFS } from "./notification-schema";
@@ -47,7 +47,11 @@ function repositoryAnswering(
       ? { data: { session }, error: null }
       : { data: { session: null }, error: null },
   );
-  return { repository: createSupabaseNotificationsRepository(client), fetch };
+  return {
+    repository: createSupabaseNotificationsRepository(client),
+    fetch,
+    client,
+  };
 }
 
 const requestOf = (fetch: ReturnType<typeof vi.fn>, call = 0) => {
@@ -135,6 +139,17 @@ describe("createSupabaseNotificationsRepository", () => {
     ]);
     await expect(repository.get()).rejects.toThrow(
       "Notification settings request failed (42501)",
+    );
+  });
+
+  it("fails when the session can't be read", async () => {
+    const { repository, client } = repositoryAnswering([]);
+    vi.spyOn(client.auth, "getSession").mockResolvedValue({
+      data: { session: null },
+      error: new AuthError("expired"),
+    } as never);
+    await expect(repository.get()).rejects.toThrow(
+      "Could not read the session",
     );
   });
 
