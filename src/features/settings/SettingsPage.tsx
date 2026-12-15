@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Bookmarklet } from "@/features/capture/Bookmarklet";
@@ -284,8 +284,7 @@ function NameForm({ onSaved }: { onSaved: () => void }) {
     invalid ??
     (updateName.isError ? "Couldn't save your name. Try again." : null);
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
+  function save() {
     const parsed = ProfileNameSchema.safeParse(value);
     if (!parsed.success) {
       setInvalid(parsed.error.issues[0]?.message ?? "Check the name");
@@ -301,7 +300,14 @@ function NameForm({ onSaved }: { onSaved: () => void }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-1.5">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+      noValidate
+      className="space-y-1.5"
+    >
       <Label htmlFor={id} className="font-semibold">
         Name
       </Label>
@@ -370,8 +376,7 @@ function EmailForm({
     : null;
   const error = invalid ?? failure;
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
+  function requestChange() {
     const parsed = EmailSchema.safeParse(value);
     if (!parsed.success) {
       setInvalid(parsed.error.issues[0]?.message ?? "Check the email");
@@ -390,7 +395,14 @@ function EmailForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-1.5">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        requestChange();
+      }}
+      noValidate
+      className="space-y-1.5"
+    >
       <Label htmlFor={id} className="font-semibold">
         Email
       </Label>
