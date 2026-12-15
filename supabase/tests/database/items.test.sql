@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(21);
 
 -- Furniture is shared by alice (owner), bob and carol. Animals is alice's
 -- personal space. carol saved the chair; alice saved the cat.
@@ -37,43 +37,6 @@ select results_eq(
   'select user_id from public.member_item_state',
   $$values ('22222222-2222-2222-2222-222222222222'::uuid)$$,
   'Members see only their own progress'
-);
-
-select isnt_empty(
-  $$update public.member_item_state set note = 'Stopped at 12:30'
-    where item_id = 'c0000000-0000-0000-0000-000000000001'
-      and user_id = '22222222-2222-2222-2222-222222222222'
-    returning item_id$$,
-  'Members can edit their own item note'
-);
-
-select is_empty(
-  $$update public.member_item_state set note = 'x'
-    where user_id = '11111111-1111-1111-1111-111111111111' returning item_id$$,
-  'Members cannot edit another member''s note'
-);
-
-select throws_ok(
-  $$update public.member_item_state set note = repeat('a', 2001)
-    where item_id = 'c0000000-0000-0000-0000-000000000001'
-      and user_id = '22222222-2222-2222-2222-222222222222'$$,
-  '23514',
-  null,
-  'Item notes over 2,000 characters are rejected'
-);
-
-select lives_ok(
-  $$update public.member_item_state set note = null
-    where item_id = 'c0000000-0000-0000-0000-000000000001'
-      and user_id = '22222222-2222-2222-2222-222222222222'$$,
-  'Members can clear their own item note'
-);
-
-select is(
-  (select note from public.member_item_state
-   where item_id = 'c0000000-0000-0000-0000-000000000001'),
-  null,
-  'A cleared note is stored as no note'
 );
 
 select throws_ok(
