@@ -262,7 +262,8 @@ export function SpaceNotesPanel({
       : // A refused stale save is handled above: the field takes in the newer note and saves again.
         isError && !(saveError instanceof SpaceNoteConflictError)
         ? "Couldn't save"
-        : unsaved
+        : // The label follows the same rule as the leave warning and the first-invite move.
+          unsaved
           ? "Saving…"
           : isSuccess
             ? "Saved"
