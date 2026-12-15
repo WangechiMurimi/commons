@@ -79,11 +79,10 @@ describe("SpacePage with a gone item", () => {
 
     // One Release button, so a screen reader doesn't hear two for one card.
     await screen.findByRole("group", { name: /card deck/i });
-    const [release, ...others] = within(main()).getAllByRole("button", {
-      name: /release/i,
-    });
-    expect(others).toHaveLength(0);
-    expect(release).toHaveAccessibleName("Release");
+    expect(
+      within(main()).getAllByRole("button", { name: /release/i }),
+    ).toHaveLength(1);
+    const release = within(main()).getByRole("button", { name: "Release" });
     expect(
       screen.queryByRole("button", { name: /swap an item out/i }),
     ).not.toBeInTheDocument();
