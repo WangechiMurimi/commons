@@ -1,12 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseItemsRepository } from "@/features/items/supabase-items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
+import { createSupabaseSharingRepository } from "@/features/sharing/supabase-sharing-repository";
+import type { SharingRepository } from "@/features/sharing/sharing-repository";
 import { createSupabaseSpacesRepository } from "@/features/spaces/supabase-spaces-repository";
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 
 export type AppRepositories = {
   spacesRepository?: SpacesRepository;
   itemsRepository?: ItemsRepository;
+  sharingRepository?: SharingRepository;
 };
 
 /**
@@ -23,5 +26,7 @@ export function createAppRepositories(
   return {
     spacesRepository: createSupabaseSpacesRepository(client),
     itemsRepository: createSupabaseItemsRepository(client),
+    // Given here, AppProviders never builds the demo sharing repository (#145).
+    sharingRepository: createSupabaseSharingRepository(client),
   };
 }
