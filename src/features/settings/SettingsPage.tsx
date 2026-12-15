@@ -22,6 +22,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
 import { FEED_CAP, FeedUrlSchema, feedName } from "./feeds";
 import type { Feed } from "./feeds";
+import { NOT_AVAILABLE, PILL } from "./shared";
 import { Switch } from "./Switch";
 
 const THEME_LABELS: Record<Theme, string> = {
@@ -77,11 +78,9 @@ const PHOTOS = [
 
 const PILL_OUTLINE =
   "border-border bg-card h-11 rounded-full border px-4 text-sm font-semibold";
-const PILL = "h-11 rounded-full px-5 text-sm font-semibold";
 const FIELD = "bg-muted h-11 rounded-xl px-3.5";
 const FOCUS =
   "focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2";
-const NOT_AVAILABLE = "Not available yet";
 
 export function SettingsPage() {
   usePageTitle("Profile and settings");
@@ -347,10 +346,11 @@ function SendSection() {
       </SetupCard>
       <SetupCard title="iPhone and iPad">
         <p className="text-muted-foreground mt-1.5 mb-3">
-          Add the Send to Commons shortcut. It takes under a minute.
+          The Send to Commons shortcut will take under a minute to set up.
         </p>
         <Link
           to="/settings/shortcut"
+          aria-describedby="shortcut-note"
           className={cn(
             buttonVariants(),
             PILL,
@@ -360,6 +360,9 @@ function SendSection() {
         >
           Set up the shortcut
         </Link>
+        <span id="shortcut-note" className="text-muted-foreground mt-2 text-sm">
+          {NOT_AVAILABLE}
+        </span>
       </SetupCard>
       <SetupCard title="Desktop">
         <p id="bookmarklet-note" className="text-muted-foreground mt-1.5 mb-3">
