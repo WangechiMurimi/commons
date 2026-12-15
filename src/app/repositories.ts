@@ -13,7 +13,6 @@ export type AppRepositories = {
   itemsRepository?: ItemsRepository;
   sharingRepository?: SharingRepository;
   spaceNotesRepository?: SpaceNotesRepository;
-  feedsEnabled?: boolean;
 };
 
 /**
@@ -31,7 +30,5 @@ export function createAppRepositories(
     // Given here, AppProviders never builds the demo sharing repository (#145).
     sharingRepository: createSupabaseSharingRepository(client),
     spaceNotesRepository: createSupabaseSpaceNotesRepository(client),
-    // No Supabase FeedsRepository yet, so Feeds stay out of the deployed app.
-    feedsEnabled: false,
   };
 }

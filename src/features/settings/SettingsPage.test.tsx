@@ -76,6 +76,19 @@ describe("SettingsPage", () => {
     expect(screen.queryByText("example.com")).not.toBeInTheDocument();
   });
 
+  it("leaves out RSS subscriptions while feeds aren't backed by Supabase", async () => {
+    await renderAt("/settings", { feedsEnabled: false });
+    const settings = within(
+      screen.getByRole("navigation", { name: "Settings" }),
+    );
+    expect(
+      settings.queryByRole("button", { name: "RSS subscriptions" }),
+    ).not.toBeInTheDocument();
+    expect(
+      settings.getByRole("button", { name: "Notifications" }),
+    ).toBeInTheDocument();
+  });
+
   it("explains a feed address that is not a web address", async () => {
     const user = await openSection("RSS subscriptions");
     await user.type(await screen.findByLabelText("Feed address"), "nonsense");

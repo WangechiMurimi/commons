@@ -20,6 +20,7 @@ import { ThemeSchema, useTheme } from "@/features/shell/theme";
 import type { Theme } from "@/features/shell/theme";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
+import { useFeedsEnabled } from "@/features/feeds/feeds-enabled";
 import { FEED_CAP, FeedUrlSchema, feedName } from "./feeds";
 import type { Feed } from "./feeds";
 import { Switch } from "./Switch";
@@ -85,12 +86,14 @@ const NOT_AVAILABLE = "Not available yet";
 
 export function SettingsPage() {
   usePageTitle("Profile and settings");
+  const feedsEnabled = useFeedsEnabled();
+  const sections = SECTIONS.filter(([id]) => feedsEnabled || id !== "rss");
   const [section, setSection] = useState<SectionId>("personal");
   const [name, setName] = useState("Reader");
   const [coverIndex, setCoverIndex] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
   const sectionTitle =
-    SECTIONS.find(([id]) => id === section)?.[1] ?? SECTIONS[0][1];
+    sections.find(([id]) => id === section)?.[1] ?? SECTIONS[0][1];
 
   return (
     <div className="space-y-5">
@@ -108,7 +111,7 @@ export function SettingsPage() {
             aria-label="Settings"
             className="bg-card shadow-card rounded-panel p-2"
           >
-            {SECTIONS.map(([id, label]) => (
+            {sections.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
