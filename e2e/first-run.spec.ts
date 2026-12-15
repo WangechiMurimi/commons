@@ -27,6 +27,31 @@ test("a brand-new account is walked through spaces and saving", async ({
     page.getByRole("link", { name: /^Create your first space\s*, done$/ }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Try the deck" })).toBeVisible();
+
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Save a link", exact: true })
+    .click();
+  await page
+    .getByRole("textbox", { name: "Link" })
+    .fill("https://www.youtube.com/watch?v=slow-design");
+  // The radio is screen-reader-only inside its label, so click the visible name.
+  await page
+    .getByRole("group", { name: "Space" })
+    .getByText("Reading", { exact: true })
+    .click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved to Reading")).toBeVisible();
+
+  await page.getByRole("link", { name: "Go to Reading" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Later" }).click();
+
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Spaces", exact: true })
+    .click();
+  await expect(page.getByRole("heading", { name: "My spaces" })).toBeVisible();
+  await expect(welcome(page)).toHaveCount(0);
 });
 
 test("skipping hides the checklist", async ({ page }) => {
