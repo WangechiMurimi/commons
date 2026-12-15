@@ -5,23 +5,27 @@ import type { ComponentProps } from "react";
 import type { AppProviders } from "./providers";
 import { createAppRepositories } from "./repositories";
 
-type RepositoryProp = Extract<
-  keyof ComponentProps<typeof AppProviders>,
-  `${string}Repository`
+// Only props named `...Repository` are checked. Auth is left out: main.tsx
+// builds it with createAppAuthRepository, covered by auth-repository.test.ts.
+type RepositoryProp = Exclude<
+  Extract<keyof ComponentProps<typeof AppProviders>, `${string}Repository`>,
+  "authRepository"
 >;
 
 // A Record, so a repository prop added to AppProviders fails typecheck until it
 // is listed here, and fails the test below until Supabase supplies it or it is
-// marked in-memory on purpose.
-const REPOSITORY_SOURCES: Record<RepositoryProp, "supabase" | "in-memory"> = {
-  authRepository: "in-memory", // built separately by createAppAuthRepository
+// marked as not backed by Supabase on purpose.
+const REPOSITORY_SOURCES: Record<
+  RepositoryProp,
+  "supabase" | "in-memory" | "local"
+> = {
   captureRepository: "supabase",
   spacesRepository: "supabase",
   spaceNotesRepository: "supabase",
   itemsRepository: "supabase",
   sharingRepository: "supabase",
   feedsRepository: "in-memory",
-  onboardingRepository: "in-memory",
+  onboardingRepository: "local", // localStorage once a real account signs in
 };
 
 const SESSION = {
@@ -117,6 +121,9 @@ describe("createAppRepositories", () => {
     expect(String(fetch.mock.calls[0]?.[0])).toContain(
       "/functions/v1/save-item",
     );
+    expect(
+      new Headers(fetch.mock.calls[0]?.[1]?.headers).get("authorization"),
+    ).toBe("Bearer user-jwt");
   });
 
   it("supplies every repository AppProviders takes, unless it is in-memory on purpose", () => {
