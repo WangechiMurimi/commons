@@ -1,5 +1,7 @@
 import { ArrowLeftRight, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useAuthRepository } from "@/features/auth/use-auth";
+import { useSession } from "@/features/auth/use-session";
 import type { Item } from "@/features/items/item-schema";
 import { SHELF_SIZE } from "@/features/items/rules";
 import type { Space } from "@/features/spaces/space-schema";
@@ -71,6 +73,12 @@ export function SpaceNotesPanel({
   const sending = useRef(false);
   const mounted = useRef(true);
   const { keep } = useFailedNoteSlot();
+  const auth = useAuthRepository("SpaceNotesPanel");
+  const userId = useRef<string | null>(null);
+  const { session } = useSession();
+  useEffect(() => {
+    userId.current = session?.userId ?? null;
+  }, [session]);
   const flush = useCallback(
     async function send() {
       clearTimeout(timer.current);
@@ -78,6 +86,7 @@ export function SpaceNotesPanel({
       const body = latest.current;
       if (body === null || !SpaceNoteBodySchema.safeParse(body).success) return;
       sending.current = true;
+      const startedAs = userId.current;
       // Recorded before sending: the hook writes the saved note to the cache first, and a render
       // between that and any later bookkeeping would take the user's own typing for an entry.
       setOwnSave(body);
@@ -93,18 +102,20 @@ export function SpaceNotesPanel({
         setOwnSave(null);
         // Nothing on screen will show this failure once the space has been left.
         if (!mounted.current) {
-          keep({
-            spaceId: space.id,
-            spaceName: space.name,
-            text: latest.current ?? body,
-          });
+          const text = latest.current ?? body;
+          // The session can end while the save is in flight (it expired, say) and another account
+          // sign in on this tab. The text is the first user's, so the next one must not see it.
+          const now = await auth.getSession().catch(() => null);
+          if (startedAs !== null && now?.userId === startedAs) {
+            keep({ spaceId: space.id, spaceName: space.name, text });
+          }
         }
       } finally {
         sending.current = false;
         if (latest.current !== null && latest.current !== body) void send();
       }
     },
-    [mutateAsync, keep, space.id, space.name],
+    [mutateAsync, keep, auth, space.id, space.name],
   );
 
   // Leaving the space within the debounce window must not lose the last words.
