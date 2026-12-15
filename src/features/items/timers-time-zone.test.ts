@@ -81,7 +81,6 @@ describe.each(ZONES)("in $zone", ({ zone, change }) => {
       source: "RSS",
       kind: "article",
       meta: "",
-      note: "",
     });
     const expiresMs = Date.parse(saved.expiresAt);
     expect(expiresMs - clock.getTime()).toBe(ITEM_TIMER_DAYS * DAY_MS);
