@@ -18,7 +18,7 @@
 - Components → hooks → repository. Never touch `localStorage` from a component.
 - `localStorage` is untrusted: parse what it returns with Zod, and treat a throw or a bad value as "no state yet".
 - Styling uses `@theme` tokens only. Interactive controls are at least `min-h-11`; the root font size is 87.5% (PR #137), so `h-6` is 21 px.
-- Out of bounds: `src/features/deck/**` and `SpacePage.tsx` (#123), and query and polling settings (#57). `providers.tsx` gets one prop plus a default, nothing else.
+- Out of bounds: `src/features/deck/**` and `SpacePage.tsx` (#123), and query and polling settings (#57). `providers.tsx` gets one prop plus a default (Task 1) and the empty-demo check on the defaults (Task 5), nothing else.
 - Copy is fixed: heading "Welcome to Commons", lead "Three steps to get going.", button "Skip for now", steps "Create your first space" / "Save a link" / "Try the deck", with the hints from the spec.
 
 ## Review Focus
@@ -128,7 +128,30 @@ Markup: a `<section aria-labelledby>` with `<h2>` "Welcome to Commons", the lead
 - [ ] **Step 2: Run** `pnpm format:check`. Expected: PASS.
 - [ ] **Step 3: Commit** `docs(prd): add the first-run checklist under ACC-1 (#135)`.
 
+### Task 5: Empty demo and the end-to-end journey
+
+**Files:**
+
+- Modify: `src/app/providers.tsx` (default repositories only)
+- Create: `e2e/first-run.spec.ts`
+- Modify: `e2e/a11y.spec.ts` only if its page list is the established place for axe states. Otherwise keep axe in `first-run.spec.ts`.
+
+**Interfaces:**
+
+- Consumes: Tasks 1–3.
+- Produces: `isEmptyDemo(search: string): boolean` in `src/app/demo-mode.ts`, true when `new URLSearchParams(search).get("demo") === "empty"`. Read once from `window.location.search` when the default repositories are created. When it's true, the default in-memory spaces, space notes and items repositories get no seed, and the default onboarding repository is in-memory, so no stale browser state leaks in. It changes defaults only: passed-in repositories (the Supabase build, tests) are untouched. Wangechi chose this (option a); a second empty demo account (option b) may replace it once Supabase is configured.
+
+- [ ] **Step 1: Write** `src/app/demo-mode.test.ts`: `isEmptyDemo("?demo=empty")` is true; `""`, `"?demo=full"` and `"?x=empty"` are false.
+- [ ] **Step 2: Write** `e2e/first-run.spec.ts`:
+  - `test("a brand-new account is walked through spaces and saving")`: `goto("/?demo=empty")` at 360×780. "Welcome to Commons" is visible. Follow "Create your first space" and create a space named "Reading". Return via the Spaces tab: the step is named "Create your first space, done", and "Try the deck" is now a link. The in-memory state lives in memory, so navigate in-app and don't reload.
+  - `test("skipping hides the checklist")`: `goto("/?demo=empty")`, click "Skip for now", and the heading is gone.
+  - `test("the checklist has no axe violations")` at 1280×800 and at 360×780: `goto("/?demo=empty")`, wait for the heading, then `AxeBuilder.analyze()` with no violations.
+- [ ] **Step 3: Run** `pnpm exec vitest run src/app/demo-mode.test.ts`. Expected: FAIL.
+- [ ] **Step 4: Implement** `isEmptyDemo` and use it in `AppProviders`' default `useState` initialisers.
+- [ ] **Step 5: Run** `pnpm test`, then `pnpm e2e`, but only after checking that port 4173 is free. Expected: all PASS.
+- [ ] **Step 6: Commit** `feat(app): open the demo empty with ?demo=empty, and cover the first run end to end (#135)`.
+
 ### Held until #123 merges (not in this run)
 
 - Call `useMarkOnboarding({ step: "deckTried" })` from SpacePage's release, later and open handlers.
-- Playwright journey and axe on the checklist state at desktop and 360 px. They need the in-memory build to start empty (see the handoff question).
+- The step-3 part of the journey (open a card in the space, back home, step 3 is done, the checklist is gone).
