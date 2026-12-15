@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +16,8 @@ export function FirstRunChecklist({
   firstSpaceId: string | undefined;
   onSkip: () => void;
 }) {
+  const baseId = useId();
+  const headingId = `${baseId}-heading`;
   const rows = [
     {
       label: "Create your first space",
@@ -38,10 +41,10 @@ export function FirstRunChecklist({
 
   return (
     <section
-      aria-labelledby="first-run-heading"
+      aria-labelledby={headingId}
       className="bg-card border-line rounded-panel mb-5 border p-4"
     >
-      <h2 id="first-run-heading" className="font-heading text-title-sm">
+      <h2 id={headingId} className="font-heading text-title-sm">
         Welcome to Commons
       </h2>
       <p className="text-muted-foreground mb-3">Three steps to get going.</p>
@@ -58,21 +61,34 @@ export function FirstRunChecklist({
               {row.done ? "✓" : index + 1}
             </span>
           );
+          const hintId = `${baseId}-${index}-hint`;
           return (
             <li key={row.label}>
               {row.to === undefined ? (
-                <span className={cn(LINK_CLASS, "text-muted-foreground")}>
-                  {marker}
-                  {row.label}
-                </span>
-              ) : (
-                <Link to={row.to} className={cn(LINK_CLASS, "text-link")}>
+                <span
+                  aria-describedby={hintId}
+                  className={cn(LINK_CLASS, "text-muted-foreground")}
+                >
                   {marker}
                   {row.label}
                   {row.done && <span className="sr-only">, done</span>}
+                </span>
+              ) : (
+                // An sr-only child of this flex link becomes a flex item, and Chromium
+                // then puts a space before the comma; aria-label avoids that.
+                <Link
+                  to={row.to}
+                  aria-label={row.done ? `${row.label}, done` : undefined}
+                  aria-describedby={hintId}
+                  className={cn(LINK_CLASS, "text-link")}
+                >
+                  {marker}
+                  {row.label}
                 </Link>
               )}
-              <p className="text-muted-foreground ml-8.5 text-sm">{row.hint}</p>
+              <p id={hintId} className="text-muted-foreground ml-8.5 text-sm">
+                {row.hint}
+              </p>
             </li>
           );
         })}
