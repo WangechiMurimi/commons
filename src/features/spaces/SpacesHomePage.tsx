@@ -1,6 +1,8 @@
 import { Link, Navigate } from "react-router";
 import { PERSONAL_CAPACITY, SHELF_SIZE } from "@/features/items/rules";
 import { useItems } from "@/features/items/use-items";
+import { FirstRunChecklist } from "@/features/onboarding/FirstRunChecklist";
+import { useFirstRun } from "@/features/onboarding/use-first-run";
 import { Workspace } from "@/features/shell/AppShell";
 import { DESKTOP_QUERY, useMediaQuery } from "@/features/shell/use-media-query";
 import { usePageTitle } from "@/lib/use-page-title";
@@ -20,8 +22,13 @@ export function SpacesHomePage() {
   const spaces = spacesQuery.data ?? [];
   const items = useItems().data ?? [];
 
+  const firstRun = useFirstRun();
+
   const first = spaces[0];
-  if (isDesktop && first) return <Navigate to={`/s/${first.id}`} replace />;
+  if (firstRun.status === "loading") return null;
+  if (isDesktop && first && firstRun.status === "hidden") {
+    return <Navigate to={`/s/${first.id}`} replace />;
+  }
 
   const personal = spaces.filter((s) => !s.shared);
   const shared = spaces.filter((s) => s.shared);
@@ -36,9 +43,19 @@ export function SpacesHomePage() {
         {personalSlotsUsed(items, spaces)} of {PERSONAL_CAPACITY} slots in use
       </p>
 
-      {spacesQuery.isSuccess && spaces.length === 0 && (
-        <p className="text-muted-foreground">No spaces yet.</p>
+      {firstRun.status === "show" && (
+        <FirstRunChecklist
+          steps={firstRun.steps}
+          firstSpaceId={first?.id}
+          onSkip={firstRun.skip}
+        />
       )}
+
+      {firstRun.status === "hidden" &&
+        spacesQuery.isSuccess &&
+        spaces.length === 0 && (
+          <p className="text-muted-foreground">No spaces yet.</p>
+        )}
 
       <ul className="grid grid-cols-2 gap-3">
         {personal.map((space) => {
