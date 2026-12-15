@@ -13,7 +13,6 @@ import { FeedsRepositoryContext } from "@/features/feeds/use-feeds";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { ItemsRepositoryContext } from "@/features/items/use-items";
-import { createLocalStorageOnboardingRepository } from "@/features/onboarding/onboarding-repository";
 import type { OnboardingRepository } from "@/features/onboarding/onboarding-repository";
 import { OnboardingRepositoryContext } from "@/features/onboarding/use-onboarding";
 import type { SharingRepository } from "@/features/sharing/sharing-repository";
@@ -25,6 +24,7 @@ import { createInMemorySpacesRepository } from "@/features/spaces/spaces-reposit
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
 import { DEMO_ITEMS, DEMO_SPACE_NOTES, DEMO_SPACES } from "./demo-data";
+import { createDefaultOnboardingRepository, isEmptyDemo } from "./demo-mode";
 import { createDemoSharingRepository } from "./demo-sharing";
 
 // The in-memory fallback's account, used when Supabase isn't configured (tests,
@@ -62,18 +62,23 @@ export function AppProviders({
   queryClient?: QueryClient;
 }) {
   const [defaultClient] = useState(() => new QueryClient());
+  const [emptyDemo] = useState(() => isEmptyDemo(window.location.search));
   const [defaultSpaces] = useState(() =>
-    createInMemorySpacesRepository({ seed: DEMO_SPACES }),
+    createInMemorySpacesRepository({
+      seed: emptyDemo ? undefined : DEMO_SPACES,
+    }),
   );
   const [defaultSpaceNotes] = useState(() =>
-    createInMemorySpaceNotesRepository({ seed: DEMO_SPACE_NOTES }),
+    createInMemorySpaceNotesRepository({
+      seed: emptyDemo ? undefined : DEMO_SPACE_NOTES,
+    }),
   );
   const [defaultItems] = useState(() =>
-    createInMemoryItemsRepository({ seed: DEMO_ITEMS }),
+    createInMemoryItemsRepository({ seed: emptyDemo ? undefined : DEMO_ITEMS }),
   );
   const [defaultFeeds] = useState(() => createInMemoryFeedsRepository());
   const [defaultOnboarding] = useState(() =>
-    createLocalStorageOnboardingRepository({ storage: localStorage }),
+    createDefaultOnboardingRepository(emptyDemo),
   );
   // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
   const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
