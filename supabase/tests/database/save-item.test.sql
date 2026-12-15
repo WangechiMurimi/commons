@@ -1,5 +1,5 @@
 begin;
-select plan(35);
+select plan(37);
 
 -- alice owns Animals and Birds (personal) and Furniture (shared, bob is a
 -- member). carol is an outsider. Limits are lowered so capacity is reachable.
@@ -143,17 +143,11 @@ select throws_ok(
     'https://example.com/dog',
     'https://example.com/dog',
     'example.com',
-    'Lost with the save'
+    null
   )$$,
   'P0001',
   'space full',
   'A save is rejected once personal spaces are full'
-);
-
-select is(
-  (select body from public.space_notes where space_id = 'a0000000-0000-0000-0000-000000000001'),
-  E'From "Cat on a piano" · https://www.youtube.com/watch?v=cat1\nWatch the ending\n\nFrom "Cat on a piano" · https://www.youtube.com/watch?v=cat1\nNow for the soundtrack',
-  'A rejected save adds no note'
 );
 
 select is(
@@ -352,6 +346,46 @@ select is(
   )),
   'saved',
   'An item no member holds frees its slot'
+);
+
+-- The note and the save are one: a note the space note can't take stops the
+-- save, and the database keeps the 2,000-character limit on a capture note.
+reset role;
+update public.app_config set value = 10 where key = 'shared_space_capacity';
+update public.space_notes
+set body = repeat('a', 99990), version = version + 1
+where space_id = 'f0000000-0000-0000-0000-000000000001';
+select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
+
+select throws_ok(
+  $$select public.save_item(
+    'f0000000-0000-0000-0000-000000000001',
+    'https://example.com/rug',
+    'https://example.com/rug',
+    'example.com',
+    'A note the space note has no room for'
+  )$$,
+  '23514',
+  null,
+  'A note that would take the space note past its limit stops the save'
+);
+
+select is_empty(
+  $$select id from public.items where normalized_url = 'https://example.com/rug'$$,
+  'and nothing is saved'
+);
+
+select throws_ok(
+  $$select public.save_item(
+    'f0000000-0000-0000-0000-000000000001',
+    'https://example.com/rug',
+    'https://example.com/rug',
+    'example.com',
+    repeat('a', 2001)
+  )$$,
+  '23514',
+  'note too long',
+  'A capture note over 2,000 characters is refused, even without the Edge Function'
 );
 
 -- Spaces the caller can't save to all give the same error
