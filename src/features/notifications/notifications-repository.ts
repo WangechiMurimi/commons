@@ -23,16 +23,31 @@ export interface NotificationsRepository {
   update(patch: NotificationPrefsPatch): Promise<NotificationPrefs>;
 }
 
-export function createInMemoryNotificationsRepository(): NotificationsRepository {
-  let prefs = DEFAULT_NOTIFICATION_PREFS;
+/**
+ * `userId` keys the switches by account, so signing in as someone else on the
+ * same page never shows the previous user's choices. `null` means signed out.
+ */
+export function createInMemoryNotificationsRepository(
+  opts: { userId?: () => Promise<string | null> } = {},
+): NotificationsRepository {
+  const userId = opts.userId ?? (async () => "demo");
+  const byUser = new Map<string, NotificationPrefs>();
 
   return {
     async get() {
-      return prefs;
+      const id = await userId();
+      return (id && byUser.get(id)) || DEFAULT_NOTIFICATION_PREFS;
     },
     async update(patch) {
-      prefs = { ...prefs, ...NotificationPrefsPatchSchema.parse(patch) };
-      return prefs;
+      const parsed = NotificationPrefsPatchSchema.parse(patch);
+      const id = await userId();
+      if (!id) throw new Error("Not signed in");
+      const next = {
+        ...(byUser.get(id) ?? DEFAULT_NOTIFICATION_PREFS),
+        ...parsed,
+      };
+      byUser.set(id, next);
+      return next;
     },
   };
 }
