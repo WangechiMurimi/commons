@@ -35,6 +35,9 @@ function expandVariables(command) {
     );
 }
 
+// Returns the body files named in the command, readable or not. A path the hook
+// can't resolve (such as "$TMPDIR/pr.md", whose value the hook doesn't know) is
+// returned too, so the caller refuses it rather than posting it unchecked.
 function bodyFiles(command, cwd) {
   const expand = expandVariables(command);
   const files = [];
@@ -46,8 +49,7 @@ function bodyFiles(command, cwd) {
     for (const [, a, b, c] of command.matchAll(pattern)) {
       const raw = expand(a ?? b ?? c ?? "");
       if (!raw || raw === "-") continue;
-      const path = isAbsolute(raw) ? raw : resolve(cwd, raw);
-      if (existsSync(path)) files.push(path);
+      files.push(isAbsolute(raw) ? raw : resolve(cwd, raw));
     }
   }
   return files;
@@ -71,6 +73,12 @@ if (typeof command !== "string" || !PUBLISHES.test(command)) process.exit(0);
 
 const texts = [command];
 for (const file of bodyFiles(command, input.cwd ?? process.cwd())) {
+  if (!existsSync(file)) {
+    deny(
+      `Refused: couldn't read the body file "${file}" to check it. Pass an absolute path, without shell variables the hook can't expand.`,
+    );
+    process.exit(0);
+  }
   texts.push(readFileSync(file, "utf8"));
 }
 const text = texts.join("\n");
