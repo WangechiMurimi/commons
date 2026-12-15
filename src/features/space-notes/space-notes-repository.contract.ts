@@ -1,71 +1,112 @@
 import { ZodError } from "zod";
 import { SPACE_NOTE_MAX } from "./space-note-schema";
+import { SpaceNoteConflictError } from "./space-notes-repository";
 import type { SpaceNotesRepository } from "./space-notes-repository";
 
-const SPACE_A = "3f0c9a52-7d1e-4b8a-9c2f-1a2b3c4d5e6f";
-const SPACE_B = "8b7e1f2a-3c4d-4e5f-9a0b-1c2d3e4f5a6b";
+export type SpaceNotesContractSubject = {
+  repository: SpaceNotesRepository;
+  /** Two spaces the caller can write in. Their notes may already hold text. */
+  spaceA: string;
+  spaceB: string;
+  cleanup?: () => Promise<void>;
+};
 
+const isTimestamp = (value: string) => !Number.isNaN(Date.parse(value));
+
+// Every SpaceNotesRepository implementation runs this suite (AGENTS.md, Testing).
 export function describeSpaceNotesRepositoryContract(
   name: string,
-  makeRepository: (opts: { now: () => Date }) => SpaceNotesRepository,
+  setup: () => Promise<SpaceNotesContractSubject>,
 ) {
   describe(`${name} (space notes contract)`, () => {
-    const now = new Date("2026-12-11T09:00:00.000Z");
-    const make = () => makeRepository({ now: () => now });
+    let repo: SpaceNotesRepository;
+    let A: string;
+    let B: string;
+    let cleanup: (() => Promise<void>) | undefined;
 
-    it("returns null for a space with no note yet", async () => {
-      expect(await make().get(SPACE_A)).toBeNull();
+    beforeEach(async () => {
+      ({ repository: repo, spaceA: A, spaceB: B, cleanup } = await setup());
     });
 
-    it("saves a note with the time it was saved", async () => {
-      const repo = make();
-      const saved = await repo.save(SPACE_A, "First thought");
-      expect(saved).toEqual({
-        spaceId: SPACE_A,
+    afterEach(async () => {
+      await cleanup?.();
+    });
+
+    /** Empties a note through the repository and returns its version, so a test starts from a blank note. */
+    async function blank(spaceId: string) {
+      const version = (await repo.get(spaceId))?.version ?? 0;
+      return (await repo.save(spaceId, "", version)).version;
+    }
+
+    it("saves a note and reads it back", async () => {
+      const v = await blank(A);
+      const saved = await repo.save(A, "First thought", v);
+      expect(saved).toMatchObject({
+        spaceId: A,
         body: "First thought",
-        updatedAt: now.toISOString(),
-        version: 1,
+        version: v + 1,
       });
-      expect(await repo.get(SPACE_A)).toEqual(saved);
+      expect(isTimestamp(saved.updatedAt)).toBe(true);
+      expect(await repo.get(A)).toEqual(saved);
     });
 
     it("replaces the note on a later save", async () => {
-      const repo = make();
-      await repo.save(SPACE_A, "Draft");
-      await repo.save(SPACE_A, "Draft, revised");
-      expect((await repo.get(SPACE_A))?.body).toBe("Draft, revised");
+      const v = await blank(A);
+      await repo.save(A, "Draft", v);
+      await repo.save(A, "Draft, revised", v + 1);
+      expect((await repo.get(A))?.body).toBe("Draft, revised");
     });
 
     it("raises the version by one on every save and append, so replies can be put in order", async () => {
-      const repo = make();
+      const v = await blank(A);
       const entry = { text: "Why", title: "T", url: "https://example.com/a" };
-      expect((await repo.save(SPACE_A, "One")).version).toBe(1);
-      expect((await repo.save(SPACE_A, "Two")).version).toBe(2);
-      expect((await repo.append(SPACE_A, entry)).version).toBe(3);
-      expect((await repo.get(SPACE_A))?.version).toBe(3);
-      expect((await repo.save(SPACE_B, "Other")).version).toBe(1);
+      expect((await repo.save(A, "One", v)).version).toBe(v + 1);
+      expect((await repo.save(A, "Two", v + 1)).version).toBe(v + 2);
+      expect((await repo.append(A, entry)).version).toBe(v + 3);
+      expect((await repo.get(A))?.version).toBe(v + 3);
     });
 
     it("keeps each space's note separate", async () => {
-      const repo = make();
-      await repo.save(SPACE_A, "About A");
-      expect(await repo.get(SPACE_B)).toBeNull();
+      const v = await blank(A);
+      await blank(B);
+      await repo.save(A, "About A", v);
+      expect((await repo.get(B))?.body).toBe("");
     });
 
     it("rejects a note that is too long and keeps the old one", async () => {
-      const repo = make();
-      await repo.save(SPACE_A, "Kept");
+      const v = await blank(A);
+      await repo.save(A, "Kept", v);
       await expect(
-        repo.save(SPACE_A, "a".repeat(100_001)),
+        repo.save(A, "a".repeat(SPACE_NOTE_MAX + 1), v + 1),
       ).rejects.toBeInstanceOf(ZodError);
-      expect((await repo.get(SPACE_A))?.body).toBe("Kept");
+      expect((await repo.get(A))?.body).toBe("Kept");
     });
 
-    it("removes a space's note", async () => {
-      const repo = make();
-      await repo.save(SPACE_A, "Gone soon");
-      await repo.remove(SPACE_A);
-      expect(await repo.get(SPACE_A)).toBeNull();
+    describe("a save from a version that is no longer current (#141)", () => {
+      it("is refused after another save, and the note stays as it was", async () => {
+        const v = await blank(A);
+        await repo.save(A, "Theirs", v);
+        await expect(repo.save(A, "Mine", v)).rejects.toBeInstanceOf(
+          SpaceNoteConflictError,
+        );
+        expect(await repo.get(A)).toMatchObject({
+          body: "Theirs",
+          version: v + 1,
+        });
+      });
+
+      it("is refused after an entry was appended, so the entry isn't lost", async () => {
+        const v = await blank(A);
+        const appended = await repo.append(A, {
+          text: "Keep me",
+          title: "Card",
+          url: "https://example.com/card",
+        });
+        await expect(repo.save(A, "Typed before it", v)).rejects.toBeInstanceOf(
+          SpaceNoteConflictError,
+        );
+        expect(await repo.get(A)).toEqual(appended);
+      });
     });
 
     describe("append", () => {
@@ -76,21 +117,20 @@ export function describeSpaceNotesRepositoryContract(
       };
       const header = 'From "The art of slowing down" · https://example.com/a';
 
-      it("starts the note with the entry when there is none", async () => {
-        const repo = make();
-        const saved = await repo.append(SPACE_A, entry);
-        expect(saved).toEqual({
-          spaceId: SPACE_A,
+      it("starts the note with the entry when it is empty", async () => {
+        const v = await blank(A);
+        const saved = await repo.append(A, entry);
+        expect(saved).toMatchObject({
+          spaceId: A,
           body: `${header}\n${entry.text}`,
-          updatedAt: now.toISOString(),
-          version: 1,
+          version: v + 1,
         });
-        expect(await repo.get(SPACE_A)).toEqual(saved);
+        expect(await repo.get(A)).toEqual(saved);
       });
 
       it("names the writer in the header when the entry has an author", async () => {
-        const repo = make();
-        const saved = await repo.append(SPACE_A, {
+        await blank(A);
+        const saved = await repo.append(A, {
           ...entry,
           author: "Wangechi",
         });
@@ -98,8 +138,8 @@ export function describeSpaceNotesRepositoryContract(
       });
 
       it("keeps a writer's quote or line break from reshaping the header", async () => {
-        const repo = make();
-        const saved = await repo.append(SPACE_A, {
+        await blank(A);
+        const saved = await repo.append(A, {
           ...entry,
           author: 'Wan\n"gechi"',
         });
@@ -109,16 +149,16 @@ export function describeSpaceNotesRepositoryContract(
       });
 
       it("adds the entry after what is already written, after a blank line", async () => {
-        const repo = make();
-        await repo.save(SPACE_A, "My own thoughts.");
-        const saved = await repo.append(SPACE_A, entry);
+        const v = await blank(A);
+        await repo.save(A, "My own thoughts.", v);
+        const saved = await repo.append(A, entry);
         expect(saved.body).toBe(`My own thoughts.\n\n${header}\n${entry.text}`);
       });
 
       it("adds entries in the order they were made", async () => {
-        const repo = make();
-        await repo.append(SPACE_A, entry);
-        const saved = await repo.append(SPACE_A, {
+        await blank(A);
+        await repo.append(A, entry);
+        const saved = await repo.append(A, {
           text: "Second",
           title: "Other",
           url: "https://example.com/b",
@@ -129,7 +169,8 @@ export function describeSpaceNotesRepositoryContract(
       });
 
       it("trims the text", async () => {
-        const saved = await make().append(SPACE_A, {
+        await blank(A);
+        const saved = await repo.append(A, {
           ...entry,
           text: `  ${entry.text}\n\n`,
         });
@@ -137,28 +178,27 @@ export function describeSpaceNotesRepositoryContract(
       });
 
       it("leaves other spaces alone", async () => {
-        const repo = make();
-        await repo.append(SPACE_A, entry);
-        expect(await repo.get(SPACE_B)).toBeNull();
+        await blank(A);
+        await blank(B);
+        await repo.append(A, entry);
+        expect((await repo.get(B))?.body).toBe("");
       });
 
       it("rejects a blank entry and keeps the note", async () => {
-        const repo = make();
-        await repo.save(SPACE_A, "Kept");
+        const v = await blank(A);
+        await repo.save(A, "Kept", v);
         await expect(
-          repo.append(SPACE_A, { ...entry, text: "  \n" }),
+          repo.append(A, { ...entry, text: "  \n" }),
         ).rejects.toBeInstanceOf(ZodError);
-        expect((await repo.get(SPACE_A))?.body).toBe("Kept");
+        expect((await repo.get(A))?.body).toBe("Kept");
       });
 
       it("rejects an entry that would take the note past its limit, and keeps the note", async () => {
-        const repo = make();
+        const v = await blank(A);
         const nearlyFull = "a".repeat(SPACE_NOTE_MAX - 10);
-        await repo.save(SPACE_A, nearlyFull);
-        await expect(repo.append(SPACE_A, entry)).rejects.toBeInstanceOf(
-          ZodError,
-        );
-        expect((await repo.get(SPACE_A))?.body).toBe(nearlyFull);
+        await repo.save(A, nearlyFull, v);
+        await expect(repo.append(A, entry)).rejects.toBeInstanceOf(ZodError);
+        expect((await repo.get(A))?.body).toBe(nearlyFull);
       });
     });
   });

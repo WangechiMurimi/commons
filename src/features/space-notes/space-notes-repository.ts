@@ -3,11 +3,31 @@ import type { NoteEntry } from "./note-entry";
 import { SpaceNoteBodySchema } from "./space-note-schema";
 import type { SpaceNote } from "./space-note-schema";
 
+/**
+ * The note changed since the version a save started from, by another member's save or by an
+ * entry appended from a card, so the save was refused rather than overwrite it (#141).
+ */
+export class SpaceNoteConflictError extends Error {
+  constructor() {
+    super("The space note changed since it was read");
+    this.name = "SpaceNoteConflictError";
+  }
+}
+
 export interface SpaceNotesRepository {
-  /** Null until the space's note is first saved. */
+  /** Null until the space has a note. */
   get(spaceId: string): Promise<SpaceNote | null>;
-  /** Replaces the whole note. Throws ZodError on an invalid body. */
-  save(spaceId: string, body: string): Promise<SpaceNote>;
+  /**
+   * Replaces the whole note, if it is still at `expectedVersion`: the version the text was
+   * based on, 0 when `get` gave null. Otherwise throws SpaceNoteConflictError and changes
+   * nothing, so a stale autosave can't drop entries added meanwhile. Throws ZodError on an
+   * invalid body.
+   */
+  save(
+    spaceId: string,
+    body: string,
+    expectedVersion: number,
+  ): Promise<SpaceNote>;
   /**
    * Adds one entry after what is written, after a blank line, headed with the item's title
    * and link (formatNoteEntry), and returns the saved note. Trims the text; throws ZodError
@@ -29,8 +49,6 @@ export interface SpaceNotesRepository {
    * the app orders replies by it, never by `updated_at` (`now()` is the transaction's start).
    */
   append(spaceId: string, entry: NoteEntry): Promise<SpaceNote>;
-  /** Drops the note of a deleted space. */
-  remove(spaceId: string): Promise<void>;
 }
 
 export function createInMemorySpaceNotesRepository(
@@ -39,7 +57,7 @@ export function createInMemorySpaceNotesRepository(
   const now = opts.now ?? (() => new Date());
   const notes = new Map(opts.seed?.map((note) => [note.spaceId, note]));
 
-  async function save(spaceId: string, body: string) {
+  function write(spaceId: string, body: string) {
     const note: SpaceNote = {
       spaceId,
       body: SpaceNoteBodySchema.parse(body),
@@ -54,17 +72,19 @@ export function createInMemorySpaceNotesRepository(
     async get(spaceId) {
       return notes.get(spaceId) ?? null;
     },
-    save,
+    async save(spaceId, body, expectedVersion) {
+      if ((notes.get(spaceId)?.version ?? 0) !== expectedVersion) {
+        throw new SpaceNoteConflictError();
+      }
+      return write(spaceId, body);
+    },
     async append(spaceId, entry) {
       const formatted = formatNoteEntry(NoteEntrySchema.parse(entry));
       const existing = notes.get(spaceId)?.body ?? "";
-      return save(
+      return write(
         spaceId,
         existing.trim() ? `${existing}\n\n${formatted}` : formatted,
       );
-    },
-    async remove(spaceId) {
-      notes.delete(spaceId);
     },
   };
 }

@@ -39,7 +39,12 @@ describe("writing a saved note to the cache", () => {
       ),
     );
 
-    await act(() => result.current.saved.mutateAsync("reply"));
+    await act(() =>
+      result.current.saved.mutateAsync({
+        body: "reply",
+        expectedVersion: cachedVersion,
+      }),
+    );
 
     await waitFor(() => expect(result.current.saved.isSuccess).toBe(true));
     return result.current.client.getQueryData<SpaceNote>([

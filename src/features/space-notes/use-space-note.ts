@@ -33,7 +33,14 @@ export function useSaveSpaceNote(spaceId: string) {
   const repository = useSpaceNotesRepository();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: string) => repository.save(spaceId, body),
+    mutationFn: ({
+      body,
+      expectedVersion,
+    }: {
+      body: string;
+      /** The version the text was based on; a newer note refuses the save (#141). */
+      expectedVersion: number;
+    }) => repository.save(spaceId, body, expectedVersion),
     // Write the saved note straight into the cache: refetching mid-typing could overwrite the draft.
     onSuccess: (note) =>
       queryClient.setQueryData<SpaceNote | null>(
