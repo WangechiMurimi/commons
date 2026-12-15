@@ -15,11 +15,20 @@ export function describeOnboardingRepositoryContract(
       expect(await repo.get(U1)).toEqual(EMPTY_ONBOARDING);
     });
 
-    it("records each step once, with the time", async () => {
-      const repo = makeRepository({ now: () => new Date(NOW) });
-      const expected = { startedAt: NOW, deckTriedAt: null, finishedAt: null };
-      expect(await repo.markStarted(U1)).toEqual(expected);
-      expect(await repo.get(U1)).toEqual(expected);
+    it.each([
+      ["markStarted", "startedAt"],
+      ["markDeckTried", "deckTriedAt"],
+      ["markFinished", "finishedAt"],
+    ] as const)("records %s once, with the time", async (method, field) => {
+      let current = new Date(NOW);
+      const repo = makeRepository({ now: () => current });
+      expect(await repo[method](U1)).toEqual({
+        ...EMPTY_ONBOARDING,
+        [field]: NOW,
+      });
+      current = new Date("2026-12-15T09:00:00.000Z");
+      expect((await repo[method](U1))[field]).toBe(NOW);
+      expect((await repo.get(U1))[field]).toBe(NOW);
     });
 
     it("never overwrites a recorded time", async () => {
