@@ -49,4 +49,19 @@ describe("createAppAuthRepository", () => {
       }),
     );
   });
+
+  it("brings Google sign-in back to the page the user came from", async () => {
+    const client = fakeClient();
+    const oauth = vi.spyOn(client.auth, "signInWithOAuth").mockResolvedValue({
+      data: { provider: "google", url: "https://accounts.google.test" },
+      error: null,
+    });
+    void createAppAuthRepository(client, ORIGIN)?.signInWithGoogle("/settings");
+    await vi.waitFor(() =>
+      expect(oauth).toHaveBeenCalledWith({
+        provider: "google",
+        options: { redirectTo: `${ORIGIN}/settings` },
+      }),
+    );
+  });
 });

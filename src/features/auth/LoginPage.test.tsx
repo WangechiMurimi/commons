@@ -212,15 +212,17 @@ describe("LoginPage authentication states", () => {
 });
 
 describe("LoginPage return path", () => {
-  function renderLoginFrom(state: unknown) {
+  function renderLoginFrom(
+    state: unknown,
+    authRepository: AuthRepository = createInMemoryAuthRepository({
+      accounts,
+    }),
+  ) {
     const queryClient = new QueryClient({
       defaultOptions: { mutations: { retry: false } },
     });
     render(
-      <AppProviders
-        authRepository={createInMemoryAuthRepository({ accounts })}
-        queryClient={queryClient}
-      >
+      <AppProviders authRepository={authRepository} queryClient={queryClient}>
         <MemoryRouter initialEntries={[{ pathname: "/login", state }]}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
@@ -246,6 +248,26 @@ describe("LoginPage return path", () => {
       screen.getByRole("button", { name: "Continue with Google" }),
     );
     expect(await screen.findByText("Settings")).toBeInTheDocument();
+  });
+
+  // On Supabase the page leaves for Google, so the return path has to travel with it.
+  it.each([
+    [
+      "the saved page",
+      { from: "/settings?tab=profile" },
+      "/settings?tab=profile",
+    ],
+    ["home for a foreign URL", { from: "//evil.example" }, "/"],
+    ["home without a saved page", null, "/"],
+  ])("asks Google to come back to %s", async (_, state, expected) => {
+    const user = userEvent.setup();
+    const repository = createInMemoryAuthRepository({ accounts });
+    const google = vi.spyOn(repository, "signInWithGoogle");
+    renderLoginFrom(state, repository);
+    await user.click(
+      screen.getByRole("button", { name: "Continue with Google" }),
+    );
+    expect(google).toHaveBeenCalledWith(expected);
   });
 
   it.each([

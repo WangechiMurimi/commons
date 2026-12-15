@@ -21,7 +21,9 @@ export function useSignIn() {
 
 export function useGoogleSignIn() {
   const repository = useAuthRepository("useGoogleSignIn");
-  return useMutation({ mutationFn: () => repository.signInWithGoogle() });
+  return useMutation({
+    mutationFn: (returnTo?: string) => repository.signInWithGoogle(returnTo),
+  });
 }
 
 export function useSignUp() {

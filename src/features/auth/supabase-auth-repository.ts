@@ -19,6 +19,7 @@ import {
   SignUpSchema,
 } from "./auth-schema";
 import type { Session } from "./auth-schema";
+import { sameOriginPath } from "./return-path";
 
 // Supabase's two ways of saying an email is taken; both become "check your email".
 const TAKEN_EMAIL_CODES = new Set(["user_already_exists", "email_exists"]);
@@ -41,6 +42,22 @@ export type SupabaseAuthOptions = {
   /** The page a password-reset link opens. Supabase's site URL when omitted. */
   passwordResetRedirectTo?: string;
 };
+
+/**
+ * The configured redirect's origin plus the page to return to. Supabase allows
+ * any path on the app's origin, so the path is checked here to stop an open redirect.
+ */
+function googleRedirect(
+  configured: string | undefined,
+  returnTo: string | undefined,
+): string | undefined {
+  if (configured === undefined || returnTo === undefined) return configured;
+  const { origin } = new URL(configured);
+  const url = new URL(sameOriginPath(returnTo, origin), origin);
+  // Supabase returns the session in the fragment, which a hash of ours would clash with.
+  url.hash = "";
+  return url.href;
+}
 
 /** Parsed at the trust boundary; null for a session this app can't use, such as one with no email. */
 function toSession(session: SupabaseSession | null): Session | null {
@@ -88,10 +105,10 @@ export function createSupabaseAuthRepository(
       return session;
     },
 
-    async signInWithGoogle() {
+    async signInWithGoogle(returnTo) {
       const { error } = await client.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: options.redirectTo },
+        options: { redirectTo: googleRedirect(options.redirectTo, returnTo) },
       });
       if (error) throw new Error("Could not sign in with Google");
       // The browser is on its way to Google; the session arrives through

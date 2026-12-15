@@ -23,7 +23,11 @@ type SessionListener = (session: Session | null) => void;
 export interface AuthRepository {
   /** Validates with SignInSchema (throws ZodError); any credential failure throws GENERIC_SIGN_IN_ERROR. */
   signInWithPassword(input: SignIn): Promise<Session>;
-  signInWithGoogle(): Promise<Session>;
+  /**
+   * `returnTo` is the page to land on after Google sends the user back. Only a
+   * same-origin path is followed; anything else comes back home.
+   */
+  signInWithGoogle(returnTo?: string): Promise<Session>;
   /**
    * Validates with SignUpSchema (throws ZodError). Resolves null, with no session,
    * when the email is taken, so sign-up cannot reveal whether an account exists.

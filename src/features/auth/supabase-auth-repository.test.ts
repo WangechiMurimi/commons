@@ -250,6 +250,52 @@ describe("createSupabaseAuthRepository", () => {
       expect(settled).not.toHaveBeenCalled();
     });
 
+    function googleRedirectFor(returnTo: string | undefined, base?: string) {
+      const client = fakeClient();
+      const oauth = vi.spyOn(client.auth, "signInWithOAuth").mockResolvedValue({
+        data: { provider: "google", url: "https://accounts.google.test" },
+        error: null,
+      });
+      void createSupabaseAuthRepository(client, {
+        redirectTo: base,
+      }).signInWithGoogle(returnTo);
+      return vi.waitFor(() => {
+        expect(oauth).toHaveBeenCalled();
+        return oauth.mock.calls[0]?.[0].options?.redirectTo;
+      });
+    }
+
+    it("comes back to the page the user signed in from", async () => {
+      await expect(
+        googleRedirectFor("/spaces/1?view=grid", "https://commons.example/"),
+      ).resolves.toBe("https://commons.example/spaces/1?view=grid");
+    });
+
+    // Supabase returns the session in the fragment, so a hash of our own would clash with it.
+    it("leaves out the return path's hash", async () => {
+      await expect(
+        googleRedirectFor("/settings#profile", "https://commons.example/"),
+      ).resolves.toBe("https://commons.example/settings");
+    });
+
+    it.each([
+      "//evil.example",
+      "/\\evil.example",
+      "/\t/evil.example",
+      "https://evil.example/",
+      "javascript:alert(1)",
+      "//[x",
+      "settings",
+    ])("comes back home rather than following %j", async (returnTo) => {
+      await expect(
+        googleRedirectFor(returnTo, "https://commons.example/"),
+      ).resolves.toBe("https://commons.example/");
+    });
+
+    it("leaves Supabase's site URL in charge when no redirect is configured", async () => {
+      await expect(googleRedirectFor("/settings")).resolves.toBeUndefined();
+    });
+
     it("throws when the redirect can't start", async () => {
       const client = fakeClient();
       vi.spyOn(client.auth, "signInWithOAuth").mockResolvedValue({

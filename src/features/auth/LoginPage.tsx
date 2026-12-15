@@ -106,7 +106,9 @@ export function LoginPage() {
         disabled={busy}
         onClick={() => {
           signIn.reset();
-          googleSignIn.mutate(undefined, { onSuccess: goBack });
+          googleSignIn.mutate(returnPath(location.state), {
+            onSuccess: goBack,
+          });
         }}
         className="h-11 w-full text-base"
       >
