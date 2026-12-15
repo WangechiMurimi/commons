@@ -226,6 +226,18 @@ describe("SpacesHomePage", () => {
     ).toBeInTheDocument();
   });
 
+  it("still redirects on desktop when the finishing write fails", async () => {
+    stubDesktop();
+    const onboardingRepository = {
+      ...createInMemoryOnboardingRepository(),
+      markFinished: () => Promise.reject(new Error("offline")),
+    };
+    await renderAt("/", { onboardingRepository });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Design" }),
+    ).toBeInTheDocument();
+  });
+
   it("renders the page on desktop when spaces fail to load", async () => {
     stubDesktop();
     const spacesRepository = {
