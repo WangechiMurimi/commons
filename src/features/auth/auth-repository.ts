@@ -18,6 +18,12 @@ export const WEAK_PASSWORD_ERROR =
   "That password is too easy to guess. Choose another one";
 export const UPDATE_PASSWORD_ERROR = "Could not update the password";
 
+// The signed-in user's own address, so saying so reveals nothing about others.
+export const SAME_EMAIL_ERROR = "That is already your email";
+// One message for every other failure. A taken address isn't one of them: it
+// resolves like success, so changing the email can't reveal whether an account exists.
+export const UPDATE_EMAIL_ERROR = "Could not change the email. Try again later";
+
 type SessionListener = (session: Session | null) => void;
 
 export interface AuthRepository {
@@ -45,6 +51,15 @@ export interface AuthRepository {
    * UPDATE_PASSWORD_ERROR for anything else, such as no one being signed in.
    */
   updatePassword(password: string): Promise<void>;
+  /**
+   * Asks to change the signed-in user's email. The address changes only once the
+   * user confirms from their inbox (Supabase's secure email change), so the
+   * session keeps the current one until then. Validates with EmailSchema (throws
+   * ZodError). Resolves the same way when the address belongs to another account,
+   * which keeps its own. Throws SAME_EMAIL_ERROR for the current address and
+   * UPDATE_EMAIL_ERROR for anything else, such as no one being signed in.
+   */
+  updateEmail(email: string): Promise<void>;
   /**
    * Whether this session was opened by a password reset link and its new password
    * isn't set yet. Only then may the reset form change the password without the
@@ -140,6 +155,15 @@ export function createInMemoryAuthRepository(
       if (account.password === next) throw new Error(SAME_PASSWORD_ERROR);
       account.password = next;
       recovering = false;
+    },
+    async updateEmail(email) {
+      const next = EmailSchema.parse(email);
+      if (!session) throw new Error(UPDATE_EMAIL_ERROR);
+      if (session.email.toLowerCase() === next.toLowerCase()) {
+        throw new Error(SAME_EMAIL_ERROR);
+      }
+      // Nothing more: there is no inbox here to confirm from, so the change
+      // stays pending, as it would on Supabase until the link is followed.
     },
     async isRecovering() {
       return recovering;

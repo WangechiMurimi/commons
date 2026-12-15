@@ -13,7 +13,9 @@ import type {
 import { ZodError } from "zod";
 import {
   GENERIC_SIGN_IN_ERROR,
+  SAME_EMAIL_ERROR,
   SAME_PASSWORD_ERROR,
+  UPDATE_EMAIL_ERROR,
   UPDATE_PASSWORD_ERROR,
   WEAK_PASSWORD_ERROR,
 } from "./auth-repository";
@@ -456,6 +458,96 @@ describe("createSupabaseAuthRepository", () => {
       const update = vi.spyOn(client.auth, "updateUser");
       await expect(
         createSupabaseAuthRepository(client).updatePassword("short"),
+      ).rejects.toBeInstanceOf(ZodError);
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updateEmail", () => {
+    const NEW_EMAIL = "new-reader@commons.test";
+
+    it("asks Supabase to change the email, returning to the app from the link", async () => {
+      const client = fakeClient();
+      signedInAs(client);
+      const update = vi.spyOn(client.auth, "updateUser").mockResolvedValue({
+        data: { user: user() },
+        error: null,
+      });
+      await createSupabaseAuthRepository(client, {
+        redirectTo: "https://commons.test/",
+      }).updateEmail(` ${NEW_EMAIL} `);
+      expect(update).toHaveBeenCalledWith(
+        { email: NEW_EMAIL },
+        { emailRedirectTo: "https://commons.test/" },
+      );
+    });
+
+    it.each([
+      ["user_already_exists", 422],
+      ["email_exists", 422],
+    ])(
+      "resolves like success when the address is taken (%s)",
+      async (code, status) => {
+        const client = fakeClient();
+        signedInAs(client);
+        vi.spyOn(client.auth, "updateUser").mockResolvedValue({
+          data: { user: null },
+          error: new AuthApiError("Email taken", status, code),
+        });
+        await expect(
+          createSupabaseAuthRepository(client).updateEmail(NEW_EMAIL),
+        ).resolves.toBeUndefined();
+      },
+    );
+
+    it.each([
+      [
+        "an email rate limit",
+        new AuthApiError("Rate limit", 429, "over_email_send_rate_limit"),
+      ],
+      [
+        "an expired session",
+        new AuthApiError("Session expired", 403, "session_expired"),
+      ],
+      ["a network failure", new AuthRetryableFetchError("Failed to fetch", 0)],
+    ])("throws the generic message for %s", async (_, error) => {
+      const client = fakeClient();
+      signedInAs(client);
+      vi.spyOn(client.auth, "updateUser").mockResolvedValue({
+        data: { user: null },
+        error,
+      });
+      await expect(
+        createSupabaseAuthRepository(client).updateEmail(NEW_EMAIL),
+      ).rejects.toThrow(UPDATE_EMAIL_ERROR);
+    });
+
+    it("refuses the current address without asking Supabase", async () => {
+      const client = fakeClient();
+      signedInAs(client);
+      const update = vi.spyOn(client.auth, "updateUser");
+      await expect(
+        createSupabaseAuthRepository(client).updateEmail(EMAIL.toUpperCase()),
+      ).rejects.toThrow(SAME_EMAIL_ERROR);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("throws the generic message when signed out", async () => {
+      const client = fakeClient();
+      vi.spyOn(client.auth, "getSession").mockResolvedValue(signedOut());
+      const update = vi.spyOn(client.auth, "updateUser");
+      await expect(
+        createSupabaseAuthRepository(client).updateEmail(NEW_EMAIL),
+      ).rejects.toThrow(UPDATE_EMAIL_ERROR);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("rejects an invalid email before asking Supabase", async () => {
+      const client = fakeClient();
+      signedInAs(client);
+      const update = vi.spyOn(client.auth, "updateUser");
+      await expect(
+        createSupabaseAuthRepository(client).updateEmail("nope"),
       ).rejects.toBeInstanceOf(ZodError);
       expect(update).not.toHaveBeenCalled();
     });

@@ -1,7 +1,9 @@
 import { ZodError } from "zod";
 import {
   GENERIC_SIGN_IN_ERROR,
+  SAME_EMAIL_ERROR,
   SAME_PASSWORD_ERROR,
+  UPDATE_EMAIL_ERROR,
   UPDATE_PASSWORD_ERROR,
 } from "./auth-repository";
 import type { AuthRepository } from "./auth-repository";
@@ -192,6 +194,48 @@ export function describeAuthRepositoryContract(
       await repo.signUp({ email: freshEmail(), password: PASSWORD });
       await expect(repo.updatePassword("short")).rejects.toBeInstanceOf(
         ZodError,
+      );
+    });
+
+    // Secure email change: the address changes only once the user confirms
+    // from their inbox, which the suite can't do, so it checks the request.
+    it("asks to change the email, keeping the current one until it is confirmed", async () => {
+      const email = freshEmail();
+      await repo.signUp({ email, password: PASSWORD });
+      await expect(repo.updateEmail(freshEmail())).resolves.toBeUndefined();
+      expect(await repo.getSession()).toMatchObject({ email });
+    });
+
+    it("answers a taken email like any other, changing neither account", async () => {
+      const taken = freshEmail();
+      await repo.signUp({ email: taken, password: PASSWORD });
+      await repo.signOut();
+      const email = freshEmail();
+      await repo.signUp({ email, password: PASSWORD });
+      await expect(repo.updateEmail(taken)).resolves.toBeUndefined();
+      expect(await repo.getSession()).toMatchObject({ email });
+      await repo.signOut();
+      await expect(
+        repo.signInWithPassword({ email: taken, password: PASSWORD }),
+      ).resolves.toMatchObject({ email: taken });
+    });
+
+    it("refuses the current email, in any case, as the new one", async () => {
+      const email = freshEmail();
+      await repo.signUp({ email, password: PASSWORD });
+      await expect(repo.updateEmail(email.toUpperCase())).rejects.toThrow(
+        SAME_EMAIL_ERROR,
+      );
+    });
+
+    it("rejects an invalid new email with a ZodError", async () => {
+      await repo.signUp({ email: freshEmail(), password: PASSWORD });
+      await expect(repo.updateEmail("nope")).rejects.toBeInstanceOf(ZodError);
+    });
+
+    it("rejects an email change without a session", async () => {
+      await expect(repo.updateEmail(freshEmail())).rejects.toThrow(
+        UPDATE_EMAIL_ERROR,
       );
     });
   });
