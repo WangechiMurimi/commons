@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(20);
 
 -- Furniture is shared by alice (owner) and bob; Old is a deleted shared space
 -- of alice's. carol is not a member of either. tests.create_user gives each
@@ -148,6 +148,16 @@ select is_empty(
   'The recordings bucket is gone'
 );
 select hasnt_trigger('storage', 'objects', 'remove_recording_of_deleted_file', 'The recordings trigger on Storage is gone');
+select is_empty(
+  $$select policyname from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and policyname in (
+        'Members read their spaces'' audio files',
+        'Members upload audio files to their spaces',
+        'Uploaders and owners delete audio files'
+      )$$,
+  'The recordings Storage policies are gone'
+);
 
 select * from finish();
 rollback;

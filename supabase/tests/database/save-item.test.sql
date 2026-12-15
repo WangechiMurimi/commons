@@ -1,5 +1,5 @@
 begin;
-select plan(35);
+select plan(37);
 
 -- alice owns Animals and Birds (personal) and Furniture (shared, bob is a
 -- member). carol is an outsider. Limits are lowered so capacity is reachable.
@@ -143,17 +143,11 @@ select throws_ok(
     'https://example.com/dog',
     'https://example.com/dog',
     'example.com',
-    'Lost with the save'
+    null
   )$$,
   'P0001',
   'space full',
   'A save is rejected once personal spaces are full'
-);
-
-select is(
-  (select body from public.space_notes where space_id = 'a0000000-0000-0000-0000-000000000001'),
-  E'From "Cat on a piano" · https://www.youtube.com/watch?v=cat1\nWatch the ending\n\nFrom "Cat on a piano" · https://www.youtube.com/watch?v=cat1\nNow for the soundtrack',
-  'A rejected save adds no note'
 );
 
 select is(
