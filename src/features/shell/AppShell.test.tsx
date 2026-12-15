@@ -32,6 +32,23 @@ describe("AppShell", () => {
     expect(link).toHaveAttribute("aria-current", "page");
   });
 
+  it("hides the Feeds link while feeds aren't backed by Supabase", async () => {
+    await renderAt("/", { feedsEnabled: false });
+    expect(
+      within(nav()).queryByRole("link", { name: "Feeds" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(nav()).getByRole("link", { name: "Spaces" }),
+    ).toBeInTheDocument();
+  });
+
+  it("has no Feeds page while feeds aren't backed by Supabase", async () => {
+    await renderAt("/feeds", { feedsEnabled: false });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Page not found" }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps Spaces current inside a space and in Let go", async () => {
     for (const path of [`/s/${DEMO_SPACE_IDS.design}`, "/let-go"]) {
       const { unmount } = await renderAt(path);

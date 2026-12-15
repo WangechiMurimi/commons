@@ -6,6 +6,7 @@ import { ResetPasswordPage } from "@/features/auth/ResetPasswordPage";
 import { SignUpPage } from "@/features/auth/SignUpPage";
 import { SaveSheetPage } from "@/features/capture/SaveSheetPage";
 import { FeedsPage } from "@/features/feeds/FeedsPage";
+import { useFeedsEnabled } from "@/features/feeds/feeds-enabled";
 import { SpacePage } from "@/features/deck/SpacePage";
 import { InvitePage } from "@/features/sharing/InvitePage";
 import { RecentlyDeletedPage } from "@/features/recently-deleted/RecentlyDeletedPage";
@@ -25,6 +26,7 @@ function WorkspaceLayout() {
 }
 
 export function App() {
+  const feedsEnabled = useFeedsEnabled();
   return (
     <Routes>
       <Route element={<RequireAuth />}>
@@ -39,7 +41,7 @@ export function App() {
           <Route element={<WorkspaceLayout />}>
             <Route path="/save" element={<SaveSheetPage />} />
             <Route path="/invite/:token" element={<InvitePage />} />
-            <Route path="/feeds" element={<FeedsPage />} />
+            {feedsEnabled && <Route path="/feeds" element={<FeedsPage />} />}
             <Route path="/spaces" element={<ManageSpacesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>

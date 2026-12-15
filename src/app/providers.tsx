@@ -9,6 +9,7 @@ import type { CaptureRepository } from "@/features/capture/capture-repository";
 import { CaptureRepositoryContext } from "@/features/capture/use-save-item";
 import { createInMemoryFeedsRepository } from "@/features/feeds/feeds-repository";
 import type { FeedsRepository } from "@/features/feeds/feeds-repository";
+import { FeedsEnabledContext } from "@/features/feeds/feeds-enabled";
 import { FeedsRepositoryContext } from "@/features/feeds/use-feeds";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
@@ -47,6 +48,7 @@ export function AppProviders({
   itemsRepository,
   sharingRepository,
   feedsRepository,
+  feedsEnabled = true,
   onboardingRepository,
   queryClient,
 }: {
@@ -58,6 +60,7 @@ export function AppProviders({
   itemsRepository?: ItemsRepository;
   sharingRepository?: SharingRepository;
   feedsRepository?: FeedsRepository;
+  feedsEnabled?: boolean;
   onboardingRepository?: OnboardingRepository;
   queryClient?: QueryClient;
 }) {
@@ -155,11 +158,13 @@ export function AppProviders({
                   <FeedsRepositoryContext.Provider
                     value={feedsRepository ?? defaultFeeds}
                   >
-                    <OnboardingRepositoryContext.Provider
-                      value={onboardingRepository ?? defaultOnboarding}
-                    >
-                      {children}
-                    </OnboardingRepositoryContext.Provider>
+                    <FeedsEnabledContext.Provider value={feedsEnabled}>
+                      <OnboardingRepositoryContext.Provider
+                        value={onboardingRepository ?? defaultOnboarding}
+                      >
+                        {children}
+                      </OnboardingRepositoryContext.Provider>
+                    </FeedsEnabledContext.Provider>
                   </FeedsRepositoryContext.Provider>
                 </SharingRepositoryContext.Provider>
               </CaptureRepositoryContext.Provider>

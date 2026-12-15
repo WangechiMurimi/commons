@@ -37,6 +37,12 @@ describe("createAppRepositories", () => {
     expect(createAppRepositories(null)).toEqual({});
   });
 
+  it("turns feeds off, as they have no Supabase repository yet", () => {
+    expect(createAppRepositories(clientAnswering(vi.fn())).feedsEnabled).toBe(
+      false,
+    );
+  });
+
   it.each([
     ["spaces", "spacesRepository", "/rest/v1/spaces"],
     ["items", "itemsRepository", "/rest/v1/rpc/list_items"],
