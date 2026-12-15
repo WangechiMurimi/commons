@@ -15,7 +15,7 @@ Each file records one decision: context, decision and consequences. New decision
 | [0009](0009-per-member-item-state.md)                 | Keep item progress per member, not per item                         | Accepted                  |
 | [0010](0010-rss-per-feed-queue.md)                    | Cap RSS feeds with a per-feed queue                                 | Accepted                  |
 | [0011](0011-server-first-storage.md)                  | Store data on the server, not device-first                          | Accepted                  |
-| [0012](0012-shared-space-sync.md)                     | Sync shared spaces by polling first, real-time later                | Proposed                  |
+| [0012](0012-shared-space-sync.md)                     | Sync shared spaces by polling first, real-time later                | Accepted                  |
 | [0013](0013-load-embeds-on-tap.md)                    | Load embeds only on tap                                             | Proposed                  |
 | [0014](0014-server-side-runtime.md)                   | Server-side runtime for endpoints, fetching and jobs                | Accepted                  |
 | [0015](0015-data-model.md)                            | Data model: shared items, per-member state                          | Partly superseded by 0019 |

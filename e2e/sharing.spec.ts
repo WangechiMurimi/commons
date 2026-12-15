@@ -43,7 +43,7 @@ test.describe("shared spaces", () => {
     await expect(page.getByText("Added by Kamau").first()).toBeVisible();
     await expectNoViolations(page);
 
-    await page.getByRole("button", { name: "List view" }).click();
+    await page.getByRole("button", { name: "Grid view" }).click();
     await expect(page.getByText("Added by Kamau")).toHaveCount(2);
     await expectNoViolations(page);
   });

@@ -13,6 +13,8 @@ import { FeedsRepositoryContext } from "@/features/feeds/use-feeds";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { ItemsRepositoryContext } from "@/features/items/use-items";
+import type { OnboardingRepository } from "@/features/onboarding/onboarding-repository";
+import { OnboardingRepositoryContext } from "@/features/onboarding/use-onboarding";
 import type { SharingRepository } from "@/features/sharing/sharing-repository";
 import { SharingRepositoryContext } from "@/features/sharing/use-sharing";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
@@ -22,6 +24,7 @@ import { createInMemorySpacesRepository } from "@/features/spaces/spaces-reposit
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
 import { DEMO_ITEMS, DEMO_SPACE_NOTES, DEMO_SPACES } from "./demo-data";
+import { createDefaultOnboardingRepository, isEmptyDemo } from "./demo-mode";
 import { createDemoSharingRepository } from "./demo-sharing";
 
 // The in-memory fallback's account, used when Supabase isn't configured (tests,
@@ -44,6 +47,7 @@ export function AppProviders({
   itemsRepository,
   sharingRepository,
   feedsRepository,
+  onboardingRepository,
   queryClient,
 }: {
   children: ReactNode;
@@ -54,19 +58,32 @@ export function AppProviders({
   itemsRepository?: ItemsRepository;
   sharingRepository?: SharingRepository;
   feedsRepository?: FeedsRepository;
+  onboardingRepository?: OnboardingRepository;
   queryClient?: QueryClient;
 }) {
   const [defaultClient] = useState(() => new QueryClient());
+  const [emptyDemo] = useState(() => isEmptyDemo(window.location.search));
   const [defaultSpaces] = useState(() =>
-    createInMemorySpacesRepository({ seed: DEMO_SPACES }),
+    createInMemorySpacesRepository({
+      seed: emptyDemo ? undefined : DEMO_SPACES,
+    }),
   );
   const [defaultSpaceNotes] = useState(() =>
-    createInMemorySpaceNotesRepository({ seed: DEMO_SPACE_NOTES }),
+    createInMemorySpaceNotesRepository({
+      seed: emptyDemo ? undefined : DEMO_SPACE_NOTES,
+    }),
   );
   const [defaultItems] = useState(() =>
-    createInMemoryItemsRepository({ seed: DEMO_ITEMS }),
+    createInMemoryItemsRepository({ seed: emptyDemo ? undefined : DEMO_ITEMS }),
   );
   const [defaultFeeds] = useState(() => createInMemoryFeedsRepository());
+  // The demo session gets a new id on every load, so anything stored for it is
+  // never read again. Only a real auth repository gives a stable id to key by.
+  const [defaultOnboarding] = useState(() =>
+    createDefaultOnboardingRepository(
+      emptyDemo || authRepository === undefined,
+    ),
+  );
   // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
   const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
   const [defaultAuth] = useState(() =>
@@ -138,7 +155,11 @@ export function AppProviders({
                   <FeedsRepositoryContext.Provider
                     value={feedsRepository ?? defaultFeeds}
                   >
-                    {children}
+                    <OnboardingRepositoryContext.Provider
+                      value={onboardingRepository ?? defaultOnboarding}
+                    >
+                      {children}
+                    </OnboardingRepositoryContext.Provider>
                   </FeedsRepositoryContext.Provider>
                 </SharingRepositoryContext.Provider>
               </CaptureRepositoryContext.Provider>

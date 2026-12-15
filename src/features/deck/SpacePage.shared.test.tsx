@@ -16,10 +16,10 @@ describe("SpacePage in a shared space", () => {
     expect(screen.getByRole("button", { name: "People" })).toBeInTheDocument();
   });
 
-  it("shows who added each item in the list view", async () => {
+  it("shows who added each item in the grid view", async () => {
     await renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
     await userEvent.click(
-      await screen.findByRole("button", { name: "List view" }),
+      await screen.findByRole("button", { name: "Grid view" }),
     );
 
     expect(await screen.findAllByText("Added by Kamau")).toHaveLength(2);

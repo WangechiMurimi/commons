@@ -1,9 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { testItem } from "@/features/items/test-item";
-import { ItemList } from "./ItemList";
+import { ItemGrid } from "./ItemGrid";
 
-describe("ItemList gone items", () => {
+describe("ItemGrid gone items", () => {
   const live = testItem("l1", { title: "Still there" });
   const gone = testItem("g1", {
     title: "Taken down",
@@ -13,22 +13,23 @@ describe("ItemList gone items", () => {
   it("marks a gone row and still offers Release on it", async () => {
     const onRelease = vi.fn();
     render(
-      <ItemList items={[live, gone]} onRelease={onRelease} onOpen={vi.fn()} />,
+      <ItemGrid items={[live, gone]} onRelease={onRelease} onOpen={vi.fn()} />,
     );
 
-    const rows = screen.getAllByRole("listitem");
-    expect(within(rows[0]!).queryByText(/gone from the source/i)).toBeNull();
-    expect(within(rows[1]!).getByText(/gone from the source/i)).toBeVisible();
+    const [liveRow, goneRow] = screen.getAllByRole("listitem");
+    if (!liveRow || !goneRow) throw new Error("expected two rows");
+    expect(within(liveRow).queryByText(/gone from the source/i)).toBeNull();
+    expect(within(goneRow).getByText(/gone from the source/i)).toBeVisible();
 
     await userEvent.click(
-      within(rows[1]!).getByRole("button", { name: "Release Taken down" }),
+      within(goneRow).getByRole("button", { name: "Release Taken down" }),
     );
     expect(onRelease).toHaveBeenCalledWith(gone);
   });
 
   it("loads no frame for a gone row whose link would embed", () => {
     const { container } = render(
-      <ItemList
+      <ItemGrid
         items={[
           testItem("g2", {
             kind: "video",

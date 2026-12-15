@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
+import { useItemsPolling } from "@/features/sharing/shared-polling";
 import type { NewItem } from "./item-schema";
 import type { ItemsRepository } from "./items-repository";
 import type { RestoreDays } from "./rules";
@@ -19,7 +20,12 @@ export function useItemsRepository(): ItemsRepository {
 
 export function useItems() {
   const repository = useItemsRepository();
-  return useQuery({ queryKey: ITEMS_KEY, queryFn: () => repository.list() });
+  const polling = useItemsPolling();
+  return useQuery({
+    queryKey: ITEMS_KEY,
+    queryFn: () => repository.list(),
+    ...polling,
+  });
 }
 
 function useItemsMutation<TInput, TResult>(

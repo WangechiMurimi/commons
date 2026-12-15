@@ -7,7 +7,7 @@
       "src/features/shell/AppShell.tsx",
       "src/features/deck/SpacePage.tsx",
       "src/features/deck/Deck.tsx",
-      "src/features/deck/ItemList.tsx",
+      "src/features/deck/ItemGrid.tsx",
       "src/features/deck/OpenItem.tsx",
       "src/features/space-notes/SpaceNotesPanel.tsx",
       "src/features/recently-deleted/RecentlyDeletedPage.tsx",

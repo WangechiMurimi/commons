@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
+import { spacesPolling } from "@/features/sharing/shared-polling";
+import { SPACES_KEY } from "./query-keys";
 import type { NewSpace } from "./space-schema";
 import type { SpacesRepository } from "./spaces-repository";
 
 export const SpacesRepositoryContext = createContext<SpacesRepository | null>(
   null,
 );
-
-const SPACES_KEY = ["spaces"];
 
 function useSpacesRepository(): SpacesRepository {
   const repository = useContext(SpacesRepositoryContext);
@@ -18,7 +18,11 @@ function useSpacesRepository(): SpacesRepository {
 
 export function useSpaces() {
   const repository = useSpacesRepository();
-  return useQuery({ queryKey: SPACES_KEY, queryFn: () => repository.list() });
+  return useQuery({
+    queryKey: SPACES_KEY,
+    queryFn: () => repository.list(),
+    ...spacesPolling,
+  });
 }
 
 function useSpacesMutation<TInput, TResult>(
