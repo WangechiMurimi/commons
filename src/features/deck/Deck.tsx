@@ -120,6 +120,8 @@ export function Deck({
     }
   }
 
+  const goneOnFullShelf = shelfFull && Boolean(top.goneAt);
+
   return (
     <>
       {/* The buttons below are the equivalents for every key. */}
@@ -146,21 +148,27 @@ export function Deck({
         </SwipeCard>
       </div>
       <div className="flex w-full max-w-110 items-center justify-between gap-2.5">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onRelease(top)}
-          className={SIDE_BUTTON}
-        >
-          <span aria-hidden="true">←</span>
-          <span className="sr-only md:not-sr-only">Release</span>
-        </button>
-        {shelfFull && top.goneAt ? (
+        {goneOnFullShelf ? (
+          // The main button releases this card, so a second Release would only be
+          // announced twice; the placeholder keeps the row's layout.
+          <span aria-hidden="true" className={cn(SIDE_BUTTON, "invisible")} />
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onRelease(top)}
+            className={SIDE_BUTTON}
+          >
+            <span aria-hidden="true">←</span>
+            <span className="sr-only md:not-sr-only">Release</span>
+          </button>
+        )}
+        {goneOnFullShelf ? (
           // With no free shelf slot, opening a gone card can only release it, so say so.
           <button
             type="button"
+            disabled={busy}
             onClick={() => onRelease(top)}
-            aria-label="Release gone item"
             className={cn(
               PRIMARY_BUTTON,
               "h-14 flex-1 px-5 md:h-auto md:flex-none",
