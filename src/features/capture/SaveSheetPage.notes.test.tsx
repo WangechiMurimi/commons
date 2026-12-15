@@ -152,9 +152,11 @@ describe("SaveSheetPage notes", () => {
 
   it("says why when the note is too long to add", async () => {
     const { user, spaceNotesRepository } = setup();
+    const current = await spaceNotesRepository.get(DEMO_SPACE_IDS.joys);
     await spaceNotesRepository.save(
       DEMO_SPACE_IDS.joys,
       "x".repeat(SPACE_NOTE_MAX),
+      current?.version ?? 0,
     );
     await fillLink(user);
     await user.click(screen.getByRole("button", { name: "Add a note" }));

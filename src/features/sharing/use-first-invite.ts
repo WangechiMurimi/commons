@@ -50,8 +50,13 @@ export function useMoveNoteThenInvite(space: { id: string; name: string }) {
   const removeSpace = useDeleteSpace();
   const createInvite = useCreateInvite();
 
+  /**
+   * `note` is the shared note as it was read: its body is what gets copied, and its version
+   * guards the clear. If anything reached the note after that read, the clear is refused and
+   * the move stops at "clear", so nothing that wasn't copied is wiped.
+   */
   return async function move(
-    body: string,
+    note: { body: string; version: number },
     target: NoteTarget,
     personal: Space[],
   ) {
@@ -72,7 +77,7 @@ export function useMoveNoteThenInvite(space: { id: string; name: string }) {
       await append.mutateAsync({
         spaceId: targetId,
         entry: {
-          text: body,
+          text: note.body,
           title: space.name,
           url: `${window.location.origin}/s/${space.id}`,
         },
@@ -83,7 +88,7 @@ export function useMoveNoteThenInvite(space: { id: string; name: string }) {
       throw new NoteMoveError("copy", targetName);
     }
     try {
-      await clear.mutateAsync("");
+      await clear.mutateAsync({ body: "", expectedVersion: note.version });
     } catch {
       throw new NoteMoveError("clear", targetName);
     }

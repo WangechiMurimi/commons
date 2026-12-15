@@ -67,6 +67,69 @@ describe("a note that could not be saved after leaving its space", () => {
   });
 });
 
+describe("leaving while the note was changed somewhere else (#141)", () => {
+  function setupWithRewrite() {
+    const repository = createInMemorySpaceNotesRepository({
+      seed: DEMO_SPACE_NOTES,
+    });
+    render(
+      <AppProviders spaceNotesRepository={repository}>
+        <MemoryRouter initialEntries={[`/s/${DEMO_SPACE_IDS.design}`]}>
+          <App />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    // Another member's save, which this browser's cache doesn't hear of.
+    async function rewrite() {
+      const current = await repository.get(DEMO_SPACE_IDS.design);
+      await repository.save(
+        DEMO_SPACE_IDS.design,
+        "Rewritten elsewhere",
+        current?.version ?? 0,
+      );
+    }
+    return { repository, rewrite };
+  }
+
+  async function expectKeptAndNotSavedOver(
+    repository: ReturnType<typeof createInMemorySpaceNotesRepository>,
+  ) {
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your note for Design wasn’t saved",
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Your note for Design" }),
+    ).toHaveDisplayValue(/Remember this\.$/);
+    expect((await repository.get(DEMO_SPACE_IDS.design))?.body).toBe(
+      "Rewritten elsewhere",
+    );
+  }
+
+  it("keeps the typing when the user leaves without choosing", async () => {
+    const user = userEvent.setup();
+    const { repository, rewrite } = setupWithRewrite();
+    const field = await screen.findByRole("textbox", { name: "Space note" });
+    await waitFor(() => expect(field).not.toHaveDisplayValue(""));
+    await user.type(field, " Remember this.");
+    await rewrite();
+    expect(await screen.findByText(/changed somewhere else/i)).toBeVisible();
+
+    await user.click(screen.getByRole("link", { name: "Manage spaces" }));
+    await expectKeptAndNotSavedOver(repository);
+  });
+
+  it("keeps the typing when the save made on leaving is refused", async () => {
+    const user = userEvent.setup();
+    const { repository, rewrite } = setupWithRewrite();
+    const field = await screen.findByRole("textbox", { name: "Space note" });
+    await waitFor(() => expect(field).not.toHaveDisplayValue(""));
+    await rewrite();
+    await user.type(field, " Remember this.");
+    await user.click(screen.getByRole("link", { name: "Manage spaces" }));
+    await expectKeptAndNotSavedOver(repository);
+  });
+});
+
 describe("a failure that lands after the signed-in user has changed", () => {
   const ana = { email: "ana@example.com", password: "correct horse 1" };
   const ben = { email: "ben@example.com", password: "battery staple 2" };
