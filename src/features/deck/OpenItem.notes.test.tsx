@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { testItem } from "@/features/items/test-item";
 import { OpenItem } from "./OpenItem";
+import { setupUser } from "@/test/user";
 
 function renderOpen(props: Partial<ComponentProps<typeof OpenItem>> = {}) {
   const handlers = {
@@ -21,7 +21,7 @@ function renderOpen(props: Partial<ComponentProps<typeof OpenItem>> = {}) {
       {...props}
     />,
   );
-  return { ...handlers, user: userEvent.setup() };
+  return { ...handlers, user: setupUser() };
 }
 
 describe("OpenItem notes", () => {

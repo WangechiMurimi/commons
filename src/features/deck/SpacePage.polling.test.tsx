@@ -17,6 +17,7 @@ describe("SpacePage in a shared space while others add items", () => {
   });
 
   it("shows another member's new item after a poll without moving the top card", async () => {
+    // Its own setup: user-event has to advance the fake clock the poll runs on.
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     // One repository stands for the server both members talk to.
     const itemsRepository = createInMemoryItemsRepository({

@@ -1,8 +1,9 @@
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import type userEvent from "@testing-library/user-event";
 import { DEMO_SPACE_IDS } from "@/app/demo-data";
 import type { SpaceNotesPanelProps } from "@/features/space-notes/SpaceNotesPanel";
 import { renderAt } from "@/test/render-app";
+import { setupUser } from "@/test/user";
 
 // The real panel is built separately; this stand-in exercises only the props contract.
 vi.mock("@/features/space-notes/SpaceNotesPanel", () => ({
@@ -58,7 +59,7 @@ async function fillTheShelf(user: ReturnType<typeof userEvent.setup>) {
 
 describe("SpacePage with a full shelf", () => {
   it("asks the shelf to swap one out, then opens the waiting card", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(`/s/${DEMO_SPACE_IDS.design}`);
     await fillTheShelf(user);
     await cardTitle("Defaults are decisions");
@@ -95,7 +96,7 @@ describe("SpacePage with a full shelf", () => {
   });
 
   it("cancels a swap from the shelf", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(`/s/${DEMO_SPACE_IDS.design}`);
     await fillTheShelf(user);
     within(main())
@@ -111,7 +112,7 @@ describe("SpacePage with a full shelf", () => {
   });
 
   it("resumes a shelf item with where the person stopped", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(`/s/${DEMO_SPACE_IDS.design}`);
     await cardTitle("Paper prototyping in 60 seconds");
     await user.click(

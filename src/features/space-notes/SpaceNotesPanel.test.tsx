@@ -11,6 +11,7 @@ import { SpaceNotesPanel } from "./SpaceNotesPanel";
 import type { SpaceNotesPanelProps } from "./SpaceNotesPanel";
 import { SPACE_NOTE_MAX } from "./space-note-schema";
 import { createInMemorySpaceNotesRepository } from "./space-notes-repository";
+import { setupUser } from "@/test/user";
 
 const BASE_NOTE = "First thought.\n\nSecond thought.";
 const SPACE_ID = "00000000-0000-4000-8000-000000000001";
@@ -118,7 +119,7 @@ describe("SpaceNotesPanel", () => {
     };
 
     it("asks the browser to confirm only while text is unsaved", async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       setup();
       const field = await screen.findByRole("textbox", { name: "Space note" });
       await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
@@ -132,7 +133,7 @@ describe("SpaceNotesPanel", () => {
     });
 
     it("keeps asking after a save has failed", async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       const { repository } = setup();
       repository.save.mockRejectedValue(new Error("offline"));
       const field = await screen.findByRole("textbox", { name: "Space note" });
@@ -146,6 +147,7 @@ describe("SpaceNotesPanel", () => {
     });
   });
 
+  // These tests use their own user-event setup: it has to advance the fake clock autosave waits on.
   describe("autosave", () => {
     beforeEach(() => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -677,7 +679,7 @@ describe("SpaceNotesPanel", () => {
   });
 
   it("shows the shelf with stop points and resumes an item", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const { onResume } = setup();
     expect(
       screen.getByRole("img", { name: "1 of 8 in progress" }),
@@ -690,7 +692,7 @@ describe("SpaceNotesPanel", () => {
   });
 
   it("asks which item to set back while swapping, and can cancel", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const { onSetBack, onCancelSwap } = setup({ swapping: true });
     expect(
       screen.getByText("Pick one to set back in the deck"),

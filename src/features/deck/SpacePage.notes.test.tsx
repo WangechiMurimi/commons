@@ -5,7 +5,6 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
 import { AppProviders } from "@/app/providers";
@@ -14,6 +13,7 @@ import { testItem } from "@/features/items/test-item";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import { DAY_MS, LET_GO_RETENTION_DAYS } from "@/features/items/rules";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
+import { setupUser } from "@/test/user";
 
 const TITLE = "Paper prototyping in 60 seconds";
 const main = () => screen.getByRole("main");
@@ -22,7 +22,7 @@ const spaceNote = () => screen.getByRole("textbox", { name: "Space note" });
 
 describe("a note added from a card", () => {
   it("is still in the space note after the card is released and deleted for good", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     let clock = new Date();
     const itemsRepository = createInMemoryItemsRepository({
       seed: [
@@ -102,7 +102,7 @@ describe("a note added from a card", () => {
   });
 
   it("is kept off the card: a note typed at capture shows in the space note, not on the item", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     render(
       <AppProviders
         itemsRepository={createInMemoryItemsRepository({ seed: DEMO_ITEMS })}
@@ -143,7 +143,7 @@ describe("a note added from a card", () => {
 
   describe("in a shared space", () => {
     async function openTravels() {
-      const user = userEvent.setup();
+      const user = setupUser();
       render(
         <AppProviders
           itemsRepository={createInMemoryItemsRepository({ seed: DEMO_ITEMS })}

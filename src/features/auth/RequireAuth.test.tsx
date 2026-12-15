@@ -1,5 +1,4 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { App } from "@/app/App";
 import { AppProviders } from "@/app/providers";
@@ -7,6 +6,7 @@ import { renderAt } from "@/test/render-app";
 import { createInMemoryAuthRepository } from "./auth-repository";
 import { RequireAuth } from "./RequireAuth";
 import type { Session } from "./auth-schema";
+import { setupUser } from "@/test/user";
 
 const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
 
@@ -84,7 +84,7 @@ describe("RequireAuth", () => {
   });
 
   it("returns to the page first asked for after signing in", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt("/settings?tab=privacy", { authRepository: signedOut() });
     await user.type(
       await screen.findByLabelText("Email"),
@@ -102,7 +102,7 @@ describe("RequireAuth", () => {
 
   it("doesn't return to a page the user signed out from", async () => {
     // Signing out isn't an attempt to open the page, so signing back in starts at home.
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt("/settings", {
       authRepository: createInMemoryAuthRepository({
         accounts,

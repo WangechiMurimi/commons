@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
 import { DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
@@ -7,6 +6,7 @@ import { AppProviders } from "@/app/providers";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
 import { renderAt } from "@/test/render-app";
+import { setupUser } from "@/test/user";
 
 const DESIGN = `/s/${DEMO_SPACE_IDS.design}`;
 const main = () => screen.getByRole("main");
@@ -19,7 +19,7 @@ async function cardTitle(name: string) {
 
 describe("SpacePage", () => {
   it("deals the most urgent card first and Later moves to the next", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(DESIGN);
     expect(
       await screen.findByRole("heading", { level: 1, name: "Design" }),
@@ -35,7 +35,7 @@ describe("SpacePage", () => {
   });
 
   it("ends the pass with Saved for later once every card is put off, then goes round again", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     const later = within(main()).getByRole("button", { name: "Later" });
@@ -63,7 +63,7 @@ describe("SpacePage", () => {
   });
 
   it("says Saved for later when the cards left were put off and the rest released", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
     await cardTitle("Ferry routes on the Kenyan coast");
     await user.click(within(main()).getByRole("button", { name: "Later" }));
@@ -74,7 +74,7 @@ describe("SpacePage", () => {
   });
 
   it("says All done once every card is handled, with nothing to go round", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
     await cardTitle("Ferry routes on the Kenyan coast");
     await user.click(within(main()).getByRole("button", { name: "Release" }));
@@ -88,7 +88,7 @@ describe("SpacePage", () => {
   });
 
   it("reaches the end card and goes round again from the keyboard", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(`/s/${DEMO_SPACE_IDS.travels}`);
     await cardTitle("Ferry routes on the Kenyan coast");
     within(main())
@@ -110,7 +110,7 @@ describe("SpacePage", () => {
   });
 
   it("releases a card and puts it back on Undo", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     await user.click(within(main()).getByRole("button", { name: "Release" }));
@@ -126,7 +126,7 @@ describe("SpacePage", () => {
   });
 
   it("drives the deck with the arrow keys and Enter", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     within(main())
@@ -147,7 +147,7 @@ describe("SpacePage", () => {
   });
 
   it("keeps a not-finished item in progress with where the person stopped", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     expect(
@@ -186,7 +186,7 @@ describe("SpacePage", () => {
   });
 
   it("returns an opened card to the top of the deck on Back", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     await user.click(within(main()).getByRole("button", { name: "Open now" }));
@@ -197,7 +197,7 @@ describe("SpacePage", () => {
   });
 
   it("offers to add to the space note after Finished", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const spaceNotesRepository = createInMemorySpaceNotesRepository({
       seed: DEMO_SPACE_NOTES,
     });
@@ -227,7 +227,7 @@ describe("SpacePage", () => {
   });
 
   it("switches between deck and grid, and keeps the choice across spaces", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(DESIGN);
     await cardTitle("Paper prototyping in 60 seconds");
     const deckView = within(main()).getByRole("button", { name: "Deck view" });
