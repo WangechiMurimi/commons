@@ -77,9 +77,13 @@ describe("SpacePage with a gone item", () => {
     const { itemsRepository, designWaiting } = seeded({ fillShelf: true });
     await renderAt(`/s/${DEMO_SPACE_IDS.design}`, { itemsRepository });
 
-    const release = await screen.findByRole("button", {
-      name: "Release gone item",
+    // One Release button, so a screen reader doesn't hear two for one card.
+    await screen.findByRole("group", { name: /card deck/i });
+    const [release, ...others] = within(main()).getAllByRole("button", {
+      name: /release/i,
     });
+    expect(others).toHaveLength(0);
+    expect(release).toHaveAccessibleName("Release");
     expect(
       screen.queryByRole("button", { name: /swap an item out/i }),
     ).not.toBeInTheDocument();
