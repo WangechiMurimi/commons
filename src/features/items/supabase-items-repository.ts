@@ -26,25 +26,20 @@ const DeletedReasonSchema = z.enum([
   "space_deleted",
 ]);
 
-const ITEM_COLUMNS = [
-  "item_id",
-  "status",
-  "note",
-  "stop_point",
-  "expires_at",
-  "opened_at",
-  "deleted_at",
-  "deleted_reason",
-  "created_at",
-  "swap_bonus_used",
-  "not_finished_bonus_used",
-  "restore_days_used",
-  "items!inner(space_id, url, title, source, kind, meta, excerpt)",
-].join(", ");
-
-/** One member's member_item_state row joined to its item (ADR 0015). */
+/**
+ * One row of list_items: an item in one of the caller's spaces with the
+ * caller's progress on it. An item they haven't seen yet has no
+ * member_item_state row, so it comes back waiting (ADR 0015).
+ */
 const ItemRowSchema = z.object({
   item_id: IdSchema,
+  space_id: IdSchema,
+  url: z.url(),
+  title: z.string().nullable(),
+  source: z.string().nullable(),
+  kind: z.enum(ITEM_KINDS),
+  meta: z.string().nullable(),
+  excerpt: z.string().nullable(),
   status: z.enum(["unopened", "read_later", "in_progress", "finished"]),
   note: z.string().nullable(),
   stop_point: z.string().nullable(),
@@ -55,16 +50,8 @@ const ItemRowSchema = z.object({
   created_at: TimestampSchema,
   swap_bonus_used: z.boolean(),
   not_finished_bonus_used: z.boolean(),
-  restore_days_used: z.int().min(0).max(14),
-  items: z.object({
-    space_id: IdSchema,
-    url: z.url(),
-    title: z.string().nullable(),
-    source: z.string().nullable(),
-    kind: z.enum(ITEM_KINDS),
-    meta: z.string().nullable(),
-    excerpt: z.string().nullable(),
-  }),
+  // The allowance lives in app_config; restoreOptions applies it.
+  restore_days_used: z.int().min(0),
 });
 
 type ItemRow = z.infer<typeof ItemRowSchema>;
@@ -95,18 +82,18 @@ function siteOf(url: string) {
 }
 
 function toItem(row: ItemRow): Item {
-  const site = siteOf(row.items.url);
+  const site = siteOf(row.url);
   const item: Item = {
     id: row.item_id,
-    spaceId: row.items.space_id,
-    url: row.items.url,
-    title: row.items.title || site,
-    source: row.items.source || site,
-    kind: row.items.kind,
-    meta: row.items.meta ?? "",
+    spaceId: row.space_id,
+    url: row.url,
+    title: row.title || site,
+    source: row.source || site,
+    kind: row.kind,
+    meta: row.meta ?? "",
     expiresAt: iso(row.expires_at),
     note: row.note ?? undefined,
-    excerpt: row.items.excerpt ?? undefined,
+    excerpt: row.excerpt ?? undefined,
     status: "waiting",
     swapBonusUsed: row.swap_bonus_used,
     notFinishedBonusUsed: row.not_finished_bonus_used,
@@ -162,13 +149,18 @@ function changedAt(row: ItemRow) {
 }
 
 // The lifecycle functions raise these messages (supabase/migrations); nothing
-// else from the database reaches the user.
-function errorFor(error: { message: string }, id: string): Error {
+// else from the database reaches the user. Without an item id, as when saving,
+// an item error can't be about the caller's item, so it is a server error.
+function errorFor(error: { message: string }, id?: string): Error {
   switch (error.message) {
     case "item not found":
-      return new ItemNotFoundError(id);
+      return id
+        ? new ItemNotFoundError(id)
+        : new ItemActionError("server_error");
     case "restore not allowed":
-      return new RestoreNotAllowedError(id);
+      return id
+        ? new RestoreNotAllowedError(id)
+        : new ItemActionError("server_error");
     case "space not found":
       return new ItemActionError("space_not_found");
     case "space full":
@@ -188,6 +180,18 @@ function parse<T extends z.ZodType>(schema: T, data: unknown): z.infer<T> {
   return result.data;
 }
 
+/**
+ * Parses each row on its own and leaves out any that doesn't fit, so one
+ * unexpected row costs one card rather than the whole deck.
+ */
+function toItems(data: unknown): ItemRow[] {
+  if (!Array.isArray(data)) throw new ItemActionError("server_error");
+  return data.flatMap((raw) => {
+    const row = ItemRowSchema.safeParse(raw);
+    return row.success ? [row.data] : [];
+  });
+}
+
 // The update reaches only the caller's own row, so at most one comes back;
 // none means the item is unknown, someone else's or not yet seen.
 const UpdatedRowsSchema = z.array(ItemNoteRowSchema).max(1);
@@ -198,23 +202,29 @@ export function createSupabaseItemsRepository(
 ): ItemsRepository {
   const now = opts.now ?? (() => new Date());
 
-  async function signedInUserId() {
+  // Asks nothing of the database without a signed-in user.
+  async function requireSignedIn() {
     const { data, error } = await client.auth.getSession();
-    const userId = data.session?.user.id;
-    if (error || !userId) throw new ItemActionError("server_error");
-    return userId;
+    if (error || !data.session?.user.id) {
+      throw new ItemActionError("server_error");
+    }
   }
 
-  // RLS already limits reads to the caller's rows; filtering on the user too
-  // means the client never asks for more than that.
-  async function readItem(userId: string, id: string) {
-    const { data, error } = await client
-      .from("member_item_state")
-      .select(ITEM_COLUMNS)
-      .eq("user_id", userId)
-      .eq("item_id", id);
+  // list_items reads only the signed-in member's spaces and progress. Let go
+  // keeps items for 30 days, so nothing deleted earlier is asked for.
+  async function listRows(time: number, targetItemId?: string) {
+    const { data, error } = await client.rpc("list_items", {
+      deleted_after: new Date(
+        time - LET_GO_RETENTION_DAYS * DAY_MS,
+      ).toISOString(),
+      ...(targetItemId ? { target_item_id: targetItemId } : {}),
+    });
     if (error) throw new ItemActionError("server_error");
-    const [row] = parse(z.array(ItemRowSchema).max(1), data);
+    return toItems(data);
+  }
+
+  async function readItem(id: string) {
+    const [row] = await listRows(now().getTime(), id);
     if (!row) throw new ItemNotFoundError(id);
     return toItem(row);
   }
@@ -226,26 +236,17 @@ export function createSupabaseItemsRepository(
     args: Record<string, unknown> = {},
   ) {
     if (!IdSchema.safeParse(id).success) throw new ItemNotFoundError(id);
-    const userId = await signedInUserId();
+    await requireSignedIn();
     const { error } = await client.rpc(fn, { target_item_id: id, ...args });
     if (error) throw errorFor(error, id);
-    return readItem(userId, id);
+    return readItem(id);
   }
 
   return {
     async list() {
-      const userId = await signedInUserId();
+      await requireSignedIn();
       const time = now().getTime();
-      const cutoff = new Date(
-        time - LET_GO_RETENTION_DAYS * DAY_MS,
-      ).toISOString();
-      const { data, error } = await client
-        .from("member_item_state")
-        .select(ITEM_COLUMNS)
-        .eq("user_id", userId)
-        .or(`deleted_at.is.null,deleted_at.gt."${cutoff}"`);
-      if (error) throw new ItemActionError("server_error");
-      return parse(z.array(ItemRowSchema), data)
+      return (await listRows(time))
         .toSorted((a, b) => changedAt(b) - changedAt(a))
         .map((row) => asExpiryJobWould(toItem(row), time))
         .filter((item) => item !== null);
@@ -259,7 +260,7 @@ export function createSupabaseItemsRepository(
       } catch {
         throw new ItemActionError("invalid_link");
       }
-      const userId = await signedInUserId();
+      await requireSignedIn();
       const { data, error } = await client.rpc("save_item", {
         target_space_id: parsed.spaceId,
         item_url: link.url,
@@ -270,12 +271,12 @@ export function createSupabaseItemsRepository(
         item_kind: parsed.kind,
         item_meta: parsed.meta || null,
       });
-      if (error) throw errorFor(error, parsed.spaceId);
+      if (error) throw errorFor(error);
       const [result] = parse(SaveResultSchema, data);
       if (result.outcome === "already_saved") {
         throw new DuplicateItemError(link.url);
       }
-      return readItem(userId, result.item_id);
+      return readItem(result.item_id);
     },
 
     async release(id) {

@@ -71,10 +71,17 @@ function json(body: unknown, status = 200) {
 const raised = (message: string) => () =>
   json({ code: "P0001", message, details: null, hint: null }, 400);
 
-/** A member_item_state row joined to its item, as the database returns it. */
-function row(extra: Record<string, unknown> = {}, item = {}) {
+/** A list_items row: an item with the member's progress on it. */
+function row(extra: Record<string, unknown> = {}) {
   return {
     item_id: ITEM_ID,
+    space_id: SPACE_ID,
+    url: "https://www.youtube.com/watch?v=abc",
+    title: "Otters",
+    source: "youtube.com",
+    kind: "video",
+    meta: "2 min",
+    excerpt: null,
     status: "unopened",
     note: null,
     stop_point: null,
@@ -86,16 +93,6 @@ function row(extra: Record<string, unknown> = {}, item = {}) {
     swap_bonus_used: false,
     not_finished_bonus_used: false,
     restore_days_used: 0,
-    items: {
-      space_id: SPACE_ID,
-      url: "https://www.youtube.com/watch?v=abc",
-      title: "Otters",
-      source: "youtube.com",
-      kind: "video",
-      meta: "2 min",
-      excerpt: null,
-      ...item,
-    },
     ...extra,
   };
 }
@@ -109,17 +106,13 @@ const calls = (fetch: ReturnType<typeof clientReplying>["fetch"]) =>
 
 describe("createSupabaseItemsRepository", () => {
   describe("list", () => {
-    it("reads only the member's own rows, with their items", async () => {
+    it("reads the member's items through list_items", async () => {
       const { repository, fetch } = clientReplying(() => json([]));
       await repository.list();
       const [call] = calls(fetch);
-      expect(call?.url).toContain("/rest/v1/member_item_state");
-      expect(call?.url).toContain("items!inner(");
-      expect(call?.url).toContain(`user_id=eq.${USER_ID}`);
+      expect(call?.url).toContain("/rest/v1/rpc/list_items");
       // Let go keeps items for 30 days, so nothing older is asked for.
-      expect(call?.url).toContain(
-        `or=(deleted_at.is.null,deleted_at.gt."${at(-30)}")`,
-      );
+      expect(call?.body).toEqual({ deleted_after: at(-30) });
     });
 
     it("maps a waiting row to a card", async () => {
@@ -147,7 +140,7 @@ describe("createSupabaseItemsRepository", () => {
 
     it("falls back to the link's site when the title, source or length are missing", async () => {
       const { repository } = clientReplying(() =>
-        json([row({}, { title: null, source: null, meta: null })]),
+        json([row({ title: null, source: null, meta: null })]),
       );
       const [item] = await repository.list();
       expect(item).toMatchObject({
@@ -238,8 +231,32 @@ describe("createSupabaseItemsRepository", () => {
       ]);
     });
 
-    it("reports an unexpected row as a server error", async () => {
-      const { repository } = clientReplying(() => json([{ item_id: 1 }]));
+    it("leaves out a row it can't read and lists the rest", async () => {
+      const { repository } = clientReplying(() =>
+        json([{ item_id: 1 }, row({ kind: "hologram" }), row()]),
+      );
+      expect((await repository.list()).map((i) => i.id)).toEqual([ITEM_ID]);
+    });
+
+    it("keeps an item with more restore days used than today's allowance", async () => {
+      // The allowance is set in app_config and can change; restoreOptions
+      // applies it, so the card still shows, with no restore left.
+      const { repository } = clientReplying(() =>
+        json([
+          row({
+            deleted_at: "2026-12-13T12:00:00+00:00",
+            deleted_reason: "expired",
+            restore_days_used: 21,
+          }),
+        ]),
+      );
+      expect(await repository.list()).toMatchObject([
+        { id: ITEM_ID, restoreDaysUsed: 21 },
+      ]);
+    });
+
+    it("reports a reply that isn't a list of rows as a server error", async () => {
+      const { repository } = clientReplying(() => json({ item_id: 1 }));
       await expect(repository.list()).rejects.toMatchObject({
         code: "server_error",
       });
@@ -287,7 +304,11 @@ describe("createSupabaseItemsRepository", () => {
         item_kind: "video",
         item_meta: null,
       });
-      expect(read?.url).toContain(`item_id=eq.${ITEM_ID}`);
+      expect(read?.url).toContain("/rest/v1/rpc/list_items");
+      expect(read?.body).toEqual({
+        deleted_after: at(-30),
+        target_item_id: ITEM_ID,
+      });
     });
 
     it("refuses a link already waiting in the space", async () => {
@@ -315,6 +336,10 @@ describe("createSupabaseItemsRepository", () => {
     it.each([
       ["space full", "space_full"],
       ["space not found", "space_not_found"],
+      // save_item never raises these; if it did, they aren't about an item the
+      // caller named, so they carry no id.
+      ["item not found", "server_error"],
+      ["restore not allowed", "server_error"],
     ])("reports %s as %s", async (message, code) => {
       const { repository } = clientReplying(raised(message));
       await expect(repository.save(input)).rejects.toMatchObject({ code });
@@ -339,8 +364,8 @@ describe("createSupabaseItemsRepository", () => {
         const [change, read] = calls(fetch);
         expect(change?.url).toContain(`/rest/v1/rpc/${fn}`);
         expect(change?.body).toEqual({ target_item_id: ITEM_ID, ...args });
-        expect(read?.url).toContain(`item_id=eq.${ITEM_ID}`);
-        expect(read?.url).toContain(`user_id=eq.${USER_ID}`);
+        expect(read?.url).toContain("/rest/v1/rpc/list_items");
+        expect(read?.body).toMatchObject({ target_item_id: ITEM_ID });
       },
     );
 
@@ -404,6 +429,13 @@ describe("createSupabaseItemsRepository", () => {
         code: "server_error",
         message: "Something went wrong. Try again.",
       });
+    });
+
+    it("treats an item the read-back can't find as not found", async () => {
+      const { repository } = clientReplying([() => json({}), () => json([])]);
+      await expect(repository.release(ITEM_ID)).rejects.toBeInstanceOf(
+        ItemNotFoundError,
+      );
     });
 
     it("treats an id that isn't one as not found, without asking", async () => {
@@ -485,22 +517,45 @@ const testKey = import.meta.env.SUPABASE_TEST_ANON_KEY;
 const ALICES_ANIMALS = "5eed0000-0000-0000-0001-000000000001";
 const ALICES_OTTERS = "5eed0000-0000-0000-0002-000000000001";
 const BOBS_ITEM = "5eed0000-0000-0000-0002-000000000002";
+const FURNITURE = "5eed0000-0000-0000-0001-000000000003";
+// bob saved the shelves into Furniture; alice has no row for them until she
+// acts on them.
+const BOBS_SHELVES = "5eed0000-0000-0000-0002-000000000004";
+
+async function signInAsAlice() {
+  const client = createClient(testUrl ?? "", testKey ?? "", {
+    auth: { persistSession: false },
+  });
+  const { error } = await client.auth.signInWithPassword({
+    email: "alice@example.com",
+    password: "password123",
+  });
+  if (error) throw new Error("Could not sign in as the seeded user");
+  return createSupabaseItemsRepository(client);
+}
 
 describe.skipIf(!testUrl || !testKey)("against local Supabase", () => {
-  describeItemsRepositoryContract("supabase", async () => {
-    const client = createClient(testUrl ?? "", testKey ?? "", {
-      auth: { persistSession: false },
+  describeItemsRepositoryContract("supabase", async () => ({
+    repository: await signInAsAlice(),
+    spaceId: ALICES_ANIMALS,
+    itemId: ALICES_OTTERS,
+    othersItemId: BOBS_ITEM,
+  }));
+
+  it("lists an item another member saved to a shared space, and acts on it", async () => {
+    const repository = await signInAsAlice();
+    const listed = await repository.list();
+    expect(listed.find((i) => i.id === BOBS_SHELVES)).toMatchObject({
+      spaceId: FURNITURE,
+      status: "waiting",
     });
-    const { error } = await client.auth.signInWithPassword({
-      email: "alice@example.com",
-      password: "password123",
+
+    // Restoring puts it back, so the seeded state holds for the next run.
+    await expect(repository.release(BOBS_SHELVES)).resolves.toMatchObject({
+      status: "let-go",
     });
-    if (error) throw new Error("Could not sign in as the seeded user");
-    return {
-      repository: createSupabaseItemsRepository(client),
-      spaceId: ALICES_ANIMALS,
-      itemId: ALICES_OTTERS,
-      othersItemId: BOBS_ITEM,
-    };
+    await expect(repository.restore(BOBS_SHELVES)).resolves.toMatchObject({
+      status: "waiting",
+    });
   });
 });

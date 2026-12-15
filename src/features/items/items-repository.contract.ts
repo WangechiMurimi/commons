@@ -19,7 +19,7 @@ export type ItemsContractSubject = {
   spaceId: string;
   /** An item the caller has a row for. */
   itemId: string;
-  /** An item only another member has a row for. */
+  /** An item in a space the caller does not belong to. */
   othersItemId: string;
 };
 
