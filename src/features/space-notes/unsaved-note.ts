@@ -5,6 +5,22 @@ import { useSyncExternalStore } from "react";
 const unsaved = new Set<string>();
 const listeners = new Set<() => void>();
 
+/**
+ * The one rule for "this note has text the server may not have": a draft exists
+ * (set from the first keystroke until a save of the newest text succeeds, so it
+ * also covers a failed save), or a save is still in flight. The leave warning and
+ * the first-invite move both follow it.
+ */
+export function isNoteUnsaved({
+  draft,
+  isPending,
+}: {
+  draft: string | null;
+  isPending: boolean;
+}) {
+  return draft !== null || isPending;
+}
+
 export function setNoteUnsaved(spaceId: string, isUnsaved: boolean) {
   if (unsaved.has(spaceId) === isUnsaved) return;
   if (isUnsaved) unsaved.add(spaceId);

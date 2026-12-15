@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { notifyManager, useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import type { QueryClient } from "@tanstack/react-query";
@@ -11,6 +17,7 @@ import { SpaceNotesPanel } from "./SpaceNotesPanel";
 import type { SpaceNotesPanelProps } from "./SpaceNotesPanel";
 import { SPACE_NOTE_MAX } from "./space-note-schema";
 import { createInMemorySpaceNotesRepository } from "./space-notes-repository";
+import { useNoteUnsaved } from "./unsaved-note";
 
 const BASE_NOTE = "First thought.\n\nSecond thought.";
 const SPACE_ID = "00000000-0000-4000-8000-000000000001";
@@ -129,6 +136,34 @@ describe("SpaceNotesPanel", () => {
 
       await waitFor(() => expect(screen.getByText("Saved")).toBeVisible());
       expect(leaveAsks()).toBe(false);
+    });
+
+    it("applies one rule to the leave warning and the first-invite move", async () => {
+      const user = userEvent.setup();
+      const { repository } = setup();
+      const flag = renderHook(() => useNoteUnsaved(SPACE_ID));
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+      expect([leaveAsks(), flag.result.current]).toEqual([false, false]);
+
+      let finish = () => {};
+      const inner = repository.save.getMockImplementation();
+      repository.save.mockImplementationOnce(
+        (...args) =>
+          new Promise((resolve) => {
+            finish = () => resolve(inner?.(...args) as never);
+          }),
+      );
+      await user.type(field, " More.");
+      expect([leaveAsks(), flag.result.current]).toEqual([true, true]);
+
+      await user.tab();
+      await waitFor(() => expect(repository.save).toHaveBeenCalled());
+      expect([leaveAsks(), flag.result.current]).toEqual([true, true]);
+
+      finish();
+      await waitFor(() => expect(screen.getByText("Saved")).toBeVisible());
+      expect([leaveAsks(), flag.result.current]).toEqual([false, false]);
     });
 
     it("keeps asking after a save has failed", async () => {

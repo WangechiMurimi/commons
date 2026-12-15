@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useFailedNoteSlot } from "./failed-notes";
 import { SpaceNoteBodySchema } from "./space-note-schema";
 import { SpaceNoteConflictError } from "./space-notes-repository";
-import { setNoteUnsaved } from "./unsaved-note";
+import { isNoteUnsaved, setNoteUnsaved } from "./unsaved-note";
 import { useSaveSpaceNote, useSpaceNote } from "./use-space-note";
 import { useWarnBeforeUnload } from "./use-warn-before-unload";
 
@@ -206,11 +206,12 @@ export function SpaceNotesPanel({
     [mutateAsync, refetch, hold],
   );
 
-  // `draft` is set from the first keystroke until a save of the newest text succeeds, so it also
-  // covers a failed save. A panel that mounts with no draft clears a flag a previous one left.
+  const unsaved = isNoteUnsaved({ draft, isPending });
+
+  // A panel that mounts with nothing unsaved clears a flag a previous one left.
   useEffect(() => {
-    setNoteUnsaved(space.id, draft !== null);
-  }, [space.id, draft]);
+    setNoteUnsaved(space.id, unsaved);
+  }, [space.id, unsaved]);
 
   // Leaving the space within the debounce window must not lose the last words.
   useEffect(() => {
@@ -221,8 +222,7 @@ export function SpaceNotesPanel({
     };
   }, [flush]);
 
-  // Unsaved while a save is pending or has failed: the draft is only cleared once it is saved.
-  useWarnBeforeUnload(draft !== null || isPending);
+  useWarnBeforeUnload(unsaved);
 
   // A draft changed by an added entry, or moved onto a newer note, still has to be saved.
   useEffect(() => {
@@ -262,7 +262,7 @@ export function SpaceNotesPanel({
       : // A refused stale save is handled above: the field takes in the newer note and saves again.
         isError && !(saveError instanceof SpaceNoteConflictError)
         ? "Couldn't save"
-        : isPending || draft !== null
+        : unsaved
           ? "Saving…"
           : isSuccess
             ? "Saved"
