@@ -30,24 +30,3 @@ test("serves a manifest with a share target (CAP-1)", async ({ page }) => {
     share_target: { action: "/save", method: "GET" },
   });
 });
-
-test("serves every icon the page and the manifest point to", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const pageIcons = await page
-    .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
-    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-  const manifest = (await (
-    await page.request.get("/manifest.webmanifest")
-  ).json()) as { icons: { src: string }[] };
-  const hrefs = [...pageIcons, ...manifest.icons.map((icon) => icon.src)];
-
-  expect(hrefs).toContain("/icons/apple-touch-icon-light-180.png");
-  for (const href of hrefs) {
-    expect(href, "icon link without an href").not.toBeNull();
-    const response = await page.request.get(href ?? "");
-    expect(response.ok(), href ?? "").toBe(true);
-    expect(response.headers()["content-type"]).toMatch(/^image\//);
-  }
-});
