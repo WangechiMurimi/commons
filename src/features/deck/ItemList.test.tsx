@@ -25,4 +25,26 @@ describe("ItemList gone items", () => {
     );
     expect(onRelease).toHaveBeenCalledWith(gone);
   });
+
+  it("loads no frame for a gone row whose link would embed", () => {
+    const { container } = render(
+      <ItemList
+        items={[
+          testItem("g2", {
+            kind: "video",
+            title: "Taken down video",
+            url: "https://youtu.be/dQw4w9WgXcQ",
+            goneAt: "2026-12-10T08:00:00.000Z",
+          }),
+        ]}
+        onRelease={vi.fn()}
+        onOpen={vi.fn()}
+      />,
+    );
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(screen.getByText(/gone from the source/i)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Release Taken down video" }),
+    ).toBeVisible();
+  });
 });
