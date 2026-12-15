@@ -53,12 +53,73 @@ describe("SettingsPage", () => {
     expect(document.documentElement).toHaveClass("dark");
   });
 
-  it("toggles a notification switch", async () => {
+  it("keeps a notification switch after leaving and reopening the section", async () => {
     const user = await openSection("Notifications");
-    const sw = screen.getByRole("switch", { name: "Waiting in progress" });
+    const sw = await screen.findByRole("switch", {
+      name: "Waiting in progress",
+    });
     expect(sw).toHaveAttribute("aria-checked", "false");
     await user.click(sw);
-    expect(sw).toHaveAttribute("aria-checked", "true");
+    await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
+
+    const nav = within(screen.getByRole("navigation", { name: "Settings" }));
+    await user.click(nav.getByRole("button", { name: "Appearance" }));
+    await user.click(nav.getByRole("button", { name: "Notifications" }));
+    expect(
+      await screen.findByRole("switch", { name: "Waiting in progress" }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
+  describe("push permission", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    function stubPush(permission: NotificationPermission) {
+      const requestPermission = vi.fn(async () => "granted" as const);
+      vi.stubGlobal("PushManager", class {});
+      vi.stubGlobal("Notification", { permission, requestPermission });
+      return requestPermission;
+    }
+
+    it("says notifications aren't supported here and disables the opt-in", async () => {
+      await openSection("Notifications");
+      expect(
+        await screen.findByRole("status", { name: "Push permission" }),
+      ).toHaveTextContent("This browser can't send push notifications");
+      expect(
+        screen.getByRole("button", {
+          name: "Allow expiring-soon alerts on this device",
+        }),
+      ).toBeDisabled();
+    });
+
+    it("explains how to recover when permission was denied", async () => {
+      stubPush("denied");
+      await openSection("Notifications");
+      expect(
+        await screen.findByRole("status", { name: "Push permission" }),
+      ).toHaveTextContent("blocked in your browser settings");
+      expect(
+        screen.getByRole("button", {
+          name: "Allow expiring-soon alerts on this device",
+        }),
+      ).toBeDisabled();
+    });
+
+    it("asks the browser when the user opts in to expiring-soon alerts", async () => {
+      const requestPermission = stubPush("default");
+      const user = await openSection("Notifications");
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Allow expiring-soon alerts on this device",
+        }),
+      );
+      expect(requestPermission).toHaveBeenCalledOnce();
+      expect(
+        await screen.findByRole("status", { name: "Push permission" }),
+      ).toHaveTextContent("Allowed on this device");
+    });
   });
 
   // Feeds are added on the Feeds page, through FeedsRepository (RSS-1).
