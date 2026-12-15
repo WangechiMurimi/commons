@@ -151,7 +151,30 @@ Markup: a `<section aria-labelledby>` with `<h2>` "Welcome to Commons", the lead
 - [ ] **Step 5: Run** `pnpm test`, then `pnpm e2e`, but only after checking that port 4173 is free. Expected: all PASS.
 - [ ] **Step 6: Commit** `feat(app): open the demo empty with ?demo=empty, and cover the first run end to end (#135)`.
 
-### Held until #123 merges (not in this run)
+### Task 6: Step 3 ticks from the deck
+
+**Files:**
+
+- Create: `src/features/onboarding/use-mark-deck-tried.ts`, `src/features/deck/SpacePage.onboarding.test.tsx`
+- Modify: `src/features/deck/SpacePage.tsx` (three call sites only: `onRelease`, `onOpen`, and the deck's `onLater`)
+
+**Interfaces:**
+
+- Consumes: `useSession` (`session?.userId`), `useOnboarding`, `useMarkOnboarding` (Task 1).
+- Produces: `useMarkDeckTried(): () => void`. The returned function records `deckTried` for the signed-in user, at most once: it does nothing while there's no user id, while the state is still loading, or once `deckTriedAt` is set. It never throws, and never blocks the deck action it's called from.
+
+- [ ] **Step 1: Write** `SpacePage.onboarding.test.tsx` with an injected in-memory onboarding repository and an injected signed-in in-memory auth repository, reading the user id from `getSession()`:
+  - `it("records the deck as tried on the first release")`: open the demo Design space and click the deck's Release button. `deckTriedAt` is set.
+  - `it("records it on keep for later")`: the same flow with the Later button.
+  - `it("records it on open")`: the same flow with Open.
+  - `it("doesn't overwrite an earlier time")`: pre-mark `deckTried` at a fixed time, release a card, and the time is unchanged.
+- [ ] **Step 2: Run** `pnpm exec vitest run src/features/deck/SpacePage.onboarding.test.tsx`. Expected: FAIL.
+- [ ] **Step 3: Implement** `useMarkDeckTried`. In `SpaceWorkspace`, call it at the top of `onRelease` and `onOpen`, and pass `onLater` as a function that calls it, then `deck.later`. Change no other SpacePage behaviour.
+- [ ] **Step 4: Run** the new test, the existing SpacePage tests (`pnpm exec vitest run src/features/deck`), then `pnpm test`. Expected: all PASS.
+- [ ] **Step 5: Extend** `e2e/first-run.spec.ts`'s journey: after step 1, follow "Try the deck", and save a link first if the space needs a card (the empty demo has no items, so do step 2 through Save a link). Click Later on the card, go back to Spaces, and the checklist is gone (all three done). Run `pnpm e2e`, but only after checking that port 4173 is free.
+- [ ] **Step 6: Commit** `feat(deck): tick the first-run checklist's deck step from the deck (#135)`.
+
+### Held until #138 merges (now merged: see Task 6)
 
 - Call `useMarkOnboarding({ step: "deckTried" })` from SpacePage's release, later and open handlers.
 - The step-3 part of the journey (open a card in the space, back home, step 3 is done, the checklist is gone).
