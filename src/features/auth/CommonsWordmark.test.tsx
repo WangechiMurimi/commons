@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { CommonsWordmark } from "./CommonsWordmark";
 
 function preferReducedMotion() {
@@ -13,31 +13,65 @@ function preferReducedMotion() {
   );
 }
 
+// Just enough of a 2D context for the path layout: one ink box for every glyph.
+function stubGlyphMetrics() {
+  const metrics = {
+    actualBoundingBoxLeft: 1,
+    actualBoundingBoxRight: 20,
+    actualBoundingBoxAscent: 22,
+    actualBoundingBoxDescent: 1,
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    font: "",
+    measureText: () => metrics,
+  } as unknown as CanvasRenderingContext2D);
+}
+
+function wordmark() {
+  return screen.getByRole("img", { name: "Commons" });
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("CommonsWordmark", () => {
   it("reads as Commons to assistive tech", () => {
     render(<CommonsWordmark />);
-    expect(screen.getByRole("img", { name: "Commons" })).toBeInTheDocument();
+    expect(wordmark()).toHaveTextContent(/^commons$/);
   });
 
   it("shows the finished word at once when motion is reduced", () => {
     preferReducedMotion();
     render(<CommonsWordmark />);
-    const wordmark = screen.getByRole("img", { name: "Commons" });
-    expect(wordmark).toHaveAttribute("data-state", "done");
-    expect(wordmark).toHaveTextContent(/^commons$/);
+    expect(wordmark()).toHaveAttribute("data-state", "done");
   });
 
-  // jsdom can't measure glyphs or animate along a path, like an old browser.
-  it("falls back to the finished word where it can't animate", async () => {
+  it("shows the finished word where offset-path isn't supported", async () => {
+    stubGlyphMetrics();
+    vi.spyOn(CSS, "supports").mockReturnValue(false);
     render(<CommonsWordmark />);
-    const wordmark = screen.getByRole("img", { name: "Commons" });
     await vi.waitFor(() => {
-      expect(wordmark).toHaveAttribute("data-state", "done");
+      expect(wordmark()).toHaveAttribute("data-state", "done");
     });
-    expect(wordmark).toHaveTextContent(/^commons$/);
+  });
+
+  it("shows the finished word where glyphs can't be measured", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    render(<CommonsWordmark />);
+    await vi.waitFor(() => {
+      expect(wordmark()).toHaveAttribute("data-state", "done");
+    });
+  });
+
+  it("plays, then rests on the finished word", async () => {
+    stubGlyphMetrics();
+    render(<CommonsWordmark />);
+    await vi.waitFor(() => {
+      expect(wordmark()).toHaveAttribute("data-state", "playing");
+    });
+    fireEvent.animationEnd(screen.getByText("s"));
+    expect(wordmark()).toHaveAttribute("data-state", "done");
   });
 });

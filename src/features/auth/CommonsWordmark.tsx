@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import "./commons-wordmark.css";
 
-/** Ball diameter, in em; matches .cw-ball. */
+/** Ball diameter, in em. */
 const BALL = 0.095;
 /** Gap between the visible edge of the c and the ball, in em. */
 const GAP = 0.11;
@@ -80,6 +79,10 @@ function layOutPath({ word, baseline, c, o, rider }: Parts) {
   return true;
 }
 
+// Reduced motion switched on mid-play jumps straight to the finished word.
+const LETTER_MOTION = "inline-block motion-reduce:animate-none";
+const LETTER_FINISHED = "motion-reduce:opacity-100";
+
 /**
  * The animated Commons wordmark: a ball drops beside the c, loops around it and
  * opens into the o as "mmons" fades in. Plays once on mount; reduced motion, or
@@ -94,6 +97,7 @@ export function CommonsWordmark({ className }: { className?: string }) {
   const c = useRef<HTMLSpanElement>(null);
   const o = useRef<HTMLSpanElement>(null);
   const rider = useRef<HTMLSpanElement>(null);
+  const lastLetter = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (state !== "measuring") return;
@@ -105,24 +109,42 @@ export function CommonsWordmark({ className }: { className?: string }) {
         : document.fonts.ready;
     void fontsReady.then(() => {
       if (cancelled) return;
-      const parts = {
-        word: word.current,
-        baseline: baseline.current,
-        c: c.current,
-        o: o.current,
-        rider: rider.current,
-      };
-      const { word: w, baseline: b, c: cc, o: oo, rider: rr } = parts;
+      const [w, b, cc, oo, rr] = [
+        word.current,
+        baseline.current,
+        c.current,
+        o.current,
+        rider.current,
+      ];
       const measured =
-        w && b && cc && oo && rr && canAnimateAlongPath()
-          ? layOutPath({ word: w, baseline: b, c: cc, o: oo, rider: rr })
-          : false;
+        w !== null &&
+        b !== null &&
+        cc !== null &&
+        oo !== null &&
+        rr !== null &&
+        canAnimateAlongPath() &&
+        layOutPath({ word: w, baseline: b, c: cc, o: oo, rider: rr });
       setState(measured ? "playing" : "done");
     });
     return () => {
       cancelled = true;
     };
   }, [state]);
+
+  // A native listener: React maps onAnimationEnd to a vendor-prefixed event
+  // where AnimationEvent is missing, as in jsdom.
+  useEffect(() => {
+    const letter = lastLetter.current;
+    if (state !== "playing" || !letter) return;
+    const finish = () => setState("done");
+    letter.addEventListener("animationend", finish);
+    return () => letter.removeEventListener("animationend", finish);
+  }, [state]);
+
+  const measuring = state === "measuring";
+  const playing = state === "playing";
+  // Hidden while measuring so the c doesn't paint, then blink as its fade starts.
+  const hidden = measuring && "opacity-0";
 
   return (
     <span
@@ -136,26 +158,70 @@ export function CommonsWordmark({ className }: { className?: string }) {
       )}
     >
       <span ref={baseline} aria-hidden="true" className="inline-block size-0" />
-      <span ref={c} aria-hidden="true" className="cw-letter cw-c">
+      <span
+        ref={c}
+        aria-hidden="true"
+        className={cn(
+          LETTER_MOTION,
+          LETTER_FINISHED,
+          hidden,
+          playing && "animate-wordmark-fade",
+        )}
+      >
         c
       </span>
-      <span ref={o} aria-hidden="true" className="cw-letter cw-o text-brand">
+      <span
+        ref={o}
+        aria-hidden="true"
+        className={cn(
+          LETTER_MOTION,
+          LETTER_FINISHED,
+          "text-brand",
+          hidden,
+          playing && "animate-wordmark-grow",
+        )}
+      >
         o
       </span>
       {REST.map((letter, i) => (
         <span
           key={i}
+          ref={i === REST.length - 1 ? lastLetter : undefined}
           aria-hidden="true"
-          className="cw-letter cw-rest"
-          style={{ animationDelay: `${REST_DELAYS[i] ?? 0}s` }}
+          className={cn(
+            LETTER_MOTION,
+            LETTER_FINISHED,
+            hidden,
+            playing && "animate-wordmark-rise",
+          )}
+          style={playing ? { animationDelay: `${REST_DELAYS[i] ?? 0}s` } : {}}
         >
           {letter}
         </span>
       ))}
       {state !== "done" && (
-        <span ref={rider} aria-hidden="true" className="cw-rider">
-          <span className="cw-drop">
-            <span className="cw-ball bg-brand rounded-full" />
+        <span
+          ref={rider}
+          aria-hidden="true"
+          className={cn(
+            "absolute top-0 left-0 [offset-anchor:0_0] [offset-rotate:0deg] motion-reduce:hidden",
+            playing && "animate-wordmark-path",
+          )}
+        >
+          <span
+            className={cn(
+              "absolute top-0 left-0",
+              playing && "animate-wordmark-drop",
+            )}
+          >
+            <span
+              className={cn(
+                "bg-brand absolute top-0 left-0 -translate-1/2 rounded-full",
+                hidden,
+                playing && "animate-wordmark-shrink",
+              )}
+              style={{ width: `${BALL}em`, height: `${BALL}em` }}
+            />
           </span>
         </span>
       )}
