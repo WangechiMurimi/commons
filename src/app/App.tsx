@@ -10,6 +10,7 @@ import { SpacePage } from "@/features/deck/SpacePage";
 import { InvitePage } from "@/features/sharing/InvitePage";
 import { RecentlyDeletedPage } from "@/features/recently-deleted/RecentlyDeletedPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { ShortcutSetupPage } from "@/features/shortcut/ShortcutSetupPage";
 import { AppShell, Workspace } from "@/features/shell/AppShell";
 import { ManageSpacesPage } from "@/features/spaces/ManageSpacesPage";
 import { SpacesHomePage } from "@/features/spaces/SpacesHomePage";
@@ -42,6 +43,7 @@ export function App() {
             <Route path="/feeds" element={<FeedsPage />} />
             <Route path="/spaces" element={<ManageSpacesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/shortcut" element={<ShortcutSetupPage />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />

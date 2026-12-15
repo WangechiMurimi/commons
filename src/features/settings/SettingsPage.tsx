@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { useNavigate } from "react-router";
-import { Button } from "@/components/ui/button";
+import { Link, useNavigate } from "react-router";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Bookmarklet } from "@/features/capture/Bookmarklet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -349,7 +349,17 @@ function SendSection() {
         <p className="text-muted-foreground mt-1.5 mb-3">
           Add the Send to Commons shortcut. It takes under a minute.
         </p>
-        <NotYet id="shortcut-note" label="Get the shortcut" />
+        <Link
+          to="/settings/shortcut"
+          className={cn(
+            buttonVariants(),
+            PILL,
+            "inline-flex items-center",
+            FOCUS,
+          )}
+        >
+          Set up the shortcut
+        </Link>
       </SetupCard>
       <SetupCard title="Desktop">
         <p id="bookmarklet-note" className="text-muted-foreground mt-1.5 mb-3">
