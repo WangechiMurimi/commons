@@ -77,8 +77,12 @@ export function AppProviders({
     createInMemoryItemsRepository({ seed: emptyDemo ? undefined : DEMO_ITEMS }),
   );
   const [defaultFeeds] = useState(() => createInMemoryFeedsRepository());
+  // The demo session gets a new id on every load, so anything stored for it is
+  // never read again. Only a real auth repository gives a stable id to key by.
   const [defaultOnboarding] = useState(() =>
-    createDefaultOnboardingRepository(emptyDemo),
+    createDefaultOnboardingRepository(
+      emptyDemo || authRepository === undefined,
+    ),
   );
   // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
   const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
