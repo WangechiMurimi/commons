@@ -10,6 +10,7 @@ const main = () => screen.getByRole("main");
 
 async function setup(
   onboardingRepository = createInMemoryOnboardingRepository(),
+  { started = true } = {},
 ) {
   const authRepository = createInMemoryAuthRepository({
     accounts: [ACCOUNT],
@@ -17,6 +18,7 @@ async function setup(
   });
   const session = await authRepository.getSession();
   const userId = session?.userId ?? "";
+  if (started) await onboardingRepository.markStarted(userId);
   await renderAt(`/s/${DEMO_SPACE_IDS.design}`, {
     authRepository,
     onboardingRepository,
@@ -62,17 +64,56 @@ describe("SpacePage first-run checklist", () => {
     await expectDeckTried(onboardingRepository, userId);
   });
 
-  it("doesn't overwrite an earlier time", async () => {
-    const earlier = new Date("2026-01-02T03:04:05.000Z");
-    const onboardingRepository = createInMemoryOnboardingRepository({
-      now: () => earlier,
+  it("doesn't record it for an account that isn't on the checklist", async () => {
+    const { userId, onboardingRepository } = await setup(undefined, {
+      started: false,
     });
+    await userEvent.click(
+      within(main()).getByRole("button", { name: "Release" }),
+    );
+    await screen.findByText(/Released/);
+    expect((await onboardingRepository.get(userId)).deckTriedAt).toBeNull();
+  });
+
+  it("doesn't record it once the checklist is finished", async () => {
+    const onboardingRepository = createInMemoryOnboardingRepository();
+    const markDeckTried = vi.spyOn(onboardingRepository, "markDeckTried");
     const authRepository = createInMemoryAuthRepository({
       accounts: [ACCOUNT],
       signedInAs: ACCOUNT.email,
     });
     const userId = (await authRepository.getSession())?.userId ?? "";
+    await onboardingRepository.markStarted(userId);
+    await onboardingRepository.markFinished(userId);
+    await renderAt(`/s/${DEMO_SPACE_IDS.design}`, {
+      authRepository,
+      onboardingRepository,
+    });
+    await screen.findByRole("heading", {
+      level: 2,
+      name: "Paper prototyping in 60 seconds",
+    });
+    await userEvent.click(
+      within(main()).getByRole("button", { name: "Release" }),
+    );
+    await screen.findByText(/Released/);
+    expect(markDeckTried).not.toHaveBeenCalled();
+  });
+
+  it("doesn't overwrite an earlier time", async () => {
+    const earlier = new Date("2026-01-02T03:04:05.000Z");
+    const onboardingRepository = createInMemoryOnboardingRepository({
+      now: () => earlier,
+    });
+    const markDeckTried = vi.spyOn(onboardingRepository, "markDeckTried");
+    const authRepository = createInMemoryAuthRepository({
+      accounts: [ACCOUNT],
+      signedInAs: ACCOUNT.email,
+    });
+    const userId = (await authRepository.getSession())?.userId ?? "";
+    await onboardingRepository.markStarted(userId);
     await onboardingRepository.markDeckTried(userId);
+    markDeckTried.mockClear();
     const before = (await onboardingRepository.get(userId)).deckTriedAt;
     expect(before).not.toBeNull();
 
@@ -88,8 +129,21 @@ describe("SpacePage first-run checklist", () => {
       within(main()).getByRole("button", { name: "Release" }),
     );
     await screen.findByText(/Released/);
+    expect(markDeckTried).not.toHaveBeenCalled();
     expect((await onboardingRepository.get(userId)).deckTriedAt).toEqual(
       before,
     );
+  });
+
+  it("still releases when the write fails", async () => {
+    const onboardingRepository = createInMemoryOnboardingRepository();
+    vi.spyOn(onboardingRepository, "markDeckTried").mockRejectedValue(
+      new Error("offline"),
+    );
+    await setup(onboardingRepository);
+    await userEvent.click(
+      within(main()).getByRole("button", { name: "Release" }),
+    );
+    expect(await screen.findByText(/Released/)).toBeInTheDocument();
   });
 });
