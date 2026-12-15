@@ -10,3 +10,9 @@ export async function pasteLink(user: UserEvent, link: string) {
   await user.click(await screen.findByLabelText("Link"));
   await user.paste(link);
 }
+
+/** Same for the note, once its disclosure is open. */
+export async function pasteNote(user: UserEvent, text: string) {
+  await user.click(screen.getByLabelText(/^Note/));
+  await user.paste(text);
+}
