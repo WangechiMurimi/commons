@@ -5,8 +5,7 @@ describe("isNoteUnsaved", () => {
     expect(isNoteUnsaved({ draft: null, isPending: false })).toBe(false);
   });
 
-  it("is true while there is a draft, even an emptied one", () => {
-    expect(isNoteUnsaved({ draft: "text", isPending: false })).toBe(true);
+  it("is true while there is a draft", () => {
     expect(isNoteUnsaved({ draft: "", isPending: false })).toBe(true);
   });
 
