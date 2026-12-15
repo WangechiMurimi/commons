@@ -39,7 +39,7 @@ describe("SpacesHomePage", () => {
   it("lists spaces with slots in use on a phone", async () => {
     await renderAt("/");
     expect(
-      await screen.findByRole("heading", { level: 1, name: "My spaces" }),
+      screen.getByRole("heading", { level: 1, name: "My spaces" }),
     ).toBeInTheDocument();
     expect(
       await screen.findByText("23 of 30 slots in use"),
@@ -183,5 +183,45 @@ describe("SpacesHomePage", () => {
     expect(
       screen.queryByRole("heading", { name: "Design" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows the page on a phone without waiting for items once finished", async () => {
+    const onboardingRepository = createInMemoryOnboardingRepository();
+    const authRepository = createInMemoryAuthRepository({
+      accounts: [ACCOUNT],
+      signedInAs: ACCOUNT.email,
+    });
+    const userId = (await authRepository.getSession())?.userId ?? "";
+    await onboardingRepository.markFinished(userId);
+    const itemsRepository = {
+      ...createInMemoryItemsRepository(),
+      list: () => new Promise<never>(() => {}),
+    };
+    await renderAt("/", {
+      authRepository,
+      itemsRepository,
+      onboardingRepository,
+    });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "My spaces" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not leave the page blank when the onboarding write fails", async () => {
+    const base = createInMemoryOnboardingRepository();
+    const onboardingRepository = {
+      ...base,
+      markStarted: () => Promise.reject(new Error("offline")),
+      markFinished: () => Promise.reject(new Error("offline")),
+    };
+    await renderAt("/", {
+      spacesRepository: createInMemorySpacesRepository(),
+      itemsRepository: createInMemoryItemsRepository(),
+      onboardingRepository,
+    });
+    expect(await screen.findByText("No spaces yet.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "My spaces" }),
+    ).toBeInTheDocument();
   });
 });

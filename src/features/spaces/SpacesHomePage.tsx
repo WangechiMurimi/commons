@@ -25,9 +25,14 @@ export function SpacesHomePage() {
   const firstRun = useFirstRun();
 
   const first = spaces[0];
-  if (firstRun.status === "loading") return null;
-  if (isDesktop && first && firstRun.status === "hidden") {
-    return <Navigate to={`/s/${first.id}`} replace />;
+  // Desktop redirects once the status is known, so it shows nothing until then.
+  // A phone shows the page at once and only the checklist waits.
+  if (isDesktop) {
+    if (firstRun.status === "loading") return null;
+    if (firstRun.status === "hidden") {
+      if (!spacesQuery.isSuccess) return null;
+      if (first) return <Navigate to={`/s/${first.id}`} replace />;
+    }
   }
 
   const personal = spaces.filter((s) => !s.shared);

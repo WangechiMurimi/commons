@@ -25,19 +25,24 @@ export function useFirstRun(): FirstRunStatus {
   const onboarding = useOnboarding(userId);
   const spaces = useSpaces();
   const items = useItems();
-  const { mutate } = useMarkOnboarding();
+  const { mutate, isError: writeFailed } = useMarkOnboarding();
 
   // A failed read must not block the home page, so an error counts as "nothing to show".
   const failed = onboarding.isError || spaces.isError || items.isError;
+  // A finished checklist needs no data, so a returning user never waits on the other reads.
+  const finished =
+    onboarding.data !== undefined && onboarding.data.finishedAt !== null;
   const loading =
-    sessionLoading ||
-    (userId !== undefined &&
-      (onboarding.data === undefined ||
-        spaces.data === undefined ||
-        items.data === undefined));
+    !finished &&
+    (sessionLoading ||
+      (userId !== undefined &&
+        (onboarding.data === undefined ||
+          spaces.data === undefined ||
+          items.data === undefined)));
 
   const result: FirstRun | null =
     !failed &&
+    !finished &&
     !loading &&
     userId !== undefined &&
     onboarding.data &&
@@ -64,7 +69,9 @@ export function useFirstRun(): FirstRunStatus {
     mutate({ userId, step });
   }, [step, userId, mutate]);
 
-  if (failed || (!loading && userId === undefined)) return { status: "hidden" };
+  if (failed || finished || (!loading && userId === undefined)) {
+    return { status: "hidden" };
+  }
   if (!result) return { status: "loading" };
   if (result.kind === "show") {
     return {
@@ -75,8 +82,8 @@ export function useFirstRun(): FirstRunStatus {
       },
     };
   }
-  // start and finishSilently resolve to show/hidden once their write lands.
-  return result.kind === "hidden"
-    ? { status: "hidden" }
-    : { status: "loading" };
+  // start and finishSilently resolve to show/hidden once their write lands; if it
+  // fails the state never changes, so give up rather than wait forever.
+  if (result.kind === "hidden" || writeFailed) return { status: "hidden" };
+  return { status: "loading" };
 }
