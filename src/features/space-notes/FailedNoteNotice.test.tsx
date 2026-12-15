@@ -1,10 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
 import { AppProviders } from "@/app/providers";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import { DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
+import { useFailedNoteSlot } from "./failed-notes";
 import { createInMemorySpaceNotesRepository } from "./space-notes-repository";
 
 function setup(fail: boolean) {
@@ -116,5 +118,41 @@ describe("a failure that lands after the signed-in user has changed", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Your note for Design wasn’t saved",
     );
+  });
+});
+
+describe("where the notice sits in the shell", () => {
+  function Seed() {
+    const { keep } = useFailedNoteSlot();
+    useEffect(() => {
+      keep({
+        spaceId: DEMO_SPACE_IDS.design,
+        spaceName: "Design",
+        text: "Kept",
+      });
+    }, [keep]);
+    return null;
+  }
+
+  // From lg the page row is lg:flex-row, so a notice inside it would become a column
+  // beside the page, not a banner above it.
+  it("is above the page's row, not inside it, so it spans the width", async () => {
+    render(
+      <AppProviders>
+        <Seed />
+        <MemoryRouter initialEntries={["/spaces"]}>
+          <App />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    const notice = await screen.findByRole("alert");
+    const row = screen.getByRole("main").parentElement;
+    if (!row) throw new Error("the page has no row");
+
+    expect(row.contains(notice)).toBe(false);
+    expect(notice.compareDocumentPosition(row)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(notice.parentElement).toBe(row.parentElement);
   });
 });
