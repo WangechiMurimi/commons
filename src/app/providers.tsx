@@ -8,6 +8,9 @@ import { createInMemoryFeedsRepository } from "@/features/feeds/feeds-repository
 import type { FeedsRepository } from "@/features/feeds/feeds-repository";
 import { FeedsEnabledContext } from "@/features/feeds/feeds-enabled";
 import { FeedsRepositoryContext } from "@/features/feeds/use-feeds";
+import { createInMemoryNotificationsRepository } from "@/features/notifications/notifications-repository";
+import type { NotificationsRepository } from "@/features/notifications/notifications-repository";
+import { NotificationsRepositoryContext } from "@/features/notifications/use-notifications";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { ItemsRepositoryContext } from "@/features/items/use-items";
@@ -45,6 +48,7 @@ export function AppProviders({
   sharingRepository,
   feedsRepository,
   feedsEnabled = true,
+  notificationsRepository,
   onboardingRepository,
   queryClient,
 }: {
@@ -56,6 +60,7 @@ export function AppProviders({
   sharingRepository?: SharingRepository;
   feedsRepository?: FeedsRepository;
   feedsEnabled?: boolean;
+  notificationsRepository?: NotificationsRepository;
   onboardingRepository?: OnboardingRepository;
   queryClient?: QueryClient;
 }) {
@@ -75,6 +80,9 @@ export function AppProviders({
     createInMemoryItemsRepository({ seed: emptyDemo ? undefined : DEMO_ITEMS }),
   );
   const [defaultFeeds] = useState(() => createInMemoryFeedsRepository());
+  const [defaultNotifications] = useState(() =>
+    createInMemoryNotificationsRepository(),
+  );
   // The demo session gets a new id on every load, so anything stored for it is
   // never read again. Only a real auth repository gives a stable id to key by.
   const [defaultOnboarding] = useState(() =>
@@ -149,11 +157,15 @@ export function AppProviders({
                   value={feedsRepository ?? defaultFeeds}
                 >
                   <FeedsEnabledContext.Provider value={feedsEnabled}>
-                    <OnboardingRepositoryContext.Provider
-                      value={onboardingRepository ?? defaultOnboarding}
+                    <NotificationsRepositoryContext.Provider
+                      value={notificationsRepository ?? defaultNotifications}
                     >
-                      {children}
-                    </OnboardingRepositoryContext.Provider>
+                      <OnboardingRepositoryContext.Provider
+                        value={onboardingRepository ?? defaultOnboarding}
+                      >
+                        {children}
+                      </OnboardingRepositoryContext.Provider>
+                    </NotificationsRepositoryContext.Provider>
                   </FeedsEnabledContext.Provider>
                 </FeedsRepositoryContext.Provider>
               </SharingRepositoryContext.Provider>
