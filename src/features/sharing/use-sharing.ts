@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
+import { SPACES_KEY } from "@/features/spaces/query-keys";
 import { membersPolling } from "./shared-polling";
 import type { SharingRepository } from "./sharing-repository";
 
@@ -59,7 +60,7 @@ export function useAcceptInvite() {
     // The joined space and its items now belong in the lists.
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["spaces"] }),
+        queryClient.invalidateQueries({ queryKey: SPACES_KEY }),
         queryClient.invalidateQueries({ queryKey: ["items"] }),
       ]),
   });
@@ -83,7 +84,7 @@ export function useLeaveSpace(spaceId: string) {
     // The space leaves the list, and its items stop being visible.
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["spaces"] }),
+        queryClient.invalidateQueries({ queryKey: SPACES_KEY }),
         queryClient.invalidateQueries({ queryKey: ["items"] }),
       ]),
   });
