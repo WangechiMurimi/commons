@@ -85,6 +85,9 @@ type Sample = Pick<Item, "source" | "kind" | "title" | "meta"> &
     gone?: true;
   };
 
+// The demo reader's own name, as Settings shows it until they change it.
+export const DEMO_PROFILE_NAME = "Reader";
+
 // A fictional second member of "Our travels", so the demo shows who added what.
 export const TRAVEL_PARTNER = {
   userId: "5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f",

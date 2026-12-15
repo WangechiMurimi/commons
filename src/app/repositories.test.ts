@@ -25,6 +25,7 @@ const REPOSITORY_SOURCES: Record<
   sharingRepository: "supabase",
   feedsRepository: "in-memory",
   onboardingRepository: "local", // localStorage once a real account signs in
+  profileRepository: "supabase",
 };
 
 const SESSION = {
@@ -96,6 +97,18 @@ describe("createAppRepositories", () => {
       spaceNotesRepository?.get("f0000000-0000-0000-0000-000000000001"),
     ).resolves.toBeNull();
     expect(String(fetch.mock.calls[0]?.[0])).toContain("/rest/v1/space_notes");
+  });
+
+  it("reads the profile from Supabase", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () =>
+        new Response(JSON.stringify([{ display_name: "Amani" }]), {
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    const { profileRepository } = createAppRepositories(clientAnswering(fetch));
+    await expect(profileRepository?.get()).resolves.toEqual({ name: "Amani" });
+    expect(String(fetch.mock.calls[0]?.[0])).toContain("/rest/v1/profiles");
   });
 
   it("supplies every repository AppProviders takes, unless it is kept off Supabase on purpose", () => {
