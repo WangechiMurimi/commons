@@ -10,7 +10,14 @@ const ManifestSchema = z.object({
   theme_color: z.string(),
   background_color: z.string(),
   icons: z
-    .array(z.object({ src: z.string(), sizes: z.string(), type: z.string() }))
+    .array(
+      z.object({
+        src: z.string(),
+        sizes: z.string(),
+        type: z.string(),
+        purpose: z.string().optional(),
+      }),
+    )
     .min(1),
   share_target: z.object({
     action: z.string(),
@@ -33,11 +40,32 @@ describe("web app manifest", () => {
     expect(manifest.background_color).toBe("#f5f4ef");
   });
 
-  it("has an icon that scales to any size", () => {
+  // Android and Chrome need 192 and 512 PNGs to offer installation.
+  it("has the 192 and 512 PNG app icons", () => {
+    expect(manifest.icons).toEqual(
+      expect.arrayContaining([
+        {
+          src: "/icons/commons-icon-light-192.png",
+          sizes: "192x192",
+          type: "image/png",
+        },
+        {
+          src: "/icons/commons-icon-light-512.png",
+          sizes: "512x512",
+          type: "image/png",
+        },
+      ]),
+    );
+  });
+
+  // The full-bleed art keeps the c. inside the maskable safe zone, so Android
+  // can crop it to any shape without clipping the mark.
+  it("has a maskable icon", () => {
     expect(manifest.icons).toContainEqual({
-      src: "/favicon.svg",
-      sizes: "any",
-      type: "image/svg+xml",
+      src: "/icons/commons-icon-light-512.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "maskable",
     });
   });
 
