@@ -267,7 +267,13 @@ function InviteLink({ space }: { space: Space }) {
     setMoving(true);
     setMoveError(null);
     try {
-      made(await moveNoteThenInvite(noteBody, target || NEW_SPACE, personal));
+      made(
+        await moveNoteThenInvite(
+          { body: noteBody, version: note.data?.version ?? 0 },
+          target || NEW_SPACE,
+          personal,
+        ),
+      );
     } catch (error) {
       const failure = error instanceof NoteMoveError ? error : "other";
       setMoveError(failure);

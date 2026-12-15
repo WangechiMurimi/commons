@@ -168,6 +168,7 @@ describe("SpaceNotesPanel", () => {
         expect(repository.save).toHaveBeenCalledWith(
           SPACE_ID,
           "First thought.\n\nSecond thought. More.",
+          1,
         ),
       );
       expect(await screen.findByText("Saved")).toBeInTheDocument();
@@ -216,8 +217,8 @@ describe("SpaceNotesPanel", () => {
       let release: () => void = () => undefined;
       const gate = new Promise<void>((resolve) => (release = resolve));
       // The first save reaches the store at once, but its reply is held back.
-      repository.save.mockImplementationOnce(async (id, body) => {
-        const note = await store(id, body);
+      repository.save.mockImplementationOnce(async (id, body, version) => {
+        const note = await store(id, body, version);
         await gate;
         return note;
       });
@@ -235,7 +236,7 @@ describe("SpaceNotesPanel", () => {
       release();
       const both = `${BASE_NOTE} A B`;
       await waitFor(() => expect(repository.save).toHaveBeenCalledTimes(2));
-      expect(repository.save).toHaveBeenLastCalledWith(SPACE_ID, both);
+      expect(repository.save).toHaveBeenLastCalledWith(SPACE_ID, both, 2);
       await waitFor(() => expect(screen.getByText("Saved")).toBeVisible());
       expect(field).toHaveValue(both);
       expect((await repository.get(SPACE_ID))?.body).toBe(both);
@@ -321,7 +322,7 @@ describe("SpaceNotesPanel", () => {
 
       await act(() => vi.advanceTimersByTimeAsync(800));
       await waitFor(() =>
-        expect(repository.save).toHaveBeenCalledWith(SPACE_ID, both),
+        expect(repository.save).toHaveBeenCalledWith(SPACE_ID, both, 2),
       );
     });
 
@@ -332,8 +333,8 @@ describe("SpaceNotesPanel", () => {
       if (!store) throw new Error("no repository save");
       let release: () => void = () => undefined;
       const gate = new Promise<void>((resolve) => (release = resolve));
-      repository.save.mockImplementationOnce(async (id, body) => {
-        const note = await store(id, body);
+      repository.save.mockImplementationOnce(async (id, body, version) => {
+        const note = await store(id, body, version);
         await gate;
         return note;
       });
@@ -373,9 +374,9 @@ describe("SpaceNotesPanel", () => {
         if (!store) throw new Error("no repository save");
         let release: () => void = () => undefined;
         const gate = new Promise<void>((resolve) => (release = resolve));
-        repository.save.mockImplementationOnce(async (id, body) => {
+        repository.save.mockImplementationOnce(async (id, body, version) => {
           if (holdBeforeStore) await gate;
-          const note = await store(id, body);
+          const note = await store(id, body, version);
           if (!holdBeforeStore) await gate;
           return note;
         });
@@ -493,6 +494,185 @@ describe("SpaceNotesPanel", () => {
       } finally {
         notifyManager.setScheduler((callback) => setTimeout(callback, 0));
       }
+    });
+  });
+
+  describe("when the note changed where this panel can't see it (#141)", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const fromCard = {
+      text: "Why I kept it",
+      title: "A card",
+      url: "https://example.com/a",
+    };
+    const ENTRY = 'From "A card" \u00B7 https://example.com/a\nWhy I kept it';
+
+    async function typeMore() {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+      await user.type(field, " More.");
+      return { user, field };
+    }
+
+    it("keeps another member's entry and the typing when the entry was only added", async () => {
+      const { repository } = setup();
+      const { field } = await typeMore();
+      // Another member appends; this browser's cache doesn't hear of it.
+      await repository.append(SPACE_ID, fromCard);
+
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      const both = `${BASE_NOTE} More.\n\n${ENTRY}`;
+      await waitFor(() => expect(field).toHaveValue(both));
+      // The refused save was only a step on the way: nothing failed.
+      expect(screen.queryByText("Couldn't save")).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      await waitFor(() =>
+        expect(repository.save).toHaveBeenLastCalledWith(SPACE_ID, both, 2),
+      );
+      expect((await repository.get(SPACE_ID))?.body).toBe(both);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("keeps the typing and asks when the note was rewritten, then saves it on request", async () => {
+      const { repository } = setup();
+      const { user, field } = await typeMore();
+      await repository.save(SPACE_ID, "Rewritten elsewhere", 1);
+      repository.save.mockClear();
+
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      expect(await screen.findByText(/changed somewhere else/i)).toBeVisible();
+      expect(screen.getByText("Not saved")).toBeVisible();
+      expect(field).toHaveValue(`${BASE_NOTE} More.`);
+      expect((await repository.get(SPACE_ID))?.body).toBe(
+        "Rewritten elsewhere",
+      );
+
+      // Typing on doesn't save over the other text without being asked.
+      await user.type(field, "!");
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      expect(repository.save).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole("button", { name: "Keep my text" }));
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      await waitFor(() =>
+        expect(repository.save).toHaveBeenLastCalledWith(
+          SPACE_ID,
+          `${BASE_NOTE} More.!`,
+          2,
+        ),
+      );
+      expect(await screen.findByText("Saved")).toBeVisible();
+      expect(screen.queryByText(/changed somewhere else/i)).toBeNull();
+    });
+
+    it("keeps asking when an entry is added on top of the rewrite, and doesn't save over it", async () => {
+      const { repository, client } = setup();
+      const { field } = await typeMore();
+      await repository.save(SPACE_ID, "Rewritten elsewhere", 1);
+      repository.save.mockClear();
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      expect(await screen.findByText(/changed somewhere else/i)).toBeVisible();
+
+      // A card adds an entry while the alert is open, and writes it to the cache as
+      // useAppendSpaceNote does. It extends the rewrite, not the text the typing is built on.
+      const appended = await repository.append(SPACE_ID, fromCard);
+      client.setQueryData(["space-note", SPACE_ID], appended);
+      await act(() => vi.advanceTimersByTimeAsync(1600));
+
+      expect(screen.getByText(/changed somewhere else/i)).toBeVisible();
+      expect(field).toHaveValue(`${BASE_NOTE} More.`);
+      expect(repository.save).toHaveBeenCalledTimes(1);
+      expect((await repository.get(SPACE_ID))?.body).toBe(
+        `Rewritten elsewhere\n\n${ENTRY}`,
+      );
+    });
+
+    it("doesn't take in a rewrite fetched while typing because an entry follows it", async () => {
+      const { repository, client } = setup();
+      const { field } = await typeMore();
+      // A refetch (on window focus, say) brings a rewrite before the autosave fires, then an
+      // entry lands on top of it.
+      const rewritten = await repository.save(
+        SPACE_ID,
+        "Rewritten elsewhere",
+        1,
+      );
+      // The cache tells its observers on a zero-delay timer, so each write gets its own render.
+      client.setQueryData(["space-note", SPACE_ID], rewritten);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      const appended = await repository.append(SPACE_ID, fromCard);
+      client.setQueryData(["space-note", SPACE_ID], appended);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      repository.save.mockClear();
+
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      expect(await screen.findByText(/changed somewhere else/i)).toBeVisible();
+      expect(field).toHaveValue(`${BASE_NOTE} More.`);
+      expect(repository.save).toHaveBeenCalledWith(
+        SPACE_ID,
+        `${BASE_NOTE} More.`,
+        1,
+      );
+      expect((await repository.get(SPACE_ID))?.body).toBe(
+        `Rewritten elsewhere\n\n${ENTRY}`,
+      );
+    });
+
+    it("doesn't take another member's save of its own earlier text for its own save", async () => {
+      const { repository, client } = setup();
+      const { user, field } = await typeMore();
+      const mine = `${BASE_NOTE} More.`;
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      await waitFor(() => expect(field).toHaveValue(mine));
+      expect(await screen.findByText("Saved")).toBeVisible();
+
+      // Another member rewrites the note, and the field follows because nothing is unsaved.
+      const rewritten = await repository.save(
+        SPACE_ID,
+        "Rewritten elsewhere",
+        2,
+      );
+      client.setQueryData(["space-note", SPACE_ID], rewritten);
+      await waitFor(() => expect(field).toHaveValue("Rewritten elsewhere"));
+      await user.type(field, " x");
+      // Before the autosave fires, they save exactly the text this panel saved earlier.
+      const again = await repository.save(SPACE_ID, mine, 3);
+      client.setQueryData(["space-note", SPACE_ID], again);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      repository.save.mockClear();
+
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      expect(await screen.findByText(/changed somewhere else/i)).toBeVisible();
+      expect(repository.save).toHaveBeenCalledWith(
+        SPACE_ID,
+        "Rewritten elsewhere x",
+        3,
+      );
+      expect(field).toHaveValue("Rewritten elsewhere x");
+      expect((await repository.get(SPACE_ID))?.body).toBe(mine);
+    });
+
+    it("shows the other text instead when the user picks it", async () => {
+      const { repository } = setup();
+      const { user, field } = await typeMore();
+      await repository.save(SPACE_ID, "Rewritten elsewhere", 1);
+      repository.save.mockClear();
+
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      await user.click(
+        await screen.findByRole("button", { name: "Use the new text" }),
+      );
+
+      expect(field).toHaveValue("Rewritten elsewhere");
+      expect(screen.queryByText(/changed somewhere else/i)).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(800));
+      expect(repository.save).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -300,6 +300,38 @@ describe("the first invite for a space that has a note (ADR 0019)", () => {
       expect(await scene.sharing.hasInvited(id)).toBe(false);
     });
 
+    it("doesn't clear an entry that reached the note after it was copied", async () => {
+      const late = {
+        text: "Added meanwhile",
+        title: "A card",
+        url: "https://example.com/a",
+      };
+      let sharedId = "";
+      const { dialog, scene, notes, id } = await setup({
+        note: NOTE,
+        notes: (base) => ({
+          ...base,
+          // Another member adds an entry to the shared note while the copy is on its way.
+          append: async (spaceId, entry) => {
+            const copied = await base.append(spaceId, entry);
+            if (spaceId !== sharedId) await base.append(sharedId, late);
+            return copied;
+          },
+        }),
+      });
+      sharedId = id;
+      await moveTo(dialog, "Recipes");
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "The note is now in Recipes and still here",
+      );
+      expect(within(dialog).queryByLabelText("Invite link")).toBeNull();
+      const left = (await notes.get(id))?.body ?? "";
+      expect(left).toContain(NOTE);
+      expect(left).toContain("Added meanwhile");
+      expect(await scene.sharing.hasInvited(id)).toBe(false);
+    });
+
     it("removes a space it just made when the copy into it fails", async () => {
       const { dialog, spaces } = await setup({
         note: NOTE,
@@ -417,7 +449,8 @@ describe("the first invite for a space that has a note (ADR 0019)", () => {
       }),
     );
     await within(dialog).findByLabelText("Invite link");
-    await notes.save(id, "More text");
+    const current = await notes.get(id);
+    await notes.save(id, "More text", current?.version ?? 0);
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Cancel this link" }),
     );
@@ -542,9 +575,10 @@ describe("a note with text the panel has not saved yet", () => {
       note: NOTE,
       notes: (base) => ({
         ...base,
-        save: (spaceId, body) =>
+        save: (spaceId, body, expectedVersion) =>
           new Promise((resolve, reject) => {
-            finish = () => base.save(spaceId, body).then(resolve, reject);
+            finish = () =>
+              base.save(spaceId, body, expectedVersion).then(resolve, reject);
           }),
       }),
       withPanel: async (panel) => {

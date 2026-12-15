@@ -8,6 +8,7 @@ import type { Space } from "@/features/spaces/space-schema";
 import { cn } from "@/lib/utils";
 import { useFailedNoteSlot } from "./failed-notes";
 import { SpaceNoteBodySchema } from "./space-note-schema";
+import { SpaceNoteConflictError } from "./space-notes-repository";
 import { setNoteUnsaved } from "./unsaved-note";
 import { useSaveSpaceNote, useSpaceNote } from "./use-space-note";
 import { useWarnBeforeUnload } from "./use-warn-before-unload";
@@ -36,9 +37,14 @@ export function SpaceNotesPanel({
   onCancelSwap,
 }: SpaceNotesPanelProps) {
   const note = useSpaceNote(space.id);
-  const { mutateAsync, isPending, isError, isSuccess } = useSaveSpaceNote(
-    space.id,
-  );
+  const { refetch } = note;
+  const {
+    mutateAsync,
+    isPending,
+    isError,
+    isSuccess,
+    error: saveError,
+  } = useSaveSpaceNote(space.id);
   const fieldId = useId();
   const errorId = useId();
   // Null while the user isn't mid-edit, so the field follows the cache (e.g. text the deck appends).
@@ -50,20 +56,71 @@ export function SpaceNotesPanel({
   // unsaved the field follows the cache; with typing unsaved, an entry is added after the typing,
   // so the next autosave keeps both. The panel's own saves are not entries and are skipped.
   const cached = note.data === undefined ? null : (note.data?.body ?? "");
+  const cachedVersion = note.data?.version ?? 0;
   const [seen, setSeen] = useState(cached);
-  const [ownSave, setOwnSave] = useState<string | null>(null);
-  if (cached !== seen) {
+  const [seenVersion, setSeenVersion] = useState(cachedVersion);
+  // The save the panel has sent and not yet seen in the cache, with the version it makes. Both
+  // must match for a cached note to count as the panel's own: another member can write the same
+  // text later, and taking that for ours would move the base past their change.
+  const [ownSave, setOwnSave] = useState<{
+    body: string;
+    version: number;
+  } | null>(null);
+  // The note the field's text is built on, and its version. An autosave sends the version, and
+  // the repository refuses the save if the note has moved on since, rather than drop what another
+  // member or a card added (#141). Both move only when the field takes in the newer note: it
+  // follows the cache, the panel saved it, or an entry was placed after the typing. A change the
+  // field couldn't place leaves them, so a later entry can't make it look placed.
+  const [base, setBase] = useState({
+    body: cached ?? "",
+    version: cachedVersion,
+  });
+  const baseVersion = base.version;
+  // The note changed elsewhere in a way that can't be placed around the typing: autosave
+  // stops and the user chooses which text to keep.
+  const [conflict, setConflict] = useState(false);
+  if (cached !== seen || cachedVersion !== seenVersion) {
     setSeen(cached);
-    if (draft !== null && cached !== null && cached !== ownSave) {
-      // An entry lands on the text the panel last saw or the text it has sent, whichever the
-      // server had when the entry was appended: the longer of the two that the cache starts with
-      // is where the entry begins. Anything else is a change that can't be placed.
-      const base = [ownSave, seen]
+    setSeenVersion(cachedVersion);
+    const own =
+      ownSave !== null &&
+      cached === ownSave.body &&
+      cachedVersion === ownSave.version;
+    // Once the base reaches the panel's save, that save has landed and can't match anything else.
+    const forgetOwn = () => {
+      if (ownSave !== null && cachedVersion >= ownSave.version)
+        setOwnSave(null);
+    };
+    if (draft === null || own) {
+      setBase({ body: cached ?? "", version: cachedVersion });
+      forgetOwn();
+    } else if (cached !== null) {
+      // An entry lands on the note the field is built on or the text the panel has sent,
+      // whichever the server had when the entry was appended: the longer of the two that the
+      // cache starts with is where the entry begins. Anything else is a change that can't be
+      // placed, and an open conflict stays open.
+      const start = [ownSave?.body ?? null, base.body]
         .filter((b): b is string => b !== null && cached.startsWith(b))
         .sort((x, y) => y.length - x.length)[0];
-      if (base !== undefined) setDraft(draft + cached.slice(base.length));
+      if (start !== undefined) {
+        setDraft(draft + cached.slice(start.length));
+        setBase({ body: cached, version: cachedVersion });
+        setConflict(false);
+        forgetOwn();
+      }
     }
   }
+
+  // Read by the autosave, which runs after the render that set them. Versions only go up, so
+  // the base never moves back: a save that settles before the next render has already moved it.
+  const baseRef = useRef(baseVersion);
+  const conflictRef = useRef(conflict);
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    baseRef.current = Math.max(baseRef.current, baseVersion);
+    conflictRef.current = conflict;
+    draftRef.current = draft;
+  });
 
   const value = draft ?? cached ?? "";
   const parsed = SpaceNoteBodySchema.safeParse(value);
@@ -80,43 +137,73 @@ export function SpaceNotesPanel({
   useEffect(() => {
     userId.current = session?.userId ?? null;
   }, [session]);
+  // Nothing on screen will show unsaved text once the space has been left, so it goes to the
+  // failed-note notice instead.
+  const hold = useCallback(
+    async (text: string, startedAs: string | null) => {
+      // The session can end while a save is in flight (it expired, say) and another account sign
+      // in on this tab. The text is the first user's, so the next one must not see it.
+      const now = await auth.getSession().catch(() => null);
+      if (startedAs !== null && now?.userId === startedAs) {
+        keep({ spaceId: space.id, spaceName: space.name, text });
+      }
+    },
+    [auth, keep, space.id, space.name],
+  );
   const flush = useCallback(
     async function send() {
       clearTimeout(timer.current);
       if (sending.current) return;
+      if (conflictRef.current) {
+        // Autosave is stopped until the user chooses. Leaving the space is no choice, so the
+        // typing is kept as a failed note rather than dropped or saved over the newer note.
+        const text = draftRef.current;
+        if (!mounted.current && text !== null) await hold(text, userId.current);
+        return;
+      }
       const body = latest.current;
       if (body === null || !SpaceNoteBodySchema.safeParse(body).success) return;
       sending.current = true;
       const startedAs = userId.current;
+      const expectedVersion = baseRef.current;
+      let retry = false;
       // Recorded before sending: the hook writes the saved note to the cache first, and a render
       // between that and any later bookkeeping would take the user's own typing for an entry.
-      setOwnSave(body);
+      setOwnSave({ body, version: expectedVersion + 1 });
       try {
-        await mutateAsync(body);
+        const saved = await mutateAsync({ body, expectedVersion });
+        // Typing that waits for this save is built on what it saved.
+        baseRef.current = Math.max(baseRef.current, saved.version);
         if (latest.current === body) {
           latest.current = null;
           setDraft(null);
         }
-      } catch {
+      } catch (failure) {
         // The failure shows in the status line; the text stays in the field. What was sent never
         // reached the server, so it can't be where a later entry begins.
         setOwnSave(null);
-        // Nothing on screen will show this failure once the space has been left.
         if (!mounted.current) {
-          const text = latest.current ?? body;
-          // The session can end while the save is in flight (it expired, say) and another account
-          // sign in on this tab. The text is the first user's, so the next one must not see it.
-          const now = await auth.getSession().catch(() => null);
-          if (startedAs !== null && now?.userId === startedAs) {
-            keep({ spaceId: space.id, spaceName: space.name, text });
+          // Includes a refused stale save: no one is left to choose between the two texts.
+          await hold(latest.current ?? body, startedAs);
+        } else if (failure instanceof SpaceNoteConflictError) {
+          if (baseRef.current !== expectedVersion) {
+            // The field already took in the newer note while this save was out: send again.
+            retry = true;
+          } else {
+            // Fetch the newer note. If it only added entries, the field places them after the
+            // typing and the base moves on, which saves again; if not, the user chooses.
+            latest.current = null;
+            setConflict(true);
+            void refetch();
           }
         }
       } finally {
         sending.current = false;
-        if (latest.current !== null && latest.current !== body) void send();
+        if (retry || (latest.current !== null && latest.current !== body))
+          void send();
       }
     },
-    [mutateAsync, keep, auth, space.id, space.name],
+    [mutateAsync, refetch, hold],
   );
 
   // `draft` is set from the first keystroke until a save of the newest text succeeds, so it also
@@ -137,13 +224,13 @@ export function SpaceNotesPanel({
   // Unsaved while a save is pending or has failed: the draft is only cleared once it is saved.
   useWarnBeforeUnload(draft !== null || isPending);
 
-  // A draft changed by an added entry still has to be saved.
+  // A draft changed by an added entry, or moved onto a newer note, still has to be saved.
   useEffect(() => {
     if (draft === null || latest.current === draft) return;
     latest.current = draft;
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, AUTOSAVE_DELAY_MS);
-  }, [draft, flush]);
+  }, [draft, baseVersion, flush]);
 
   function edit(next: string) {
     latest.current = next;
@@ -152,15 +239,34 @@ export function SpaceNotesPanel({
     timer.current = setTimeout(flush, AUTOSAVE_DELAY_MS);
   }
 
+  /** Saves the typing over the newer note. */
+  function keepMine() {
+    setConflict(false);
+    setBase({ body: cached ?? "", version: cachedVersion });
+    edit(draft ?? "");
+  }
+
+  /** Drops the typing and shows the newer note. */
+  function takeTheirs() {
+    clearTimeout(timer.current);
+    latest.current = null;
+    setDraft(null);
+    setConflict(false);
+    setBase({ body: cached ?? "", version: cachedVersion });
+  }
+
   const status = error
     ? null
-    : isError
-      ? "Couldn't save"
-      : isPending || draft !== null
-        ? "Saving…"
-        : isSuccess
-          ? "Saved"
-          : "";
+    : conflict
+      ? "Not saved"
+      : // A refused stale save is handled above: the field takes in the newer note and saves again.
+        isError && !(saveError instanceof SpaceNoteConflictError)
+        ? "Couldn't save"
+        : isPending || draft !== null
+          ? "Saving…"
+          : isSuccess
+            ? "Saved"
+            : "";
 
   return (
     <aside
@@ -198,6 +304,36 @@ export function SpaceNotesPanel({
       <p role="status" className="text-muted-foreground mb-3 min-h-5 text-sm">
         {status}
       </p>
+      {conflict && (
+        <div role="alert" className="mb-3 text-sm">
+          <p className="text-destructive">
+            This note was changed somewhere else, so your text isn&rsquo;t
+            saved.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={keepMine}
+              className={cn(
+                "border-border bg-card min-h-11 rounded-chip border px-3 py-1.5 text-xs",
+                FOCUS,
+              )}
+            >
+              Keep my text
+            </button>
+            <button
+              type="button"
+              onClick={takeTheirs}
+              className={cn(
+                "border-border bg-card min-h-11 rounded-chip border px-3 py-1.5 text-xs",
+                FOCUS,
+              )}
+            >
+              Use the new text
+            </button>
+          </div>
+        </div>
+      )}
 
       <section
         aria-label="In progress"
