@@ -1,8 +1,11 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import { useAuthRepository } from "@/features/auth/use-auth";
+import { createInMemorySpacesRepository } from "@/features/spaces/spaces-repository";
+import type { SpacesRepository } from "@/features/spaces/spaces-repository";
+import { useSpaces } from "@/features/spaces/use-spaces";
 import { createInMemorySharingWorld } from "@/features/sharing/sharing-repository";
 import * as demoSharing from "./demo-sharing";
 import { AppProviders } from "./providers";
@@ -106,5 +109,51 @@ describe("AppProviders", () => {
       </AppProviders>,
     );
     expect(demoSharing.createDemoSharingRepository).not.toHaveBeenCalled();
+  });
+});
+
+describe("AppProviders under ?demo=empty", () => {
+  function SpaceNames() {
+    const { data } = useSpaces();
+    return <p>{data ? data.map((s) => s.name).join(", ") || "none" : "…"}</p>;
+  }
+
+  async function renderAt(search: string, spacesRepository?: SpacesRepository) {
+    window.history.replaceState(null, "", `/${search}`);
+    render(
+      <AppProviders spacesRepository={spacesRepository}>
+        <SpaceNames />
+      </AppProviders>,
+    );
+    await act(async () => {});
+  }
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("starts the default repositories empty", async () => {
+    await renderAt("?demo=empty");
+    expect(await screen.findByText("none")).toBeInTheDocument();
+  });
+
+  it("seeds the default repositories otherwise", async () => {
+    await renderAt("");
+    expect(await screen.findByText(/Design/)).toBeInTheDocument();
+  });
+
+  it("leaves a passed-in repository alone", async () => {
+    await renderAt(
+      "?demo=empty",
+      createInMemorySpacesRepository({
+        seed: [
+          {
+            id: "00000000-0000-4000-8000-000000000001",
+            name: "Passed in",
+            colour: "sage",
+            createdAt: "2026-12-01T09:00:00.000Z",
+          },
+        ],
+      }),
+    );
+    expect(await screen.findByText("Passed in")).toBeInTheDocument();
   });
 });
