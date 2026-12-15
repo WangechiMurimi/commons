@@ -15,6 +15,9 @@ import type { ItemsRepository } from "@/features/items/items-repository";
 import { ItemsRepositoryContext } from "@/features/items/use-items";
 import type { OnboardingRepository } from "@/features/onboarding/onboarding-repository";
 import { OnboardingRepositoryContext } from "@/features/onboarding/use-onboarding";
+import { createInMemoryProfileRepository } from "@/features/profile/profile-repository";
+import type { ProfileRepository } from "@/features/profile/profile-repository";
+import { ProfileRepositoryContext } from "@/features/profile/use-profile";
 import type { SharingRepository } from "@/features/sharing/sharing-repository";
 import { SharingRepositoryContext } from "@/features/sharing/use-sharing";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
@@ -23,7 +26,12 @@ import { SpaceNotesRepositoryContext } from "@/features/space-notes/use-space-no
 import { createInMemorySpacesRepository } from "@/features/spaces/spaces-repository";
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import { SpacesRepositoryContext } from "@/features/spaces/use-spaces";
-import { DEMO_ITEMS, DEMO_SPACE_NOTES, DEMO_SPACES } from "./demo-data";
+import {
+  DEMO_ITEMS,
+  DEMO_PROFILE_NAME,
+  DEMO_SPACE_NOTES,
+  DEMO_SPACES,
+} from "./demo-data";
 import { createDefaultOnboardingRepository, isEmptyDemo } from "./demo-mode";
 import { createDemoSharingRepository } from "./demo-sharing";
 
@@ -48,6 +56,7 @@ export function AppProviders({
   sharingRepository,
   feedsRepository,
   onboardingRepository,
+  profileRepository,
   queryClient,
 }: {
   children: ReactNode;
@@ -59,6 +68,7 @@ export function AppProviders({
   sharingRepository?: SharingRepository;
   feedsRepository?: FeedsRepository;
   onboardingRepository?: OnboardingRepository;
+  profileRepository?: ProfileRepository;
   queryClient?: QueryClient;
 }) {
   const [defaultClient] = useState(() => new QueryClient());
@@ -77,6 +87,11 @@ export function AppProviders({
     createInMemoryItemsRepository({ seed: emptyDemo ? undefined : DEMO_ITEMS }),
   );
   const [defaultFeeds] = useState(() => createInMemoryFeedsRepository());
+  const [defaultProfile] = useState(() =>
+    createInMemoryProfileRepository({
+      name: emptyDemo ? undefined : DEMO_PROFILE_NAME,
+    }),
+  );
   // The demo session gets a new id on every load, so anything stored for it is
   // never read again. Only a real auth repository gives a stable id to key by.
   const [defaultOnboarding] = useState(() =>
@@ -158,7 +173,11 @@ export function AppProviders({
                     <OnboardingRepositoryContext.Provider
                       value={onboardingRepository ?? defaultOnboarding}
                     >
-                      {children}
+                      <ProfileRepositoryContext.Provider
+                        value={profileRepository ?? defaultProfile}
+                      >
+                        {children}
+                      </ProfileRepositoryContext.Provider>
                     </OnboardingRepositoryContext.Provider>
                   </FeedsRepositoryContext.Provider>
                 </SharingRepositoryContext.Provider>
