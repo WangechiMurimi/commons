@@ -237,4 +237,36 @@ describe("SpacePage with a gone item", () => {
       screen.getByRole("button", { name: "In progress, 8 of 8" }),
     ).toBeInTheDocument();
   });
+
+  it("deals a shelf item into the deck when Undo restores it but can't shelve it again", async () => {
+    const user = userEvent.setup();
+    const shelved = DEMO_ITEMS.find(
+      (i) => i.spaceId === DEMO_SPACE_IDS.design && i.status === "in-progress",
+    );
+    if (!shelved) throw new Error("The demo Design shelf is empty");
+    const inMemory = createInMemoryItemsRepository({
+      seed: DEMO_ITEMS.map((i) =>
+        i.id === shelved.id ? { ...i, goneAt: GONE_AT } : i,
+      ),
+    });
+    const itemsRepository = {
+      ...inMemory,
+      markUnfinished: () => Promise.reject(new Error("offline")),
+    };
+    await renderAt(`/s/${DEMO_SPACE_IDS.design}`, { itemsRepository });
+
+    await user.click(
+      await screen.findByRole("button", { name: `Resume ${shelved.title}` }),
+    );
+    await user.click(within(main()).getByRole("button", { name: "Release" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+
+    const deck = await screen.findByRole("group", { name: /card deck/i });
+    expect(
+      await within(deck).findByRole("heading", {
+        level: 2,
+        name: shelved.title,
+      }),
+    ).toBeVisible();
+  });
 });

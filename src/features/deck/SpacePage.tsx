@@ -121,7 +121,13 @@ function SpaceWorkspace({
       { id },
       {
         onSuccess: () => {
-          if (reshelve) markUnfinished.mutate({ id, stop });
+          // The item stays dismissed while it waits to be shelved, so if shelving
+          // fails it must be dealt into the deck or it would vanish until a reload.
+          if (reshelve)
+            markUnfinished.mutate(
+              { id, stop },
+              { onError: () => deck.putBack(id) },
+            );
         },
       },
     );
