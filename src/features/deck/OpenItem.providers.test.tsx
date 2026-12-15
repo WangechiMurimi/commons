@@ -134,8 +134,9 @@ const NEVER_A_FRAME = [
   ],
   ["an Instagram reel", "https://www.instagram.com/reel/CzAbCdEfGhI/"],
   ["a Vimeo video", "https://vimeo.com/76979871"],
-  // ItemSchema rejects these two now; testItem skips it, so this still checks
-  // that the card itself never frames or trusts a non-http(s) URL.
+  // ItemSchema can't produce items with these two schemes any more, but testItem
+  // skips the schema, so these rows check the card's own defence: no frame, and
+  // a link card instead.
   ["a javascript: link", "javascript:alert(1)"],
   ["an ftp link", "ftp://www.youtube.com/watch?v=dQw4w9WgXcQ"],
 ] as const;

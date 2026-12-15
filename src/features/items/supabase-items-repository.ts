@@ -1,7 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { normalizeUrl } from "../../../supabase/functions/_shared/normalize-url.ts";
-import { ITEM_KINDS, NewItemSchema, StopSchema } from "./item-schema";
+import {
+  ITEM_KINDS,
+  ItemUrlSchema,
+  NewItemSchema,
+  StopSchema,
+} from "./item-schema";
 import type { Item, LetGoReason } from "./item-schema";
 import {
   DuplicateItemError,
@@ -32,7 +37,7 @@ const DeletedReasonSchema = z.enum([
 const ItemRowSchema = z.object({
   item_id: IdSchema,
   space_id: IdSchema,
-  url: z.url(),
+  url: ItemUrlSchema,
   title: z.string().nullable(),
   source: z.string().nullable(),
   kind: z.enum(ITEM_KINDS),

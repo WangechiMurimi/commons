@@ -20,12 +20,14 @@ export const StopSchema = z
   .trim()
   .max(500, "Keep it to 500 characters or fewer");
 
+/** Matches the items.url check constraint and the save sheet's LinkSchema. */
+export const ItemUrlSchema = z.url({ protocol: /^https?$/ });
+
 export const ItemSchema = z.object({
   // guid, not uuid: seeded and test ids don't carry an RFC version digit.
   id: z.guid(),
   spaceId: z.guid(),
-  // Matches the items.url check constraint and the save sheet's LinkSchema.
-  url: z.url({ protocol: /^https?$/ }),
+  url: ItemUrlSchema,
   title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
   source: z.string().trim().min(1),
   kind: z.enum(ITEM_KINDS),
