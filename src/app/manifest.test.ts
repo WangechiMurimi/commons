@@ -1,30 +1,6 @@
-import { z } from "zod";
 import { ShareParamsSchema } from "@/features/capture/share-params";
+import { ManifestSchema } from "./manifest-schema";
 import manifestText from "../../public/manifest.webmanifest?raw";
-
-const ManifestSchema = z.object({
-  name: z.literal("Commons"),
-  short_name: z.string().min(1),
-  start_url: z.literal("/"),
-  display: z.literal("standalone"),
-  theme_color: z.string(),
-  background_color: z.string(),
-  icons: z
-    .array(
-      z.object({
-        src: z.string(),
-        sizes: z.string(),
-        type: z.string(),
-        purpose: z.string().optional(),
-      }),
-    )
-    .min(1),
-  share_target: z.object({
-    action: z.string(),
-    method: z.string(),
-    params: z.record(z.string(), z.string()),
-  }),
-});
 
 describe("web app manifest", () => {
   const manifest = ManifestSchema.parse(JSON.parse(manifestText));
