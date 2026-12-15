@@ -32,6 +32,46 @@ describe("useDeck when items arrive after the deck was dealt", () => {
     expect(titles(result.current.deck)).toEqual(["b", "a", "new"]);
   });
 
+  describe("a card set back from the shelf", () => {
+    const dealt = () =>
+      renderHook(({ waiting }) => useDeck(waiting), {
+        initialProps: { waiting: [soon("a", 3), soon("b", 9), soon("c", 12)] },
+      });
+
+    it("lands by urgency among the cards behind the top one", () => {
+      const { result, rerender } = dealt();
+      act(() => result.current.forget("s"));
+      rerender({
+        waiting: [soon("a", 3), soon("b", 9), soon("c", 12), soon("s", 10)],
+      });
+      expect(titles(result.current.deck)).toEqual(["a", "b", "s", "c"]);
+    });
+
+    it("lands second, not first, when it is more urgent than the top card", () => {
+      const { result, rerender } = dealt();
+      act(() => result.current.forget("s"));
+      rerender({
+        waiting: [soon("a", 3), soon("b", 9), soon("c", 12), soon("s", 1)],
+      });
+      expect(titles(result.current.deck)).toEqual(["a", "s", "b", "c"]);
+    });
+
+    it("still leaves a newcomer from polling at the back", () => {
+      const { result, rerender } = dealt();
+      act(() => result.current.forget("s"));
+      rerender({
+        waiting: [
+          soon("a", 3),
+          soon("b", 9),
+          soon("c", 12),
+          soon("s", 10),
+          soon("new", 1),
+        ],
+      });
+      expect(titles(result.current.deck)).toEqual(["a", "b", "s", "c", "new"]);
+    });
+  });
+
   it("deals the first load by urgency", () => {
     const { result } = renderHook(() => useDeck([soon("b", 9), soon("a", 5)]));
     expect(titles(result.current.deck)).toEqual(["a", "b"]);
