@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
 import { AppProviders } from "@/app/providers";
+import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import { DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
 import { createInMemorySpaceNotesRepository } from "./space-notes-repository";
 
@@ -61,5 +62,59 @@ describe("a note that could not be saved after leaving its space", () => {
     await typeThenLeave(user);
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("a failure that lands after the signed-in user has changed", () => {
+  const ana = { email: "ana@example.com", password: "correct horse 1" };
+  const ben = { email: "ben@example.com", password: "battery staple 2" };
+
+  /** A save that stays pending until the test settles it, so the session can change first. */
+  async function leaveWithSavePending(switchTo: typeof ana | null) {
+    const user = userEvent.setup();
+    const auth = createInMemoryAuthRepository({
+      accounts: [ana, ben],
+      signedInAs: ana.email,
+    });
+    const inner = createInMemorySpaceNotesRepository({
+      seed: DEMO_SPACE_NOTES,
+    });
+    let fail: (error: Error) => void = () => {};
+    const save = vi.fn(
+      () =>
+        new Promise<never>((_, reject) => {
+          fail = reject;
+        }),
+    );
+    render(
+      <AppProviders
+        authRepository={auth}
+        spaceNotesRepository={{ ...inner, save }}
+      >
+        <MemoryRouter initialEntries={[`/s/${DEMO_SPACE_IDS.design}`]}>
+          <App />
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    await typeThenLeave(user);
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    if (switchTo) await auth.signInWithPassword(switchTo);
+    await waitFor(() =>
+      expect(screen.queryByText("Checking your session…")).toBeNull(),
+    );
+    fail(new Error("session expired"));
+  }
+
+  it("is not shown to a different user", async () => {
+    await leaveWithSavePending(ben);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("is still shown to the same user", async () => {
+    await leaveWithSavePending(null);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your note for Design wasn’t saved",
+    );
   });
 });
