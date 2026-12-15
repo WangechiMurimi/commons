@@ -2,6 +2,7 @@ import { CirclePlus, Layers, LayoutGrid, Rss, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+import { FailedNoteNotice } from "@/features/space-notes/FailedNoteNotice";
 import { cn } from "@/lib/utils";
 import { useTheme } from "./theme";
 
@@ -47,6 +48,7 @@ export function AppShell() {
           ))}
         </nav>
         <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 pt-7 pb-28 md:min-h-0 md:p-0 lg:flex-row">
+          <FailedNoteNotice />
           <Outlet />
         </div>
       </div>
