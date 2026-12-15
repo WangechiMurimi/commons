@@ -197,8 +197,10 @@ function MemberRow({
   );
 }
 
-const clearedHalfway = (error: NoteMoveError) =>
-  `The note is now in ${error.targetName} and still here, so the text exists in both places. No link was made. Clear the note here, then create the link.`;
+const movedMessage = (error: NoteMoveError) =>
+  error.stage === "invite"
+    ? `The note is now in ${error.targetName} and cleared here. Only the link failed. Create the link again.`
+    : `The note is now in ${error.targetName} and still here, so the text exists in both places. No link was made. Clear the note here, then create the link.`;
 
 type Step = "idle" | "asking" | "choosing";
 
@@ -267,7 +269,9 @@ function InviteLink({ space }: { space: Space }) {
       const failure = error instanceof NoteMoveError ? error : "other";
       setMoveError(failure);
       // The text is in both places: a second move would copy it again.
-      if (failure !== "other" && failure.stage === "clear") setStep("idle");
+      // For "clear" the text is in both places, so a second move would copy it twice; for "invite"
+      // the note is already empty, so there is nothing left to move.
+      if (failure !== "other" && failure.stage !== "copy") setStep("idle");
     } finally {
       setMoving(false);
     }
@@ -371,7 +375,7 @@ function InviteLink({ space }: { space: Space }) {
           <p role="alert">
             {moveError === "other" || moveError.stage === "copy"
               ? "Couldn't move the note. Nothing was changed and no link was made."
-              : clearedHalfway(moveError)}
+              : movedMessage(moveError)}
           </p>
         )}
       </div>
@@ -395,15 +399,25 @@ function InviteLink({ space }: { space: Space }) {
             Couldn't create a link. Try again.
           </p>
         )}
-        {moveError instanceof NoteMoveError && moveError.stage === "clear" && (
+        {moveError instanceof NoteMoveError && moveError.stage !== "copy" && (
           <p role="alert" className="mt-2">
-            {clearedHalfway(moveError)}
+            {movedMessage(moveError)}
           </p>
         )}
         {(note.isError || invited.isError) && (
-          <p role="alert" className="mt-2">
-            Couldn't check this space's note. Try again.
-          </p>
+          <div role="alert" className="mt-2 flex flex-wrap items-center gap-2">
+            <p>Couldn't check this space's note. Try again.</p>
+            <button
+              type="button"
+              onClick={() => {
+                void note.refetch();
+                void invited.refetch();
+              }}
+              className={QUIET_BUTTON}
+            >
+              Try again
+            </button>
+          </div>
         )}
       </div>
     );
