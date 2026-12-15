@@ -8,11 +8,8 @@ import {
   SharingServerError,
 } from "./sharing-repository";
 import type { SharingRepository } from "./sharing-repository";
-import {
-  DisplayNameSchema,
-  InviteTokenSchema,
-  MemberRoleSchema,
-} from "./sharing-schema";
+import { DisplayNameSchema } from "@/lib/display-name";
+import { InviteTokenSchema, MemberRoleSchema } from "./sharing-schema";
 import type { Member } from "./sharing-schema";
 
 // guid, not uuid: seeded and test ids don't carry an RFC version digit.

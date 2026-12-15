@@ -1,7 +1,5 @@
 import { z } from "zod";
-
-// profiles.display_name is `not null default ''`, so a person without a name is normal.
-export const DisplayNameSchema = z.string().max(80);
+import { DisplayNameSchema } from "@/lib/display-name";
 
 /** Postgres writes timestamptz with an offset ("+00:00"), not a trailing "Z". */
 const TimestampSchema = z.iso.datetime({ offset: true });

@@ -5,6 +5,8 @@ import { createSupabaseItemsRepository } from "@/features/items/supabase-items-r
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { createSupabaseNotificationsRepository } from "@/features/notifications/supabase-notifications-repository";
 import type { NotificationsRepository } from "@/features/notifications/notifications-repository";
+import { createSupabaseProfileRepository } from "@/features/profile/supabase-profile-repository";
+import type { ProfileRepository } from "@/features/profile/profile-repository";
 import { createSupabaseSharingRepository } from "@/features/sharing/supabase-sharing-repository";
 import type { SharingRepository } from "@/features/sharing/sharing-repository";
 import { createSupabaseSpaceNotesRepository } from "@/features/space-notes/supabase-space-notes-repository";
@@ -15,6 +17,7 @@ import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 export type AppRepositories = {
   spacesRepository?: SpacesRepository;
   itemsRepository?: ItemsRepository;
+  profileRepository?: ProfileRepository;
   sharingRepository?: SharingRepository;
   spaceNotesRepository?: SpaceNotesRepository;
   notificationsRepository?: NotificationsRepository;
@@ -33,6 +36,7 @@ export function createAppRepositories(
   return {
     spacesRepository: createSupabaseSpacesRepository(client),
     itemsRepository: createSupabaseItemsRepository(client),
+    profileRepository: createSupabaseProfileRepository(client),
     // Given here, AppProviders never builds the demo sharing repository (#145).
     sharingRepository: createSupabaseSharingRepository(client),
     spaceNotesRepository: createSupabaseSpaceNotesRepository(client),
