@@ -28,7 +28,7 @@ function setup() {
     </AppProviders>,
   );
   return {
-    user: userEvent.setup(),
+    user: userEvent.setup({ delay: null }),
     spaceNotesRepository,
     append,
     itemsRepository,
