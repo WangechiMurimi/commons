@@ -8,6 +8,7 @@ import type { Space } from "@/features/spaces/space-schema";
 import { cn } from "@/lib/utils";
 import { useFailedNoteSlot } from "./failed-notes";
 import { SpaceNoteBodySchema } from "./space-note-schema";
+import { setNoteUnsaved } from "./unsaved-note";
 import { useSaveSpaceNote, useSpaceNote } from "./use-space-note";
 import { useWarnBeforeUnload } from "./use-warn-before-unload";
 
@@ -117,6 +118,12 @@ export function SpaceNotesPanel({
     },
     [mutateAsync, keep, auth, space.id, space.name],
   );
+
+  // `draft` is set from the first keystroke until a save of the newest text succeeds, so it also
+  // covers a failed save. A panel that mounts with no draft clears a flag a previous one left.
+  useEffect(() => {
+    setNoteUnsaved(space.id, draft !== null);
+  }, [space.id, draft]);
 
   // Leaving the space within the debounce window must not lose the last words.
   useEffect(() => {
