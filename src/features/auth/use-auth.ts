@@ -49,3 +49,10 @@ export function useUpdatePassword() {
     mutationFn: (password: string) => repository.updatePassword(password),
   });
 }
+
+export function useUpdateEmail() {
+  const repository = useAuthRepository("useUpdateEmail");
+  return useMutation({
+    mutationFn: (email: string) => repository.updateEmail(email),
+  });
+}
