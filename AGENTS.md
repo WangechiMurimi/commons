@@ -85,7 +85,8 @@ supabase/           config.toml, migrations/, seed.sql (local Supabase)
   functions/        Edge Functions; _shared/ is imported by src/ too
 docs/prd.md         product requirements
 docs/adr/           architecture decisions
-.claude/            Claude Code permissions (ADR 0002)
+.claude/            Claude Code permissions (ADR 0002), hooks, skills, agents
+.mcp.json           Supabase MCP server, read-only, hosted project (OAuth sign-in)
 ```
 
 ## Architecture rules
