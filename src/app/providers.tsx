@@ -84,7 +84,8 @@ export function AppProviders({
       emptyDemo || authRepository === undefined,
     ),
   );
-  // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
+  // Only used without Supabase. It is given no spaces, so demo saves are refused
+  // as space_not_found even though the demo spaces repository is seeded.
   const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
   const [defaultAuth] = useState(() =>
     // Signed in from the start so the demo and its tests open any page directly.
