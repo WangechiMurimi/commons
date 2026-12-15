@@ -80,3 +80,29 @@ test("adds a note from an open card, and the open space note shows it", async ({
     /From "Paper prototyping in 60 seconds" · \S+\nSketch first, then pixels$/,
   );
 });
+
+test("asks the browser to confirm leaving while the space note is unsaved, and not once it is saved", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(spaceNote(page)).toBeVisible();
+  await expectNoViolations(page);
+
+  await spaceNote(page).pressSequentially(" Unsaved words.");
+  const asked = page.waitForEvent("dialog");
+  await page.close({ runBeforeUnload: true });
+  const dialog = await asked;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  expect(page.isClosed()).toBe(false);
+
+  await expect(
+    page
+      .getByRole("complementary", { name: "Space notes and in progress" })
+      .getByRole("status"),
+  ).toHaveText("Saved");
+  const closed = page.waitForEvent("close");
+  await page.close({ runBeforeUnload: true });
+  await closed;
+  expect(page.isClosed()).toBe(true);
+});
