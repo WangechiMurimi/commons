@@ -92,6 +92,9 @@ export function RecentlyDeletedPage() {
                 Restore
               </button>
             ) : (
+              // With Supabase, an item past its timer shows here before the
+              // daily expiry job (#50) moves it, and restoring it fails until
+              // then. The 90-day timer keeps that out of the pilot.
               restoreOptions(item).map((days) => (
                 <button
                   key={days}
