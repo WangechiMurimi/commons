@@ -21,4 +21,19 @@ describe("ItemCard gone state", () => {
     render(<ItemCard item={testItem("g2", { goneAt })} tint="sage" />);
     expect(screen.queryByText(/gone from the source/i)).not.toBeInTheDocument();
   });
+
+  it("loads no frame for a gone item whose link would embed", () => {
+    const { container } = render(
+      <ItemCard
+        item={testItem("g3", {
+          kind: "video",
+          url: "https://youtu.be/dQw4w9WgXcQ",
+          goneAt: "2026-12-10T08:00:00.000Z",
+        })}
+        tint="sage"
+      />,
+    );
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(screen.getByText(/gone from the source/i)).toBeVisible();
+  });
 });
