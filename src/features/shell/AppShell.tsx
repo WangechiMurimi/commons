@@ -2,6 +2,7 @@ import { CirclePlus, Layers, LayoutGrid, Rss, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+import { useFeedsEnabled } from "@/features/feeds/feeds-enabled";
 import { FailedNoteNotice } from "@/features/space-notes/FailedNoteNotice";
 import { cn } from "@/lib/utils";
 import { useTheme } from "./theme";
@@ -22,6 +23,10 @@ export const FRAME_FOCUS_RING =
 export function AppShell() {
   // Applies the stored theme on every page; Settings changes it.
   useTheme();
+  const feedsEnabled = useFeedsEnabled();
+  const destinations = DESTINATIONS.filter(
+    ({ to }) => feedsEnabled || to !== "/feeds",
+  );
 
   return (
     <div className="bg-background text-foreground min-h-dvh md:h-dvh">
@@ -43,7 +48,7 @@ export function AppShell() {
           >
             c.
           </span>
-          {DESTINATIONS.map((destination) => (
+          {destinations.map((destination) => (
             <RailLink key={destination.to} {...destination} />
           ))}
         </nav>
