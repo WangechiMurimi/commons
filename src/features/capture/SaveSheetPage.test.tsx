@@ -37,7 +37,7 @@ function renderFull(extra: Item[]) {
 
 describe("SaveSheetPage", () => {
   it("shows a preview for a pasted YouTube link", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderAt("/save");
     await pasteLink(user, YOUTUBE);
     expect(screen.getByText("Slow design")).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe("SaveSheetPage", () => {
   });
 
   it("saves to a space, confirms, and resets on Save another", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderAt("/save");
     await pasteLink(user, YOUTUBE);
     await user.click(screen.getByRole("radio", { name: /Little joys/ }));
@@ -62,7 +62,7 @@ describe("SaveSheetPage", () => {
   });
 
   it("refuses a link already in the chosen space", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderAt("/save");
     await pasteLink(user, YOUTUBE);
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -76,7 +76,7 @@ describe("SaveSheetPage", () => {
   });
 
   it("blocks Save on a full personal space and offers to review it", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderFull(fillerItems(30, DEMO_SPACE_IDS.design));
     await pasteLink(user, YOUTUBE);
     await user.click(await screen.findByRole("radio", { name: /Design/ }));
@@ -90,7 +90,7 @@ describe("SaveSheetPage", () => {
   });
 
   it("blocks Save on a shared space at its limit while others stay open", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderFull(fillerItems(30, DEMO_SPACE_IDS.travels));
     await pasteLink(user, YOUTUBE);
     await user.click(await screen.findByRole("radio", { name: /Our travels/ }));
@@ -123,7 +123,7 @@ describe("SaveSheetPage", () => {
   });
 
   it("saves a shared title as the item's title", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const repo = createInMemoryItemsRepository({ seed: DEMO_ITEMS });
     await renderAt(
       `/save?url=${encodeURIComponent(YOUTUBE)}&title=${encodeURIComponent("  A talk on\n slow design ")}`,
@@ -137,7 +137,7 @@ describe("SaveSheetPage", () => {
   });
 
   it("guesses the title again once the shared link is replaced", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderAt(
       `/save?url=${encodeURIComponent("https://example.com/x")}&title=Shared+page`,
     );
@@ -155,7 +155,7 @@ describe("SaveSheetPage", () => {
   });
 
   it("saves a pasted link", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await renderAt("/save");
     await user.click(await screen.findByLabelText("Link"));
     await user.paste(YOUTUBE);
