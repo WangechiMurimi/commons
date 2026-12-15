@@ -90,7 +90,7 @@ describe("SettingsPage", () => {
     });
     expect(
       screen.getByRole("status", { name: "Loading notification settings" }),
-    ).toBeInTheDocument();
+    ).toHaveTextContent(/^Loading…$/);
     release();
     expect(
       await screen.findByRole("switch", { name: "Waiting in progress" }),
@@ -136,23 +136,32 @@ describe("SettingsPage", () => {
     expect(sw).toHaveAttribute("aria-checked", "false");
   });
 
-  it("sends one save for a double click", async () => {
+  it("sends one save for a double click, and leaves the other switches usable meanwhile", async () => {
     const repository = createInMemoryNotificationsRepository();
     const update = vi.fn(
       async (patch: Parameters<typeof repository.update>[0]) => {
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await new Promise((resolve) => setTimeout(resolve, 50));
         return repository.update(patch);
       },
     );
     const user = await openSection("Notifications", {
       notificationsRepository: { get: () => repository.get(), update },
     });
-    const sw = await screen.findByRole("switch", {
+    const shelf = await screen.findByRole("switch", {
       name: "Waiting in progress",
     });
-    await user.dblClick(sw);
-    await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
-    expect(update).toHaveBeenCalledOnce();
+    const letGo = screen.getByRole("switch", { name: "Leaving Let go" });
+
+    await user.click(shelf);
+    expect(shelf).toHaveAttribute("aria-disabled", "true");
+    expect(letGo).not.toHaveAttribute("aria-disabled");
+    await user.click(shelf);
+    await user.click(letGo);
+
+    await waitFor(() => expect(shelf).toHaveAttribute("aria-checked", "true"));
+    await waitFor(() => expect(letGo).toHaveAttribute("aria-checked", "true"));
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(shelf).not.toHaveAttribute("aria-disabled");
   });
 
   it("gives another account its own defaults", async () => {
@@ -257,20 +266,26 @@ describe("SettingsPage", () => {
       expect(screen.queryByRole("note")).not.toBeInTheDocument();
     });
 
-    it("asks the browser when expiring-soon is switched on", async () => {
-      const stub = stubPush("default");
-      const user = await openSection("Notifications");
-      const sw = await screen.findByRole("switch", {
-        name: "Items expiring soon",
-      });
-      await user.click(sw);
-      await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "false"));
-      expect(stub.requestPermission).not.toHaveBeenCalled();
-      await user.click(sw);
-      await waitFor(() =>
-        expect(stub.requestPermission).toHaveBeenCalledOnce(),
-      );
-    });
+    it.each(["Items expiring soon", "Waiting in progress", "Leaving Let go"])(
+      "asks the browser when %s is switched on",
+      async (name) => {
+        const stub = stubPush("default");
+        const user = await openSection("Notifications");
+        const sw = await screen.findByRole("switch", { name });
+        if (sw.getAttribute("aria-checked") === "true") {
+          // On by default: switch it off first, which must not ask.
+          await user.click(sw);
+          await waitFor(() =>
+            expect(sw).toHaveAttribute("aria-checked", "false"),
+          );
+          expect(stub.requestPermission).not.toHaveBeenCalled();
+        }
+        await user.click(sw);
+        await waitFor(() =>
+          expect(stub.requestPermission).toHaveBeenCalledOnce(),
+        );
+      },
+    );
 
     it("re-reads the permission when the user comes back to the tab", async () => {
       const stub = stubPush("denied");

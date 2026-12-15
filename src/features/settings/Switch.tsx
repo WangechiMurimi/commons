@@ -28,6 +28,7 @@ export function Switch({
       className={cn(
         // The 44px height is the target size; the visible track is drawn inside it.
         "focus-visible:outline-ring relative h-11 w-14 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2",
+        busy && "cursor-progress opacity-60",
       )}
     >
       <span

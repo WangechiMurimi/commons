@@ -109,9 +109,11 @@ export function AppProviders({
   );
 
   const [defaultNotifications] = useState(() =>
-    createInMemoryNotificationsRepository({
-      userId: async () => (await auth.getSession())?.userId ?? null,
-    }),
+    notificationsRepository
+      ? null
+      : createInMemoryNotificationsRepository({
+          userId: async () => (await auth.getSession())?.userId ?? null,
+        }),
   );
 
   const client = queryClient ?? defaultClient;

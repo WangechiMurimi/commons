@@ -38,15 +38,17 @@ function failure(error: PostgrestError): Error {
 }
 
 /**
- * The switches on the signed-in user's own profiles row. RLS limits the row to
- * `id = auth.uid()` for reads and updates; the `id` filter is for PostgREST,
- * which wants a WHERE on every update, and doesn't replace the policy.
+ * The switches on the signed-in user's own profiles row. The `id` filter is what
+ * limits this to that row: RLS also lets co-members read each other's profiles,
+ * so a read can't lean on the policy alone. Updates are limited to the user's
+ * own row by the policy, and PostgREST wants the filter regardless.
  */
 export function createSupabaseNotificationsRepository(
   client: SupabaseClient,
 ): NotificationsRepository {
   async function currentUserId() {
-    const { data } = await client.auth.getSession();
+    const { data, error } = await client.auth.getSession();
+    if (error) throw new Error("Could not read the session");
     const id = data.session?.user.id;
     if (!id) throw new Error("Not signed in");
     return id;
