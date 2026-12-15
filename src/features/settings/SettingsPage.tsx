@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -401,14 +401,34 @@ const PUSH_MESSAGES: Record<PushPermission, string> = {
     "This browser can't send push notifications. On iPhone and iPad, add Commons to your home screen first.",
 };
 
+function usePushPermission() {
+  const [permission, setPermission] = useState(getPushPermission);
+
+  // The denied message sends people to browser settings and back, so look again
+  // when they return.
+  useEffect(() => {
+    const refresh = () => setPermission(getPushPermission());
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
+  return [
+    permission,
+    async () => setPermission(await requestPushPermission()),
+  ] as const;
+}
+
 function NotificationsSection() {
   const prefs = useNotificationPrefs();
   const update = useUpdateNotificationPrefs();
-  const [permission, setPermission] = useState(getPushPermission);
-
-  async function allowPush() {
-    setPermission(await requestPushPermission());
-  }
+  const [permission, allowPush] = usePushPermission();
+  const statusId = useId();
+  const granted = permission === "granted";
+  const reachable = granted || permission === "default";
 
   function handleSwitch(id: NotificationId, checked: boolean) {
     update.mutate({ [id]: checked });
@@ -421,20 +441,33 @@ function NotificationsSection() {
     <div>
       <Button
         type="button"
-        variant={permission === "granted" ? "secondary" : "default"}
+        variant={granted ? "secondary" : "default"}
         disabled={permission !== "default"}
+        aria-describedby={permission === "default" ? undefined : statusId}
         onClick={() => void allowPush()}
         className={PILL}
       >
-        Allow expiring-soon alerts on this device
+        {granted
+          ? "Notifications allowed on this device"
+          : "Allow notifications on this device"}
       </Button>
       <p
+        id={statusId}
         role="status"
         aria-label="Push permission"
         className="text-muted-foreground mt-2 max-w-xl text-sm"
       >
         {PUSH_MESSAGES[permission]}
       </p>
+      {prefs.isPending && (
+        <p
+          role="status"
+          aria-label="Loading notification settings"
+          className="text-muted-foreground mt-4 text-sm"
+        >
+          Loading�
+        </p>
+      )}
       {prefs.isError && (
         <p role="alert" className="text-destructive mt-4 text-sm">
           Couldn&apos;t load your notification settings.
@@ -446,30 +479,39 @@ function NotificationsSection() {
         </p>
       )}
       {prefs.data && (
-        <ul role="list" className="mt-4 max-w-xl">
-          {NOTIFICATIONS.map(({ id, label, hint }) => (
-            <li
-              key={id}
-              className="border-line flex items-center justify-between gap-3.5 border-b py-3"
-            >
-              <span>
-                <span className="block font-semibold">{label}</span>
-                <span
-                  id={`hint-${id}`}
-                  className="text-muted-foreground text-sm"
-                >
-                  {hint}
+        <>
+          {!reachable && (
+            <p role="note" className="mt-4 max-w-xl text-sm">
+              Alerts won&apos;t reach this device while notifications are
+              unavailable here. Your choices below are still saved.
+            </p>
+          )}
+          <ul role="list" className="mt-4 max-w-xl">
+            {NOTIFICATIONS.map(({ id, label, hint }) => (
+              <li
+                key={id}
+                className="border-line flex items-center justify-between gap-3.5 border-b py-3"
+              >
+                <span>
+                  <span className="block font-semibold">{label}</span>
+                  <span
+                    id={`hint-${id}`}
+                    className="text-muted-foreground text-sm"
+                  >
+                    {hint}
+                  </span>
                 </span>
-              </span>
-              <Switch
-                label={label}
-                describedBy={`hint-${id}`}
-                checked={prefs.data[id]}
-                onCheckedChange={(checked) => handleSwitch(id, checked)}
-              />
-            </li>
-          ))}
-        </ul>
+                <Switch
+                  label={label}
+                  describedBy={`hint-${id}`}
+                  checked={prefs.data[id]}
+                  busy={update.isPending}
+                  onCheckedChange={(checked) => handleSwitch(id, checked)}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

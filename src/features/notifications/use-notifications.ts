@@ -11,7 +11,9 @@ const PREFS_KEY = ["notification-prefs"];
 function useNotificationsRepository(): NotificationsRepository {
   const repository = useContext(NotificationsRepositoryContext);
   if (!repository)
-    throw new Error("useNotificationPrefs must be used inside <AppProviders>");
+    throw new Error(
+      "The notification hooks must be used inside <AppProviders>",
+    );
   return repository;
 }
 
@@ -25,6 +27,8 @@ export function useUpdateNotificationPrefs() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (patch: NotificationPrefsPatch) => repository.update(patch),
-    onSuccess: (prefs) => queryClient.setQueryData(PREFS_KEY, prefs),
+    // Refetch rather than write the reply in, so replies landing out of order
+    // can't leave an older row in the cache.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PREFS_KEY }),
   });
 }
