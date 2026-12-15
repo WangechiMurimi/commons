@@ -158,7 +158,10 @@ export function ManageSpacesPage() {
       {/* On a phone this is the way to Let go; the tab bar has no link to it. */}
       <Link
         to="/let-go"
-        className={cn("text-link inline-block font-semibold underline", FOCUS)}
+        className={cn(
+          "text-link inline-flex min-h-11 items-center font-semibold underline",
+          FOCUS,
+        )}
       >
         Open Let go →
       </Link>
