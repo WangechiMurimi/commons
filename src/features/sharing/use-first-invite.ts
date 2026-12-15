@@ -18,14 +18,19 @@ export const notesSpaceName = (spaceName: string) =>
 /**
  * The move stopped. `copy`: nothing changed. `clear`: the note was copied into
  * `targetName` but is still in the shared space, so the text now exists twice.
+ * `invite`: the note moved and was cleared; only the link failed.
  */
 export class NoteMoveError extends Error {
-  readonly stage: "copy" | "clear";
+  readonly stage: "copy" | "clear" | "invite";
   readonly targetName: string;
 
-  constructor(stage: "copy" | "clear", targetName: string) {
+  constructor(stage: "copy" | "clear" | "invite", targetName: string) {
     super(
-      stage === "copy" ? "The note wasn't copied." : "The note wasn't cleared.",
+      {
+        copy: "The note wasn't copied.",
+        clear: "The note wasn't cleared.",
+        invite: "The link wasn't made.",
+      }[stage],
     );
     this.name = "NoteMoveError";
     this.stage = stage;
@@ -82,6 +87,10 @@ export function useMoveNoteThenInvite(space: { id: string; name: string }) {
     } catch {
       throw new NoteMoveError("clear", targetName);
     }
-    return createInvite.mutateAsync(space.id);
+    try {
+      return await createInvite.mutateAsync(space.id);
+    } catch {
+      throw new NoteMoveError("invite", targetName);
+    }
   };
 }

@@ -10,6 +10,7 @@ import { createInMemorySpacesRepository } from "@/features/spaces/spaces-reposit
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import type { Space } from "@/features/spaces/space-schema";
 import { SpacePeople } from "./SpacePeople";
+import type { SharingRepository } from "./sharing-repository";
 import { createSharingScene } from "./sharing-test-support";
 
 const PERSONAL: Space = {
@@ -31,6 +32,7 @@ async function setup(
     note?: string;
     notes?: (base: SpaceNotesRepository) => SpaceNotesRepository;
     spaces?: (base: SpacesRepository) => SpacesRepository;
+    sharing?: (base: SharingRepository) => SharingRepository;
   } = {},
 ) {
   const scene = createSharingScene();
@@ -63,7 +65,9 @@ async function setup(
   render(
     <AppProviders
       authRepository={scene.auth}
-      sharingRepository={scene.sharing}
+      sharingRepository={
+        opts.sharing ? opts.sharing(scene.sharing) : scene.sharing
+      }
       spaceNotesRepository={notes}
       spacesRepository={spaces}
       queryClient={
@@ -301,6 +305,38 @@ describe("the first invite for a space that has a note (ADR 0019)", () => {
       expect((await notes.get(id))?.body).toBe(NOTE);
     });
 
+    it("says only the link failed once the note has moved, and a retry makes just the link", async () => {
+      let fail = true;
+      const { dialog, notes, spaces, id } = await setup({
+        note: NOTE,
+        sharing: (base) => ({
+          ...base,
+          createInvite: (spaceId) =>
+            fail
+              ? Promise.reject(new Error("boom"))
+              : base.createInvite(spaceId),
+        }),
+      });
+      await moveTo(dialog, "A new space, Notes from Reading group");
+
+      const alert = await within(dialog).findByRole("alert");
+      expect(alert).toHaveTextContent(
+        "The note is now in Notes from Reading group and cleared here. Only the link failed",
+      );
+      expect(alert).not.toHaveTextContent("Nothing was changed");
+      expect((await notes.get(id))?.body).toBe("");
+
+      fail = false;
+      await userEvent.click(await createLink(dialog));
+      expect(await within(dialog).findByLabelText("Invite link")).toBeVisible();
+      const made = (await spaces.list()).filter(
+        (s) => s.name === "Notes from Reading group",
+      );
+      expect(made).toHaveLength(1);
+      const body = (await notes.get(made[0]?.id ?? ""))?.body ?? "";
+      expect(body.split(NOTE)).toHaveLength(2);
+    });
+
     it("lets the owner try again after a failure", async () => {
       let fail = true;
       const { dialog } = await setup({
@@ -378,5 +414,28 @@ describe("the first invite for a space that has a note (ADR 0019)", () => {
     expect(
       within(dialog).getByRole("button", { name: "Create invite link" }),
     ).toBeDisabled();
+  });
+
+  it("offers Try again when the note can't be checked, and enables the button once it can", async () => {
+    let fail = true;
+    const { dialog } = await setup({
+      note: NOTE,
+      notes: (base) => ({
+        ...base,
+        get: (spaceId) =>
+          fail ? Promise.reject(new Error("boom")) : base.get(spaceId),
+      }),
+    });
+    await within(dialog).findByRole("alert");
+    fail = false;
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Try again" }),
+    );
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Create invite link" }),
+      ).toBeEnabled(),
+    );
+    expect(within(dialog).queryByRole("alert")).toBeNull();
   });
 });
