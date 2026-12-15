@@ -43,7 +43,8 @@ export const ItemSchema = z.object({
   /** Who saved it and when (items.added_by, created_at); set in shared spaces (SHR-2). */
   addedBy: z
     // The name can be empty: profiles.display_name defaults to ''.
-    .object({ userId: z.uuid(), name: z.string().trim().max(80) })
+    // guid, not uuid: seeded user ids don't carry an RFC version digit.
+    .object({ userId: z.guid(), name: z.string().trim().max(80) })
     .optional(),
   addedAt: z.iso.datetime({ offset: true }).optional(),
   excerpt: z.string().optional(),
