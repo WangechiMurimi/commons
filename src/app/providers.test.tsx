@@ -7,6 +7,7 @@ import { createInMemorySpacesRepository } from "@/features/spaces/spaces-reposit
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { createInMemorySharingWorld } from "@/features/sharing/sharing-repository";
+import { renderAt as renderApp } from "@/test/render-app";
 import * as demoSharing from "./demo-sharing";
 import { AppProviders } from "./providers";
 
@@ -155,5 +156,15 @@ describe("AppProviders under ?demo=empty", () => {
       }),
     );
     expect(await screen.findByText("Passed in")).toBeInTheDocument();
+  });
+
+  // The demo's session id is new on every load, so a stored key would never be read again.
+  it("keeps onboarding out of localStorage without a real auth repository", async () => {
+    localStorage.clear();
+    await renderApp("/");
+    expect(await screen.findByText(/slots in use/)).toBeInTheDocument();
+    // The checklist's write follows its reads, so give it time to land.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(localStorage.length).toBe(0);
   });
 });
