@@ -110,6 +110,42 @@ describe("SpaceNotesPanel", () => {
     expect(screen.queryByText(/gone from the source/i)).toBeNull();
   });
 
+  describe("leaving the page", () => {
+    const leaveAsks = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    it("asks the browser to confirm only while text is unsaved", async () => {
+      const user = userEvent.setup();
+      setup();
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+      expect(leaveAsks()).toBe(false);
+
+      await user.type(field, " More.");
+      expect(leaveAsks()).toBe(true);
+
+      await waitFor(() => expect(screen.getByText("Saved")).toBeVisible());
+      expect(leaveAsks()).toBe(false);
+    });
+
+    it("keeps asking after a save has failed", async () => {
+      const user = userEvent.setup();
+      const { repository } = setup();
+      repository.save.mockRejectedValue(new Error("offline"));
+      const field = await screen.findByRole("textbox", { name: "Space note" });
+      await waitFor(() => expect(field).toHaveDisplayValue(/Second thought/));
+
+      await user.type(field, " More.");
+      await user.tab();
+      await waitFor(() => expect(repository.save).toHaveBeenCalled());
+      await screen.findByText("Couldn't save");
+      expect(leaveAsks()).toBe(true);
+    });
+  });
+
   describe("autosave", () => {
     beforeEach(() => {
       vi.useFakeTimers({ shouldAdvanceTime: true });

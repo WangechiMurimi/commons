@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
+import { useFailedNoteSlot } from "./failed-notes";
 import type { NoteEntry } from "./note-entry";
 import type { SpaceNote } from "./space-note-schema";
 import type { SpaceNotesRepository } from "./space-notes-repository";
@@ -32,14 +33,17 @@ export function useSpaceNote(spaceId: string) {
 export function useSaveSpaceNote(spaceId: string) {
   const repository = useSpaceNotesRepository();
   const queryClient = useQueryClient();
+  const { drop } = useFailedNoteSlot();
   return useMutation({
     mutationFn: (body: string) => repository.save(spaceId, body),
     // Write the saved note straight into the cache: refetching mid-typing could overwrite the draft.
-    onSuccess: (note) =>
+    onSuccess: (note) => {
       queryClient.setQueryData<SpaceNote | null>(
         spaceNoteKey(spaceId),
         (cached) => keepNewest(cached, note),
-      ),
+      );
+      drop(spaceId);
+    },
   });
 }
 

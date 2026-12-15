@@ -4,8 +4,10 @@ import type { Item } from "@/features/items/item-schema";
 import { SHELF_SIZE } from "@/features/items/rules";
 import type { Space } from "@/features/spaces/space-schema";
 import { cn } from "@/lib/utils";
+import { useFailedNoteSlot } from "./failed-notes";
 import { SpaceNoteBodySchema } from "./space-note-schema";
 import { useSaveSpaceNote, useSpaceNote } from "./use-space-note";
+import { useWarnBeforeUnload } from "./use-warn-before-unload";
 
 export type SpaceNotesPanelProps = {
   space: Space;
@@ -67,6 +69,8 @@ export function SpaceNotesPanel({
   // One save at a time: while one is pending the newest text waits in `latest`, and is sent when
   // that save settles. Two in flight could answer out of order and put the older text back.
   const sending = useRef(false);
+  const mounted = useRef(true);
+  const { keep } = useFailedNoteSlot();
   const flush = useCallback(
     async function send() {
       clearTimeout(timer.current);
@@ -87,16 +91,33 @@ export function SpaceNotesPanel({
         // The failure shows in the status line; the text stays in the field. What was sent never
         // reached the server, so it can't be where a later entry begins.
         setOwnSave(null);
+        // Nothing on screen will show this failure once the space has been left.
+        if (!mounted.current) {
+          keep({
+            spaceId: space.id,
+            spaceName: space.name,
+            text: latest.current ?? body,
+          });
+        }
       } finally {
         sending.current = false;
         if (latest.current !== null && latest.current !== body) void send();
       }
     },
-    [mutateAsync],
+    [mutateAsync, keep, space.id, space.name],
   );
 
   // Leaving the space within the debounce window must not lose the last words.
-  useEffect(() => () => void flush(), [flush]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      void flush();
+    };
+  }, [flush]);
+
+  // Unsaved while a save is pending or has failed: the draft is only cleared once it is saved.
+  useWarnBeforeUnload(draft !== null || isPending);
 
   // A draft changed by an added entry still has to be saved.
   useEffect(() => {
