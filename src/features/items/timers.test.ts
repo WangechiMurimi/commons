@@ -70,7 +70,6 @@ describe("expiry boundary", () => {
       source: "RSS",
       kind: "article",
       meta: "",
-      note: "",
     });
     expect(saved.expiresAt).toBe(expiresAt);
 
