@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CommonsWordmark } from "./CommonsWordmark";
 
 export const AUTH_LINK_CLASS =
   "text-link underline underline-offset-4 decoration-link/40 hover:decoration-link rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
@@ -16,8 +17,8 @@ export function AuthLayout({
   return (
     <main className="mx-auto grid min-h-dvh max-w-5xl gap-16 px-6 py-12 md:grid-cols-2 md:items-center md:gap-24 md:py-20">
       <section aria-label="About Commons" className="max-w-prose space-y-8">
-        <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">
-          Commons
+        <p>
+          <CommonsWordmark className="text-5xl" />
         </p>
         <p className="text-3xl leading-snug font-light tracking-tight text-balance md:text-4xl">
           A calmer way to read.
