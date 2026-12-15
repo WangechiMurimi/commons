@@ -86,7 +86,7 @@ supabase/           config.toml, migrations/, seed.sql (local Supabase)
 docs/prd.md         product requirements
 docs/adr/           architecture decisions
 .claude/            Claude Code permissions (ADR 0002), hooks, skills, agents
-.mcp.json           Supabase MCP server, read-only, hosted project (OAuth sign-in)
+.mcp.json           MCP servers: Supabase (read-only, OAuth sign-in), Playwright (isolated browser)
 ```
 
 ## Architecture rules
