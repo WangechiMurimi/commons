@@ -25,3 +25,21 @@ describe("ItemSchema goneAt", () => {
     ).toBe(false);
   });
 });
+
+describe("ItemSchema url", () => {
+  it.each(["https://example.com/a", "http://example.com/a?b=1#c"])(
+    "accepts %s",
+    (url) => {
+      expect(ItemSchema.parse({ ...valid(), url }).url).toBe(url);
+    },
+  );
+
+  it.each([
+    ["javascript:", "javascript:alert(1)"],
+    ["data:", "data:text/html,<script>alert(1)</script>"],
+    ["ftp:", "ftp://example.com/file"],
+    ["not a URL", "example.com/a"],
+  ])("rejects %s", (_, url) => {
+    expect(ItemSchema.safeParse({ ...valid(), url }).success).toBe(false);
+  });
+});
