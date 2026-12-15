@@ -13,7 +13,10 @@ export function useMarkDeckTried(): () => void {
 
   return () => {
     if (userId === undefined || !onboarding.data) return;
-    if (onboarding.data.deckTriedAt !== null) return;
+    const { startedAt, deckTriedAt, finishedAt } = onboarding.data;
+    // Only someone on the checklist has a step to tick; the rest would write for nothing.
+    if (startedAt === null || finishedAt !== null) return;
+    if (deckTriedAt !== null) return;
     mutate({ userId, step: "deckTried" });
   };
 }

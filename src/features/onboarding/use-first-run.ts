@@ -62,10 +62,12 @@ export function useFirstRun(): FirstRunStatus {
 
   // Each step is written at most once per mount: StrictMode reruns effects, and a
   // refetch can hand back the same state before the write lands.
-  const written = useRef(new Set<OnboardingStep>());
+  const written = useRef(new Set<string>());
   useEffect(() => {
-    if (!step || userId === undefined || written.current.has(step)) return;
-    written.current.add(step);
+    if (!step || userId === undefined) return;
+    const key = `${userId}:${step}`;
+    if (written.current.has(key)) return;
+    written.current.add(key);
     mutate({ userId, step });
   }, [step, userId, mutate]);
 
