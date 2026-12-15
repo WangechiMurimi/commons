@@ -9,6 +9,17 @@ function leaveAsks() {
 }
 
 describe("useWarnBeforeUnload", () => {
+  it("also sets returnValue, which older browsers need to show the prompt", () => {
+    renderHook(() => useWarnBeforeUnload(true));
+    const event = new Event("beforeunload", { cancelable: true });
+    Object.defineProperty(event, "returnValue", {
+      value: undefined,
+      writable: true,
+    });
+    window.dispatchEvent(event);
+    expect(Reflect.get(event, "returnValue")).toBe("");
+  });
+
   it("asks the browser to confirm leaving only while it is active", () => {
     const { rerender, unmount } = renderHook(
       ({ active }) => useWarnBeforeUnload(active),
