@@ -91,6 +91,9 @@ function row(extra: Record<string, unknown> = {}) {
     swap_bonus_used: false,
     not_finished_bonus_used: false,
     restore_days_used: 0,
+    added_by: null,
+    added_by_name: null,
+    added_at: null,
     ...extra,
   };
 }
@@ -261,6 +264,45 @@ describe("createSupabaseItemsRepository", () => {
       const { repository, fetch } = clientReplying(() => json([]), null);
       await expect(repository.list()).rejects.toBeInstanceOf(ItemActionError);
       expect(fetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("who added an item (SHR-2)", () => {
+    const OTHER = "22222222-2222-2222-2222-222222222222";
+    const shared = (extra: Record<string, unknown>) =>
+      row({ added_at: "2026-12-13T08:00:00.5+00:00", ...extra });
+
+    it("says which other member added an item, and when", async () => {
+      const { repository } = clientReplying(() =>
+        json([shared({ added_by: OTHER, added_by_name: "Kamau" })]),
+      );
+      const [item] = await repository.list();
+      expect(item).toMatchObject({
+        addedBy: { userId: OTHER, name: "Kamau" },
+        addedAt: "2026-12-13T08:00:00.500Z",
+      });
+    });
+
+    it("keeps a blank name blank, for the card to call them a member", async () => {
+      const { repository } = clientReplying(() =>
+        json([shared({ added_by: OTHER, added_by_name: "" })]),
+      );
+      const [item] = await repository.list();
+      expect(item?.addedBy).toEqual({ userId: OTHER, name: "" });
+    });
+
+    it.each([
+      ["the viewer's own item", { added_by: USER_ID, added_by_name: "Me" }],
+      ["an item whose adder is gone", { added_by: null, added_by_name: null }],
+      [
+        "an item in a personal space",
+        { added_by: null, added_by_name: null, added_at: null },
+      ],
+    ])("names no one on %s", async (_, extra) => {
+      const { repository } = clientReplying(() => json([shared(extra)]));
+      const [item] = await repository.list();
+      expect(item).not.toHaveProperty("addedBy");
+      expect(item).not.toHaveProperty("addedAt");
     });
   });
 
@@ -451,6 +493,7 @@ const FURNITURE = "5eed0000-0000-0000-0001-000000000003";
 // bob saved the shelves into Furniture; alice has no row for them until she
 // acts on them.
 const BOBS_SHELVES = "5eed0000-0000-0000-0002-000000000004";
+const ALICES_CHAIR = "5eed0000-0000-0000-0002-000000000003";
 
 async function signInAsAlice() {
   const client = createClient(testUrl ?? "", testKey ?? "", {
@@ -477,7 +520,12 @@ describe.skipIf(!testUrl || !testKey)("against local Supabase", () => {
     expect(listed.find((i) => i.id === BOBS_SHELVES)).toMatchObject({
       spaceId: FURNITURE,
       status: "waiting",
+      addedBy: { name: "Bob" },
     });
+    // alice's own item in the same space doesn't name her (SHR-2, #148).
+    expect(listed.find((i) => i.id === ALICES_CHAIR)).not.toHaveProperty(
+      "addedBy",
+    );
 
     // Restoring puts it back, so the seeded state holds for the next run.
     await expect(repository.release(BOBS_SHELVES)).resolves.toMatchObject({
