@@ -96,6 +96,37 @@ export function describeSharingRepositoryContract(
       });
     });
 
+    describe("hasInvited", () => {
+      it("is false until the owner has made a link", async () => {
+        expect(await f.owner.hasInvited(f.sharedSpaceId)).toBe(false);
+        await f.owner.createInvite(f.sharedSpaceId);
+        expect(await f.owner.hasInvited(f.sharedSpaceId)).toBe(true);
+      });
+
+      it("stays true after the link is cancelled", async () => {
+        const cancelled = await f.owner.createInvite(f.sharedSpaceId);
+        await f.owner.revokeInvite(cancelled.inviteId);
+        expect(await f.owner.hasInvited(f.sharedSpaceId)).toBe(true);
+      });
+
+      it("stays true after the link is used", async () => {
+        await joinAsMember();
+        expect(await f.owner.hasInvited(f.sharedSpaceId)).toBe(true);
+      });
+
+      it("is per space", async () => {
+        await f.owner.createInvite(f.sharedSpaceId);
+        expect(await f.owner.hasInvited(f.personalSpaceId)).toBe(false);
+        expect(await f.owner.hasInvited(UNKNOWN_ID)).toBe(false);
+      });
+
+      it("tells nobody but the owner", async () => {
+        await joinAsMember();
+        expect(await f.member.hasInvited(f.sharedSpaceId)).toBe(false);
+        expect(await f.outsider.hasInvited(f.sharedSpaceId)).toBe(false);
+      });
+    });
+
     describe("previewInvite", () => {
       it("names the space and its owner before anyone accepts", async () => {
         const { token } = await f.owner.createInvite(f.sharedSpaceId);

@@ -56,6 +56,14 @@ export interface SharingRepository {
    * in 7 days. Throws SharingNotAllowedError otherwise (personal space, not the owner).
    */
   createInvite(spaceId: string): Promise<Invite>;
+  /**
+   * Whether the owner has ever made an invite link for the space, cancelled, used or
+   * expired ones included. Later invites skip the question about showing the space note
+   * (ADR 0019). `space_invites` already records it: `select exists (select 1 from
+   * space_invites where space_id = $1)`. RLS shows only the owner those rows, so anyone
+   * else, and an unknown space, gets false rather than an error.
+   */
+  hasInvited(spaceId: string): Promise<boolean>;
   /** RPC preview_invite. Throws InvalidInviteError for any link that can't be accepted. */
   previewInvite(token: string): Promise<InvitePreview>;
   /**
@@ -276,6 +284,13 @@ export function createInMemorySharingWorld(
           token: invite.token,
           expiresAt: invite.expiresAt,
         };
+      },
+      async hasInvited(spaceId) {
+        const user = await me();
+        return (
+          isOwner(spaceId, user.id) &&
+          invites.some((i) => i.spaceId === spaceId)
+        );
       },
       async previewInvite(token) {
         await me();
