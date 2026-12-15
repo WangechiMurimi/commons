@@ -117,7 +117,7 @@ describe("OpenItem embeds", () => {
     );
   });
 
-  it("shows a link card when no embed applies", () => {
+  it("shows a link card when no embed applies, without the item note (ADR 0019)", () => {
     const item = testItem("tt", {
       kind: "video",
       title: "A clip",
@@ -133,7 +133,7 @@ describe("OpenItem embeds", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "A clip" })).toBeVisible();
     expect(screen.getByText("TikTok")).toBeVisible();
-    expect(screen.getByText("For the garden idea")).toBeVisible();
+    expect(screen.queryByText("For the garden idea")).not.toBeInTheDocument();
     const link = screen.getByRole("link", { name: /open on tiktok/i });
     expect(link).toHaveAttribute("href", item.url);
     expect(link).toHaveAttribute("rel", "noopener noreferrer");

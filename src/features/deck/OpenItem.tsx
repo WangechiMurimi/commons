@@ -166,14 +166,6 @@ export function OpenItem({
         <small className="text-muted-foreground text-sm">
           {kindMeta(item)}
         </small>
-        {item.note && (
-          <div className="bg-muted mt-2.5 rounded-lg p-2.5">
-            <small className="text-label text-muted-foreground block uppercase">
-              My note
-            </small>
-            {item.note}
-          </div>
-        )}
         {stop && (
           <div className="bg-muted mt-2.5 rounded-lg p-2.5">
             <small className="text-label text-muted-foreground block uppercase">
