@@ -1,9 +1,54 @@
 import { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
+import {
+  SAME_EMAIL_ERROR,
+  UPDATE_EMAIL_ERROR,
+  createInMemoryAuthRepository,
+} from "@/features/auth/auth-repository";
+import type { AuthRepository } from "@/features/auth/auth-repository";
 import { createInMemoryNotificationsRepository } from "@/features/notifications/notifications-repository";
+import {
+  ProfileServerError,
+  createInMemoryProfileRepository,
+} from "@/features/profile/profile-repository";
+import type { ProfileRepository } from "@/features/profile/profile-repository";
 import { renderAt } from "@/test/render-app";
+
+const EMAIL = "reader@commons.test";
+const NEW_EMAIL = "new-reader@commons.test";
+
+function signedIn(
+  accounts = [{ email: EMAIL, password: "correct-horse" }],
+): AuthRepository {
+  return createInMemoryAuthRepository({ accounts, signedInAs: EMAIL });
+}
+
+/** Settings on the personal section, with no query retries so errors show at once. */
+async function renderPersonal({
+  profileRepository = createInMemoryProfileRepository({ name: "Amani" }),
+  authRepository = signedIn(),
+}: {
+  profileRepository?: ProfileRepository;
+  authRepository?: AuthRepository;
+} = {}) {
+  const user = userEvent.setup();
+  await renderAt("/settings", {
+    profileRepository,
+    authRepository,
+    queryClient: new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    }),
+  });
+  return { user, profileRepository, authRepository };
+}
+
+function profileCard() {
+  return within(screen.getByRole("region", { name: "Profile" }));
+}
 
 async function openSection(
   name: string,
@@ -37,17 +82,168 @@ describe("SettingsPage", () => {
     expect(within(profile).getByText("spaces")).toBeInTheDocument();
   });
 
-  it("edits the name shown in the profile", async () => {
-    const user = userEvent.setup();
-    await renderAt("/settings");
-    const field = screen.getByLabelText("Name");
-    await user.clear(field);
-    await user.type(field, "Amani");
-    expect(
-      within(screen.getByRole("region", { name: "Profile" })).getByText(
-        "Amani",
-      ),
-    ).toBeInTheDocument();
+  describe("name (ACC-1)", () => {
+    it("shows the saved name in the field and the profile", async () => {
+      await renderPersonal();
+      expect(await screen.findByLabelText("Name")).toHaveValue("Amani");
+      expect(profileCard().getByText("Amani")).toBeInTheDocument();
+    });
+
+    it("waits for the name before it can be edited", async () => {
+      await renderPersonal({
+        profileRepository: {
+          ...createInMemoryProfileRepository(),
+          get: () => new Promise(() => {}),
+        },
+      });
+      expect(screen.getByLabelText("Name")).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Save name" })).toBeDisabled();
+    });
+
+    it("explains when the name can't be read, and tries again", async () => {
+      const working = createInMemoryProfileRepository({ name: "Amani" });
+      const get = vi
+        .fn<ProfileRepository["get"]>()
+        .mockRejectedValueOnce(new ProfileServerError())
+        .mockImplementation(() => working.get());
+      const { user } = await renderPersonal({
+        profileRepository: { ...working, get },
+      });
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Couldn't load your name.",
+      );
+      expect(screen.getByLabelText("Name")).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByLabelText("Name")).toHaveValue("Amani");
+      await waitFor(() => expect(screen.getByLabelText("Name")).toBeEnabled());
+    });
+
+    it("saves a new name and shows it in the profile", async () => {
+      const { user, profileRepository } = await renderPersonal();
+      const field = await screen.findByLabelText("Name");
+      await waitFor(() => expect(field).toHaveValue("Amani"));
+      await user.clear(field);
+      await user.type(field, "  Wanjiru ");
+      // Nothing changes until the name is saved.
+      expect(profileCard().getByText("Amani")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Save name" }));
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "Name saved.",
+      );
+      expect(profileCard().getByText("Wanjiru")).toBeInTheDocument();
+      expect(field).toHaveValue("Wanjiru");
+      expect(await profileRepository.get()).toEqual({ name: "Wanjiru" });
+    });
+
+    it("explains a blank name beside the field and saves nothing", async () => {
+      const updateName = vi.fn<ProfileRepository["updateName"]>();
+      const { user } = await renderPersonal({
+        profileRepository: {
+          ...createInMemoryProfileRepository({ name: "Amani" }),
+          updateName,
+        },
+      });
+      const field = await screen.findByLabelText("Name");
+      await waitFor(() => expect(field).toHaveValue("Amani"));
+      await user.clear(field);
+      await user.click(screen.getByRole("button", { name: "Save name" }));
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription("Name is required");
+      expect(updateName).not.toHaveBeenCalled();
+    });
+
+    it("explains when the name can't be saved, keeping what was typed", async () => {
+      const { user } = await renderPersonal({
+        profileRepository: {
+          ...createInMemoryProfileRepository({ name: "Amani" }),
+          updateName: () => Promise.reject(new ProfileServerError()),
+        },
+      });
+      const field = await screen.findByLabelText("Name");
+      await waitFor(() => expect(field).toHaveValue("Amani"));
+      await user.type(field, " W");
+      await user.click(screen.getByRole("button", { name: "Save name" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Couldn't save your name. Try again.",
+      );
+      expect(field).toHaveValue("Amani W");
+      expect(profileCard().getByText("Amani")).toBeInTheDocument();
+    });
+  });
+
+  describe("email (ACC-1)", () => {
+    it("shows the signed-in email", async () => {
+      await renderPersonal();
+      expect(await screen.findByLabelText("Email")).toHaveValue(EMAIL);
+    });
+
+    it("asks to confirm a new email from the inbox, keeping the current one", async () => {
+      const { user, authRepository } = await renderPersonal();
+      const field = await screen.findByLabelText("Email");
+      await user.clear(field);
+      await user.type(field, NEW_EMAIL);
+      await user.click(screen.getByRole("button", { name: "Change email" }));
+      const status = await screen.findByRole("status");
+      expect(status).toHaveTextContent(
+        `Check ${NEW_EMAIL} for a link to confirm the change`,
+      );
+      expect(status).toHaveTextContent(`Until then, sign in with ${EMAIL}`);
+      expect(status).not.toHaveTextContent(/saved/i);
+      expect(field).toHaveValue(EMAIL);
+      expect(await authRepository.getSession()).toMatchObject({
+        email: EMAIL,
+      });
+    });
+
+    it("answers a taken email exactly as it answers a free one", async () => {
+      const { user } = await renderPersonal({
+        authRepository: signedIn([
+          { email: EMAIL, password: "correct-horse" },
+          { email: NEW_EMAIL, password: "correct-horse" },
+        ]),
+      });
+      const field = await screen.findByLabelText("Email");
+      await user.clear(field);
+      await user.type(field, NEW_EMAIL);
+      await user.click(screen.getByRole("button", { name: "Change email" }));
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        `Check ${NEW_EMAIL} for a link to confirm the change`,
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("explains an invalid email beside the field and sends nothing", async () => {
+      const auth = signedIn();
+      const updateEmail = vi.spyOn(auth, "updateEmail");
+      const { user } = await renderPersonal({ authRepository: auth });
+      const field = await screen.findByLabelText("Email");
+      await user.clear(field);
+      await user.type(field, "nope");
+      await user.click(screen.getByRole("button", { name: "Change email" }));
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription("Enter a valid email address");
+      expect(updateEmail).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["the current email", SAME_EMAIL_ERROR, SAME_EMAIL_ERROR],
+      ["any failure", UPDATE_EMAIL_ERROR, UPDATE_EMAIL_ERROR],
+      [
+        "an unexpected error",
+        "relation users does not exist",
+        UPDATE_EMAIL_ERROR,
+      ],
+    ])("explains %s with a fixed message", async (_, thrown, shown) => {
+      const auth = signedIn();
+      vi.spyOn(auth, "updateEmail").mockRejectedValue(new Error(thrown));
+      const { user } = await renderPersonal({ authRepository: auth });
+      const field = await screen.findByLabelText("Email");
+      await user.clear(field);
+      await user.type(field, NEW_EMAIL);
+      await user.click(screen.getByRole("button", { name: "Change email" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
   });
 
   it("switches the theme", async () => {

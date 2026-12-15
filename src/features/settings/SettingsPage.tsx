@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Bookmarklet } from "@/features/capture/Bookmarklet";
@@ -12,8 +12,16 @@ import {
   SHELF_SIZE,
   SWAP_BONUS_DAYS,
 } from "@/features/items/rules";
-import { useSignOut } from "@/features/auth/use-auth";
+import {
+  SAME_EMAIL_ERROR,
+  UPDATE_EMAIL_ERROR,
+} from "@/features/auth/auth-repository";
+import { EmailSchema } from "@/features/auth/auth-schema";
+import { useSignOut, useUpdateEmail } from "@/features/auth/use-auth";
+import { useSession } from "@/features/auth/use-session";
 import { useItems } from "@/features/items/use-items";
+import { ProfileNameSchema } from "@/features/profile/profile-schema";
+import { useProfile, useUpdateName } from "@/features/profile/use-profile";
 import { personalSlotsUsed } from "@/features/spaces/space-counts";
 import { useSpaces } from "@/features/spaces/use-spaces";
 import { ThemeSchema, useTheme } from "@/features/shell/theme";
@@ -87,11 +95,12 @@ const PILL_OUTLINE =
 const FIELD = "bg-muted h-11 rounded-xl px-3.5";
 const FOCUS =
   "focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2";
+// The auth repository's own messages; anything else it throws is shown as the generic one.
+const EMAIL_MESSAGES = new Set([SAME_EMAIL_ERROR, UPDATE_EMAIL_ERROR]);
 
 export function SettingsPage() {
   usePageTitle("Profile and settings");
   const [section, setSection] = useState<SectionId>("personal");
-  const [name, setName] = useState("Reader");
   const [coverIndex, setCoverIndex] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
   const sectionTitle =
@@ -105,7 +114,6 @@ export function SettingsPage() {
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-4 md:max-w-sm">
           <ProfileCard
-            name={name}
             cover={COVERS[coverIndex % COVERS.length] ?? ""}
             photo={PHOTOS[photoIndex % PHOTOS.length] ?? ""}
           />
@@ -144,8 +152,6 @@ export function SettingsPage() {
           </h2>
           {section === "personal" && (
             <PersonalSection
-              name={name}
-              onName={setName}
               onCover={() => setCoverIndex((i) => i + 1)}
               onPhoto={() => setPhotoIndex((i) => i + 1)}
             />
@@ -161,15 +167,9 @@ export function SettingsPage() {
   );
 }
 
-function ProfileCard({
-  name,
-  cover,
-  photo,
-}: {
-  name: string;
-  cover: string;
-  photo: string;
-}) {
+function ProfileCard({ cover, photo }: { cover: string; photo: string }) {
+  const profile = useProfile();
+  const name = profile.data?.name ?? "";
   const spaces = useSpaces();
   const items = useItems();
   const personal = (spaces.data ?? []).filter((space) => !space.shared);
@@ -198,7 +198,10 @@ function ProfileCard({
       >
         {name.trim().charAt(0).toUpperCase()}
       </div>
-      <p className="font-heading mt-2 text-2xl leading-tight">{name}</p>
+      <p className="font-heading mt-2 min-h-8 text-2xl leading-tight">
+        {/* A new account has no name until the user saves one. */}
+        {name || (profile.isSuccess ? "No name yet" : "")}
+      </p>
       <p className="text-muted-foreground text-sm">Your personal commons</p>
       <dl className="mt-3.5 grid grid-cols-3 gap-1.5">
         {stats.map(([value, label]) => (
@@ -216,46 +219,25 @@ function ProfileCard({
 }
 
 function PersonalSection({
-  name,
-  onName,
   onCover,
   onPhoto,
 }: {
-  name: string;
-  onName: (name: string) => void;
   onCover: () => void;
   onPhoto: () => void;
 }) {
-  const nameId = useId();
-  const emailId = useId();
-  const [email, setEmail] = useState("reader@commons.example");
   const [note, setNote] = useState("");
 
   return (
     <div className="flex max-w-md flex-col gap-3.5">
-      <div className="space-y-1.5">
-        <Label htmlFor={nameId} className="font-semibold">
-          Name
-        </Label>
-        <Input
-          id={nameId}
-          value={name}
-          onChange={(e) => onName(e.target.value)}
-          className={FIELD}
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={emailId} className="font-semibold">
-          Email
-        </Label>
-        <Input
-          id={emailId}
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className={FIELD}
-        />
-      </div>
+      <NameForm onSaved={() => setNote("Name saved.")} />
+      <EmailForm
+        onRequested={(next, current) =>
+          setNote(
+            `Check ${next} for a link to confirm the change. Until then, sign in with ${current}.`,
+          )
+        }
+        onFailed={() => setNote("")}
+      />
       <div className="flex flex-wrap gap-2.5">
         <Button
           type="button"
@@ -284,9 +266,169 @@ function PersonalSection({
         {note}
       </p>
       <p className="text-muted-foreground text-sm">
-        Profile changes stay on this device until accounts are connected.
+        Photo and cover stay on this device for now.
       </p>
     </div>
+  );
+}
+
+function FieldError({ id, message }: { id: string; message: string }) {
+  return (
+    <p id={id} role="alert" className="text-destructive text-sm">
+      {message}
+    </p>
+  );
+}
+
+function NameForm({ onSaved }: { onSaved: () => void }) {
+  const id = useId();
+  const profile = useProfile();
+  const updateName = useUpdateName();
+  // null until the user types, so the field follows the saved name until then.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const value = draft ?? profile.data?.name ?? "";
+  const ready = profile.isSuccess;
+  const error =
+    invalid ??
+    (updateName.isError ? "Couldn't save your name. Try again." : null);
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const parsed = ProfileNameSchema.safeParse(value);
+    if (!parsed.success) {
+      setInvalid(parsed.error.issues[0]?.message ?? "Check the name");
+      return;
+    }
+    setInvalid(null);
+    updateName.mutate(parsed.data, {
+      onSuccess: () => {
+        setDraft(null);
+        onSaved();
+      },
+    });
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-1.5">
+      <Label htmlFor={id} className="font-semibold">
+        Name
+      </Label>
+      <div className="flex flex-wrap gap-2.5">
+        <Input
+          id={id}
+          value={value}
+          disabled={!ready}
+          placeholder={profile.isPending ? "Loading…" : undefined}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setInvalid(null);
+            updateName.reset();
+          }}
+          aria-invalid={invalid !== null}
+          aria-describedby={error ? `${id}-error` : undefined}
+          autoComplete="name"
+          className={cn(FIELD, "min-w-48 flex-1")}
+        />
+        <Button
+          type="submit"
+          disabled={!ready || updateName.isPending}
+          className={PILL}
+        >
+          {updateName.isPending ? "Saving…" : "Save name"}
+        </Button>
+      </div>
+      {profile.isError && (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <p role="alert" className="text-destructive text-sm">
+            Couldn&apos;t load your name.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void profile.refetch()}
+            className={PILL_OUTLINE}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+      {error && <FieldError id={`${id}-error`} message={error} />}
+    </form>
+  );
+}
+
+function EmailForm({
+  onRequested,
+  onFailed,
+}: {
+  onRequested: (next: string, current: string) => void;
+  onFailed: () => void;
+}) {
+  const id = useId();
+  const { session } = useSession();
+  const updateEmail = useUpdateEmail();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const current = session?.email ?? "";
+  const value = draft ?? current;
+  const failure = updateEmail.error
+    ? EMAIL_MESSAGES.has(updateEmail.error.message)
+      ? updateEmail.error.message
+      : UPDATE_EMAIL_ERROR
+    : null;
+  const error = invalid ?? failure;
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const parsed = EmailSchema.safeParse(value);
+    if (!parsed.success) {
+      setInvalid(parsed.error.issues[0]?.message ?? "Check the email");
+      return;
+    }
+    setInvalid(null);
+    updateEmail.mutate(parsed.data, {
+      // The address changes only once the user confirms from the new inbox, so
+      // the field goes back to the one they still sign in with.
+      onSuccess: () => {
+        setDraft(null);
+        onRequested(parsed.data, current);
+      },
+      onError: onFailed,
+    });
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-1.5">
+      <Label htmlFor={id} className="font-semibold">
+        Email
+      </Label>
+      <div className="flex flex-wrap gap-2.5">
+        <Input
+          id={id}
+          type="email"
+          value={value}
+          disabled={!session}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setInvalid(null);
+            updateEmail.reset();
+          }}
+          aria-invalid={invalid !== null}
+          aria-describedby={error ? `${id}-error` : undefined}
+          autoComplete="email"
+          className={cn(FIELD, "min-w-48 flex-1")}
+        />
+        <Button
+          type="submit"
+          disabled={!session || updateEmail.isPending}
+          className={PILL}
+        >
+          {updateEmail.isPending ? "Sending…" : "Change email"}
+        </Button>
+      </div>
+      {error && <FieldError id={`${id}-error`} message={error} />}
+    </form>
   );
 }
 
