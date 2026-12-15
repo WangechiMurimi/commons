@@ -13,6 +13,9 @@ import { FeedsRepositoryContext } from "@/features/feeds/use-feeds";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { ItemsRepositoryContext } from "@/features/items/use-items";
+import { createLocalStorageOnboardingRepository } from "@/features/onboarding/onboarding-repository";
+import type { OnboardingRepository } from "@/features/onboarding/onboarding-repository";
+import { OnboardingRepositoryContext } from "@/features/onboarding/use-onboarding";
 import type { SharingRepository } from "@/features/sharing/sharing-repository";
 import { SharingRepositoryContext } from "@/features/sharing/use-sharing";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
@@ -44,6 +47,7 @@ export function AppProviders({
   itemsRepository,
   sharingRepository,
   feedsRepository,
+  onboardingRepository,
   queryClient,
 }: {
   children: ReactNode;
@@ -54,6 +58,7 @@ export function AppProviders({
   itemsRepository?: ItemsRepository;
   sharingRepository?: SharingRepository;
   feedsRepository?: FeedsRepository;
+  onboardingRepository?: OnboardingRepository;
   queryClient?: QueryClient;
 }) {
   const [defaultClient] = useState(() => new QueryClient());
@@ -67,6 +72,9 @@ export function AppProviders({
     createInMemoryItemsRepository({ seed: DEMO_ITEMS }),
   );
   const [defaultFeeds] = useState(() => createInMemoryFeedsRepository());
+  const [defaultOnboarding] = useState(() =>
+    createLocalStorageOnboardingRepository({ storage: localStorage }),
+  );
   // No spaces until the save sheet (#29) and Supabase Auth (#24) supply them.
   const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
   const [defaultAuth] = useState(() =>
@@ -138,7 +146,11 @@ export function AppProviders({
                   <FeedsRepositoryContext.Provider
                     value={feedsRepository ?? defaultFeeds}
                   >
-                    {children}
+                    <OnboardingRepositoryContext.Provider
+                      value={onboardingRepository ?? defaultOnboarding}
+                    >
+                      {children}
+                    </OnboardingRepositoryContext.Provider>
                   </FeedsRepositoryContext.Provider>
                 </SharingRepositoryContext.Provider>
               </CaptureRepositoryContext.Provider>
