@@ -35,10 +35,24 @@ export function useInvitePreview(token: string | null) {
   });
 }
 
+const hasInvitedKey = (spaceId: string) => ["has-invited", spaceId];
+
+/** Whether the owner has ever made a link for the space; later links skip the question about its note. */
+export function useHasInvited(spaceId: string) {
+  const repository = useSharingRepository();
+  return useQuery({
+    queryKey: hasInvitedKey(spaceId),
+    queryFn: () => repository.hasInvited(spaceId),
+  });
+}
+
 export function useCreateInvite() {
   const repository = useSharingRepository();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (spaceId: string) => repository.createInvite(spaceId),
+    onSuccess: (_, spaceId) =>
+      queryClient.invalidateQueries({ queryKey: hasInvitedKey(spaceId) }),
   });
 }
 
