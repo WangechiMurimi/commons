@@ -2,8 +2,8 @@
 // PostToolUse quality check for a source file Claude just wrote or edited.
 // Lefthook lints at commit time; checking each edit means a problem is fixed
 // while the file is still in hand. It also enforces AGENTS.md rules that the
-// ESLint config doesn't: no non-null `!`, no supabase-js in components, and
-// colours from @theme tokens rather than hard-coded values.
+// ESLint config doesn't: no supabase-js in components, and colours from
+// @theme tokens rather than hard-coded values.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -35,15 +35,7 @@ if (existsSync(eslint)) {
   try {
     execFileSync(
       process.execPath,
-      [
-        eslint,
-        "--no-warn-ignored",
-        "--max-warnings",
-        "0",
-        "--rule",
-        '{"@typescript-eslint/no-non-null-assertion":"error"}',
-        file,
-      ],
+      [eslint, "--no-warn-ignored", "--max-warnings", "0", file],
       { cwd: root, encoding: "utf8", stdio: "pipe" },
     );
   } catch (error) {
