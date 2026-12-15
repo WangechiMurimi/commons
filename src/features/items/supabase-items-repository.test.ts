@@ -362,9 +362,10 @@ describe("createSupabaseItemsRepository", () => {
       await expect(
         repository.save({ ...input, url: "not a link" }),
       ).rejects.toBeInstanceOf(ZodError);
+      // ItemSchema accepts only http(s), so a non-web scheme stops at the parse.
       await expect(
         repository.save({ ...input, url: "ftp://example.com/file" }),
-      ).rejects.toMatchObject({ code: "invalid_link" });
+      ).rejects.toBeInstanceOf(ZodError);
       expect(fetch).not.toHaveBeenCalled();
     });
 

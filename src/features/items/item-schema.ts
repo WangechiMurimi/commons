@@ -24,7 +24,8 @@ export const ItemSchema = z.object({
   // guid, not uuid: seeded and test ids don't carry an RFC version digit.
   id: z.guid(),
   spaceId: z.guid(),
-  url: z.url(),
+  // Matches the items.url check constraint and the save sheet's LinkSchema.
+  url: z.url({ protocol: /^https?$/ }),
   title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
   source: z.string().trim().min(1),
   kind: z.enum(ITEM_KINDS),
