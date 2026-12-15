@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { DEMO_ITEMS, DEMO_SPACES, DEMO_SPACE_IDS } from "@/app/demo-data";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
@@ -222,6 +223,22 @@ describe("SpacesHomePage", () => {
     expect(await screen.findByText("No spaces yet.")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 1, name: "My spaces" }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the page on desktop when spaces fail to load", async () => {
+    stubDesktop();
+    const spacesRepository = {
+      ...createInMemorySpacesRepository(),
+      list: () => Promise.reject(new Error("offline")),
+    };
+    // The default client retries a failed read; skip that so the failure settles at once.
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    await renderAt("/", { spacesRepository, queryClient });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "My spaces" }),
     ).toBeInTheDocument();
   });
 });

@@ -30,7 +30,7 @@ export function SpacesHomePage() {
   if (isDesktop) {
     if (firstRun.status === "loading") return null;
     if (firstRun.status === "hidden") {
-      if (!spacesQuery.isSuccess) return null;
+      if (spacesQuery.isPending) return null;
       if (first) return <Navigate to={`/s/${first.id}`} replace />;
     }
   }
