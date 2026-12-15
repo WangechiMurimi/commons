@@ -128,6 +128,40 @@ describe("createSupabaseSharingRepository", () => {
     });
   });
 
+  describe("hasInvited", () => {
+    it("reads at most one of the space's invite rows", async () => {
+      const { repository, fetch } = clientReplying(() =>
+        json([{ id: INVITE_ID }]),
+      );
+      await expect(repository.hasInvited(SPACE_ID)).resolves.toBe(true);
+      const [call] = calls(fetch);
+      expect(call?.method).toBe("GET");
+      expect(call?.url).toContain("/rest/v1/space_invites?");
+      expect(call?.url).toContain(`space_id=eq.${SPACE_ID}`);
+      expect(call?.url).toContain("limit=1");
+    });
+
+    it("is false when RLS shows no rows, as for a member, an outsider or an unknown space", async () => {
+      const { repository } = clientReplying(() => json([]));
+      await expect(repository.hasInvited(SPACE_ID)).resolves.toBe(false);
+    });
+
+    it("is false for a malformed id without a request", async () => {
+      const { repository, fetch } = clientReplying(() => json([]));
+      await expect(repository.hasInvited("nope")).resolves.toBe(false);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("reports a database error rather than guessing", async () => {
+      const { repository } = clientReplying(() =>
+        json({ code: "XX000", message: "boom" }, 500),
+      );
+      await expect(repository.hasInvited(SPACE_ID)).rejects.toBeInstanceOf(
+        SharingServerError,
+      );
+    });
+  });
+
   describe("previewInvite", () => {
     it("names the space and owner through preview_invite", async () => {
       const { repository, fetch } = clientReplying(() =>

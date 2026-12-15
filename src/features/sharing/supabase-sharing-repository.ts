@@ -28,6 +28,8 @@ const CreatedInviteSchema = z.tuple([
   }),
 ]);
 
+const InviteRowSchema = z.object({ id: IdSchema });
+
 // No row means the owner has no profile; treated as an invalid link.
 const PreviewRowsSchema = z
   .array(z.object({ space_name: z.string().min(1), owner_name: z.string() }))
@@ -125,6 +127,20 @@ export function createSupabaseSharingRepository(
         token: row.token,
         expiresAt: iso(row.expires_at),
       };
+    },
+
+    async hasInvited(spaceId) {
+      if (!IdSchema.safeParse(spaceId).success) return false;
+      await signedInUserId();
+      // RLS shows invite rows only to the space's owner, so a member, an
+      // outsider and an unknown space all see none: false, not an error.
+      const { data, error } = await client
+        .from("space_invites")
+        .select("id")
+        .eq("space_id", spaceId)
+        .limit(1);
+      if (error) throw new SharingServerError();
+      return parse(z.array(InviteRowSchema).max(1), data).length > 0;
     },
 
     async previewInvite(token) {
