@@ -47,9 +47,12 @@ export function AppShell() {
             <RailLink key={destination.to} {...destination} />
           ))}
         </nav>
-        <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 pt-7 pb-28 md:min-h-0 md:p-0 lg:flex-row">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 pt-7 pb-28 md:min-h-0 md:p-0">
+          {/* Above the page's row, so it spans the width even where the row is lg:flex-row. */}
           <FailedNoteNotice />
-          <Outlet />
+          <div className="flex min-w-0 flex-1 flex-col gap-4 md:min-h-0 lg:flex-row">
+            <Outlet />
+          </div>
         </div>
       </div>
     </div>
