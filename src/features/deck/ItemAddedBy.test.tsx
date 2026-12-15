@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { testItem } from "@/features/items/test-item";
 import { ItemCard } from "./ItemCard";
-import { ItemList } from "./ItemList";
+import { ItemGrid } from "./ItemGrid";
 
 const ADDED = {
   addedBy: { userId: "9b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8", name: "Wanjiru" },
@@ -21,7 +21,7 @@ describe("Added by", () => {
 
   it("shows who added an item in the list", () => {
     render(
-      <ItemList
+      <ItemGrid
         items={[testItem("a0000000-0000-0000-0000-000000000001", ADDED)]}
         onRelease={() => {}}
         onOpen={() => {}}
