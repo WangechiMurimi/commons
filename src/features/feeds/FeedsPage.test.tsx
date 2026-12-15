@@ -1,12 +1,12 @@
 import { QueryClient } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { createInMemorySpacesRepository } from "@/features/spaces/spaces-repository";
 import type { Space } from "@/features/spaces/space-schema";
 import { renderAt } from "@/test/render-app";
 import type { Feed } from "./feed-schema";
 import { createInMemoryFeedsRepository } from "./feeds-repository";
 import type { FeedsRepository } from "./feeds-repository";
+import { setupUser } from "@/test/user";
 
 const READING: Space = {
   id: "3f0c9a52-7d1e-4b8a-9c2f-1a2b3c4d5e6f",
@@ -36,7 +36,7 @@ const feed = (over: Partial<Feed> = {}): Feed => ({
 async function open(
   opts: { feeds?: Feed[]; spaces?: Space[]; repository?: FeedsRepository } = {},
 ) {
-  const user = userEvent.setup();
+  const user = setupUser();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });

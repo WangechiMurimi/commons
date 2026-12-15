@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { App } from "@/app/App";
 import { AppProviders } from "@/app/providers";
@@ -8,6 +7,7 @@ import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import { DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
 import { useFailedNoteSlot } from "./failed-notes";
 import { createInMemorySpaceNotesRepository } from "./space-notes-repository";
+import { setupUser } from "@/test/user";
 
 function setup(fail: boolean) {
   const inner = createInMemorySpaceNotesRepository({ seed: DEMO_SPACE_NOTES });
@@ -25,7 +25,7 @@ function setup(fail: boolean) {
   return { save };
 }
 
-async function typeThenLeave(user: ReturnType<typeof userEvent.setup>) {
+async function typeThenLeave(user: ReturnType<typeof setupUser>) {
   const field = await screen.findByRole("textbox", { name: "Space note" });
   await waitFor(() => expect(field).not.toHaveDisplayValue(""));
   await user.type(field, " Remember this.");
@@ -34,7 +34,7 @@ async function typeThenLeave(user: ReturnType<typeof userEvent.setup>) {
 
 describe("a note that could not be saved after leaving its space", () => {
   it("tells the next page, with the text to copy", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     setup(true);
     await typeThenLeave(user);
 
@@ -49,7 +49,7 @@ describe("a note that could not be saved after leaving its space", () => {
   });
 
   it("can be dismissed", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     setup(true);
     await typeThenLeave(user);
     await screen.findByRole("alert");
@@ -59,7 +59,7 @@ describe("a note that could not be saved after leaving its space", () => {
   });
 
   it("is not shown when the save goes through", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const { save } = setup(false);
     await typeThenLeave(user);
     await waitFor(() => expect(save).toHaveBeenCalled());
@@ -106,7 +106,7 @@ describe("leaving while the note was changed somewhere else (#141)", () => {
   }
 
   it("keeps the typing when the user leaves without choosing", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const { repository, rewrite } = setupWithRewrite();
     const field = await screen.findByRole("textbox", { name: "Space note" });
     await waitFor(() => expect(field).not.toHaveDisplayValue(""));
@@ -119,7 +119,7 @@ describe("leaving while the note was changed somewhere else (#141)", () => {
   });
 
   it("keeps the typing when the save made on leaving is refused", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const { repository, rewrite } = setupWithRewrite();
     const field = await screen.findByRole("textbox", { name: "Space note" });
     await waitFor(() => expect(field).not.toHaveDisplayValue(""));
@@ -136,7 +136,7 @@ describe("a failure that lands after the signed-in user has changed", () => {
 
   /** A save that stays pending until the test settles it, so the session can change first. */
   async function leaveWithSavePending(switchTo: typeof ana | null) {
-    const user = userEvent.setup();
+    const user = setupUser();
     const auth = createInMemoryAuthRepository({
       accounts: [ana, ben],
       signedInAs: ana.email,

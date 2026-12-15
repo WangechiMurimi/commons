@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { AppProviders } from "@/app/providers";
 import { DEMO_SPACE_IDS } from "@/app/demo-data";
@@ -7,6 +6,7 @@ import type { Item } from "@/features/items/item-schema";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import { PERSONAL_CAPACITY } from "@/features/items/rules";
 import { RecentlyDeletedPage } from "./RecentlyDeletedPage";
+import { setupUser } from "@/test/user";
 
 const released: Item = {
   id: "00000000-0000-4000-8000-0000000000c1",
@@ -46,7 +46,7 @@ describe("RecentlyDeletedPage", () => {
   });
 
   it("lists a released item with its reason and restores it", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const repository = renderPage([released]);
     const row = await screen.findByRole("listitem");
     expect(row).toHaveTextContent("Defaults are decisions");
@@ -61,7 +61,7 @@ describe("RecentlyDeletedPage", () => {
   });
 
   it("keeps the item in Let go and says so when its space has no free slot", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const personal = Array.from(
       { length: PERSONAL_CAPACITY },
       (_, n): Item => ({
@@ -90,7 +90,7 @@ describe("RecentlyDeletedPage", () => {
   });
 
   it("keeps the item in Let go when its space has been deleted", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const repository = renderPage([
       { ...released, spaceId: "00000000-0000-4000-8000-00000000dead" },
     ]);
@@ -123,7 +123,7 @@ describe("RecentlyDeletedPage", () => {
     });
 
     it("offers to restore it for 7 days or 2 weeks", async () => {
-      const user = userEvent.setup();
+      const user = setupUser();
       const repository = renderPage([expired(0)]);
       const spy = vi.spyOn(repository, "restore");
       expect(
