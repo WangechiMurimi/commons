@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
+import { SPACES_KEY } from "@/features/spaces/query-keys";
+import { membersPolling } from "./shared-polling";
 import type { SharingRepository } from "./sharing-repository";
 
 export const SharingRepositoryContext = createContext<SharingRepository | null>(
@@ -20,6 +22,7 @@ export function useMembers(spaceId: string) {
   return useQuery({
     queryKey: membersKey(spaceId),
     queryFn: () => repository.listMembers(spaceId),
+    ...membersPolling,
   });
 }
 
@@ -35,10 +38,24 @@ export function useInvitePreview(token: string | null) {
   });
 }
 
+const hasInvitedKey = (spaceId: string) => ["has-invited", spaceId];
+
+/** Whether the owner has ever made a link for the space; later links skip the question about its note. */
+export function useHasInvited(spaceId: string) {
+  const repository = useSharingRepository();
+  return useQuery({
+    queryKey: hasInvitedKey(spaceId),
+    queryFn: () => repository.hasInvited(spaceId),
+  });
+}
+
 export function useCreateInvite() {
   const repository = useSharingRepository();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (spaceId: string) => repository.createInvite(spaceId),
+    onSuccess: (_, spaceId) =>
+      queryClient.invalidateQueries({ queryKey: hasInvitedKey(spaceId) }),
   });
 }
 
@@ -57,7 +74,7 @@ export function useAcceptInvite() {
     // The joined space and its items now belong in the lists.
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["spaces"] }),
+        queryClient.invalidateQueries({ queryKey: SPACES_KEY }),
         queryClient.invalidateQueries({ queryKey: ["items"] }),
       ]),
   });
@@ -81,7 +98,7 @@ export function useLeaveSpace(spaceId: string) {
     // The space leaves the list, and its items stop being visible.
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["spaces"] }),
+        queryClient.invalidateQueries({ queryKey: SPACES_KEY }),
         queryClient.invalidateQueries({ queryKey: ["items"] }),
       ]),
   });

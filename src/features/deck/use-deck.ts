@@ -17,6 +17,8 @@ type DeckState = {
   dismissed: string[];
   /** Ids put off with Later this pass; the pass ends once every card left is among them. */
   putOff: string[];
+  /** Cards set back from the shelf: dealt in by urgency, but never ahead of the top card. */
+  setBack: string[];
   undo: Undo | null;
 };
 
@@ -33,6 +35,7 @@ type DeckAction =
   | { type: "take"; ids: string[]; id: string }
   | { type: "putBack"; ids: string[]; id: string }
   | { type: "forget"; id: string }
+  | { type: "settle"; ids: string[] }
   | { type: "goRound" }
   | { type: "clearUndo" };
 
@@ -40,6 +43,7 @@ const INITIAL: DeckState = {
   order: [],
   dismissed: [],
   putOff: [],
+  setBack: [],
   undo: null,
 };
 
@@ -109,7 +113,24 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
         dismissed: without(state.dismissed, action.id),
       };
     case "forget":
-      return { ...state, dismissed: without(state.dismissed, action.id) };
+      return {
+        ...state,
+        dismissed: without(state.dismissed, action.id),
+        setBack: [...without(state.setBack, action.id), action.id],
+      };
+    case "settle": {
+      // Ids still in the order but not waiting right now stay, so Undo's card
+      // keeps its place until the refetch brings it back. A new id goes where
+      // the deck was arranged to put it, after the card before it.
+      const order = [...state.order];
+      action.ids.forEach((id, n) => {
+        if (order.includes(id)) return;
+        const before = action.ids[n - 1];
+        const after = before === undefined ? -1 : order.indexOf(before);
+        order.splice(after + 1, 0, id);
+      });
+      return { ...state, order };
+    }
     case "goRound":
       return { ...state, putOff: [], undo: null };
     case "clearUndo":
@@ -118,24 +139,33 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
 }
 
 /**
- * Keeps the session order, then deals in waiting items it hasn't placed yet
- * (first load, a card set back from the shelf) by urgency.
+ * Keeps the session order, then deals in waiting items it hasn't placed yet by
+ * urgency: through the deck on the first load, and behind it once the deck has
+ * been dealt, so a card another member adds (ADR 0012) never takes the top
+ * from the one in front of the reader. A card set back from the shelf is the
+ * exception: it goes in by urgency among the cards behind the top one, never ahead of it.
  */
 export function arrangeDeck(
   order: string[],
   dismissed: string[],
   waiting: Item[],
+  setBack: string[] = [],
 ): Item[] {
   const byId = new Map(waiting.map((item) => [item.id, item]));
   const deck = order.flatMap((id) => byId.get(id) ?? []);
   const placed = new Set([...order, ...dismissed]);
-  for (const item of byUrgency(waiting.filter((i) => !placed.has(i.id)))) {
-    const at = deck.findIndex(
-      (d) => Date.parse(d.expiresAt) > Date.parse(item.expiresAt),
+  const unplaced = byUrgency(waiting.filter((i) => !placed.has(i.id)));
+  if (order.length === 0) return unplaced;
+
+  const [top, ...behind] = deck;
+  const back = unplaced.filter((i) => !setBack.includes(i.id));
+  for (const item of unplaced.filter((i) => setBack.includes(i.id))) {
+    const at = behind.findIndex(
+      (card) => Date.parse(card.expiresAt) > Date.parse(item.expiresAt),
     );
-    deck.splice(at < 0 ? deck.length : at, 0, item);
+    behind.splice(at < 0 ? behind.length : at, 0, item);
   }
-  return deck;
+  return [...(top ? [top] : []), ...behind, ...back];
 }
 
 export type DeckEnd = "done" | "saved";
@@ -143,8 +173,16 @@ export type DeckEnd = "done" | "saved";
 /** Session state for one space's deck: order, the pass, and release undo. */
 export function useDeck(waiting: Item[]) {
   const [state, dispatch] = useReducer(reducer, INITIAL);
-  const deck = arrangeDeck(state.order, state.dismissed, waiting);
+  const deck = arrangeDeck(
+    state.order,
+    state.dismissed,
+    waiting,
+    state.setBack,
+  );
   const ids = deck.map((item) => item.id);
+  // Remember the dealt order, so what arrives later queues behind it.
+  if (ids.some((id) => !state.order.includes(id)))
+    dispatch({ type: "settle", ids });
   // A space with nothing waiting counts as done, so it shares the end card.
   const end: DeckEnd | null =
     deck.length === 0

@@ -8,7 +8,7 @@
   /* System typefaces, as on the design canvas: nothing to download. */
   --font-heading: Georgia, "Times New Roman", serif;
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-page: var(--page);
+  --color-brand: var(--brand);
   --color-frame: var(--frame);
   --color-frame-foreground: var(--frame-foreground);
   --color-line: var(--line);
@@ -101,7 +101,9 @@
   --input: #7d8a77;
   --ring: #344b3a;
   --line: #e2e5dc;
-  --progress: #86977c;
+  /* The one green both themes share; progress rings carry it. */
+  --brand: #86977c;
+  --progress: var(--brand);
   --progress-empty: #7a8a71;
   --toggle-off: #7d8a77;
   --warn: #8a5a2b;
@@ -130,40 +132,40 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
-  /* Behind the app's rounded shell. */
-  --page: #e8e8e3;
   /* The canvas's forest rail and phone tab bar. */
-  --frame: #29372e;
+  --frame: #18271d;
   --frame-foreground: #fffefa;
 }
 
 .dark {
-  /* The canvas has no dark boards; Settings asks for "warm charcoal rather than
-     black", so this is the light sage palette carried onto charcoal. */
+  /* The canvas has no dark boards. Surfaces carry only a hint of forest green;
+     text and primary buttons are neutral whites so the green doesn't saturate
+     everything. Links keep a pale sage tint so they still read as links. */
   color-scheme: dark;
-  --background: #252823;
-  --foreground: #f3f1e9;
-  --card: #2d312b;
-  --card-foreground: #f3f1e9;
-  --popover: #2d312b;
-  --popover-foreground: #f3f1e9;
-  --primary: #c9d6be;
-  --primary-foreground: #1b1d1a;
-  --secondary: #2e332c;
-  --secondary-foreground: #f3f1e9;
-  --muted: #2e332c;
-  --muted-foreground: #a9b4a2;
-  --accent: #34443a;
-  --accent-foreground: #f3f1e9;
-  --link: #b9c8ae;
+  --background: #131714;
+  --foreground: #f4f4f1;
+  --card: #1d221e;
+  --card-foreground: #f4f4f1;
+  --popover: #1d221e;
+  --popover-foreground: #f4f4f1;
+  --primary: #ecece8;
+  --primary-foreground: #131714;
+  --secondary: #272d28;
+  --secondary-foreground: #f4f4f1;
+  --muted: #272d28;
+  --muted-foreground: #b0b3ae;
+  --accent: #303830;
+  --accent-foreground: #f4f4f1;
+  --link: #d3dccb;
   --destructive: #e7a08f;
-  --border: #f3f1e91a;
-  --input: #7a8673;
-  --ring: #b9c8ae;
-  --line: #f3f1e914;
-  --progress: #9aaa90;
+  --border: #f4f4f11a;
+  --input: #80837e;
+  --ring: #e4e4df;
+  --line: #f4f4f114;
+  --brand: #9aaa90;
+  --progress: var(--brand);
   --progress-empty: #879580;
-  --toggle-off: #7a8673;
+  --toggle-off: #80837e;
   --warn: #d9a46f;
   --warn-wash: #3a2e22;
   --expiring: #4a3524;
@@ -183,9 +185,10 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
-  --page: #1b1d1a;
-  --frame: #111712;
-  --frame-foreground: #f3f1e9;
+  /* Lifted just above the page so the rail reads as its own surface without
+     drawing the eye. */
+  --frame: #1b201c;
+  --frame-foreground: #f4f4f1;
 }
 
 @layer base {
@@ -195,7 +198,40 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Chrome ignores the ::-webkit-scrollbar rules on any element that sets
+     scrollbar-width or scrollbar-color, so the standard properties are kept to
+     browsers without the pseudo-elements (Firefox). */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+    /* Insetting the track shortens the thumb with it. */
+    margin-block: 0.75rem;
+    margin-inline: 0.75rem;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--foreground) 22%, transparent);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--foreground) 40%, transparent);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent)
+        transparent;
+    }
+  }
   html {
     @apply font-sans;
+    /* Spacing and type are in rem, so this scales the whole UI down one step.
+       A percentage, not px, so the reader's own browser text size still applies. */
+    font-size: 87.5%;
   }
 }

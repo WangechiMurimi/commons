@@ -1,0 +1,69 @@
+// @vitest-environment node
+import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAppRepositories } from "./repositories";
+
+const SESSION = {
+  access_token: "user-jwt",
+  refresh_token: "refresh",
+  expires_in: 3600,
+  token_type: "bearer" as const,
+  user: {
+    id: "11111111-1111-1111-1111-111111111111",
+    aud: "authenticated",
+    app_metadata: {},
+    user_metadata: {},
+    created_at: "2026-12-01T00:00:00Z",
+  },
+};
+
+function clientAnswering(fetch: typeof globalThis.fetch): SupabaseClient {
+  const client = createClient("http://supabase.test", "test-key", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch },
+  });
+  vi.spyOn(client.auth, "getSession").mockResolvedValue({
+    data: { session: SESSION },
+    error: null,
+  });
+  return client;
+}
+
+const empty = () =>
+  new Response("[]", { headers: { "content-type": "application/json" } });
+
+describe("createAppRepositories", () => {
+  it("leaves every choice to AppProviders when Supabase isn't configured", () => {
+    expect(createAppRepositories(null)).toEqual({});
+  });
+
+  it.each([
+    ["spaces", "spacesRepository", "/rest/v1/spaces"],
+    ["items", "itemsRepository", "/rest/v1/rpc/list_items"],
+  ] as const)("reads %s from Supabase", async (_, key, path) => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => empty());
+    const repositories = createAppRepositories(clientAnswering(fetch));
+    await expect(repositories[key]?.list()).resolves.toEqual([]);
+    expect(String(fetch.mock.calls[0]?.[0])).toContain(path);
+  });
+
+  it("reads members from Supabase instead of the demo sharing seed", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => empty());
+    const { sharingRepository } = createAppRepositories(clientAnswering(fetch));
+    await expect(
+      sharingRepository?.listMembers("f0000000-0000-0000-0000-000000000001"),
+    ).resolves.toEqual([]);
+    expect(String(fetch.mock.calls[0]?.[0])).toContain(
+      "/rest/v1/space_members",
+    );
+  });
+
+  // No Supabase space-notes repository yet (#126); until then notes stay in
+  // memory, so the in-memory default must still apply.
+  it("leaves space notes to AppProviders", () => {
+    const repositories = createAppRepositories(
+      clientAnswering(async () => empty()),
+    );
+    expect(repositories).not.toHaveProperty("spaceNotesRepository");
+  });
+});

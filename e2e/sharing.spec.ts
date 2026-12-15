@@ -30,6 +30,12 @@ async function openPeople(page: Page, spaceName: string) {
 async function createLink(dialog: Locator) {
   await dialog.getByRole("button", { name: "Create invite link" }).click();
   const link = dialog.getByLabel("Invite link");
+  // The demo's shared space has a note, so its first link asks about it (ADR 0019).
+  const show = dialog.getByRole("button", {
+    name: "Show the note to invitees",
+  });
+  await expect(show.or(link)).toBeVisible();
+  if (await show.isVisible()) await show.click();
   await expect(link).toHaveValue(/\/invite\/\S+$/);
   return new URL(await link.inputValue()).pathname;
 }
@@ -43,7 +49,7 @@ test.describe("shared spaces", () => {
     await expect(page.getByText("Added by Kamau").first()).toBeVisible();
     await expectNoViolations(page);
 
-    await page.getByRole("button", { name: "List view" }).click();
+    await page.getByRole("button", { name: "Grid view" }).click();
     await expect(page.getByText("Added by Kamau")).toHaveCount(2);
     await expectNoViolations(page);
   });

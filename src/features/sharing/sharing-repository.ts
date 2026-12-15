@@ -44,6 +44,14 @@ export class InviteNotRevocableError extends Error {
   }
 }
 
+/** Anything else the server answers: no details, so nothing about the database leaks. */
+export class SharingServerError extends Error {
+  constructor() {
+    super("Couldn't reach this space. Try again.");
+    this.name = "SharingServerError";
+  }
+}
+
 /**
  * Timestamps are ISO 8601 with an offset, as Postgres writes them ("...00.123456+00:00"),
  * so compare them with Date.parse, never as strings. Supabase mappers normalise timestamps
@@ -56,17 +64,22 @@ export interface SharingRepository {
    * in 7 days. Throws SharingNotAllowedError otherwise (personal space, not the owner).
    */
   createInvite(spaceId: string): Promise<Invite>;
+  /**
+   * Whether the owner has ever made an invite link for the space, cancelled, used or
+   * expired ones included. Later invites skip the question about showing the space note
+   * (ADR 0019). `space_invites` already records it: `select exists (select 1 from
+   * space_invites where space_id = $1)`. RLS shows only the owner those rows, so anyone
+   * else, and an unknown space, gets false rather than an error.
+   */
+  hasInvited(spaceId: string): Promise<boolean>;
   /** RPC preview_invite. Throws InvalidInviteError for any link that can't be accepted. */
   previewInvite(token: string): Promise<InvitePreview>;
   /**
    * RPC accept_invite. Joins the caller as a member and resolves the space id.
    * Throws InvalidInviteError for any link that can't be accepted, checked first, and
    * AlreadyMemberError (with the space id) when a valid link leads to a space the
-   * caller is in; the link stays unused.
-   * Mapping (Collins): accept_invite raises 'invalid invite' for an existing member too,
-   * so the RPC needs a distinct error first, for example
-   * `raise exception 'already a member' using errcode = 'unique_violation', detail = invite.space_id`,
-   * mapped to new AlreadyMemberError(detail).
+   * caller is in; the link stays unused. accept_invite raises unique_violation with
+   * the space id as its detail for that (#145).
    */
   acceptInvite(token: string): Promise<string>;
   /** RPC revoke_invite. Throws InviteNotRevocableError, including for a non-owner. */
@@ -86,9 +99,9 @@ export interface SharingRepository {
    */
   leaveSpace(spaceId: string): Promise<void>;
   /**
-   * Table space_members, update of the caller's last_opened_at. Resolves the value from
-   * before this call: select first, then update, or use a small RPC, because UPDATE ...
-   * RETURNING gives the new value. Throws SharingNotAllowedError for a non-member.
+   * RPC mark_space_opened: sets the caller's last_opened_at to the server's time and
+   * resolves the value from before this call. Throws SharingNotAllowedError for a
+   * non-member.
    */
   markOpened(spaceId: string): Promise<Opened>;
 }
@@ -276,6 +289,13 @@ export function createInMemorySharingWorld(
           token: invite.token,
           expiresAt: invite.expiresAt,
         };
+      },
+      async hasInvited(spaceId) {
+        const user = await me();
+        return (
+          isOwner(spaceId, user.id) &&
+          invites.some((i) => i.spaceId === spaceId)
+        );
       },
       async previewInvite(token) {
         await me();

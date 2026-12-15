@@ -9,21 +9,23 @@ What the design canvas specifies, where the build differs, and where the canvas 
 
 ## Look
 
-| Element      | Choice                                                                                                    | Why                                                            |
-| ------------ | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Typefaces    | Georgia for headings (`--font-heading`, weight 400); system UI for body (`--font-sans`)                   | Calm, editorial; nothing to download                           |
-| Palette      | Forest and sage on warm off-white (`--primary`, `--background`, `--card`, `--frame`)                      | One quiet family, so content and space colours stand out       |
-| Space colour | Six named tints: sage, sand, mist, heather, clay, straw (`--space-*`)                                     | Stored by name so the palette can change (ADR 0017)            |
-| Shape        | Pill buttons, 20 px chips (`--radius-chip`), 12–20 px cards, soft card shadow (`--shadow-card`)           | Soft, touchable controls                                       |
-| Urgency      | Clay wash for "Expiring soon" (`--expiring`); clay for a full shelf and swaps (`--warn`)                  | One warm signal colour against the greens                      |
-| Dark mode    | Warm charcoal, not black (`.dark`)                                                                        | Asked for on `Settings.dc.html`; the canvas has no dark boards |
-| Contrast     | Canvas values below WCAG 2.2 AA are darkened in tokens: muted text, empty progress ring, toggle-off track | The PRD requires AA; fix in tokens, not per screen             |
+| Element      | Choice                                                                                                                     | Why                                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Typefaces    | Georgia for headings (`--font-heading`, weight 400); system UI for body (`--font-sans`)                                    | Calm, editorial; nothing to download                                                                                  |
+| Palette      | Forest and sage on warm off-white (`--primary`, `--background`, `--card`, `--frame`); sage `--brand` shared by both themes | One quiet family, so content and space colours stand out                                                              |
+| Space colour | Six named tints: sage, sand, mist, heather, clay, straw (`--space-*`)                                                      | Stored by name so the palette can change (ADR 0017)                                                                   |
+| Shape        | Pill buttons, 20 px chips (`--radius-chip`), 12–20 px cards, soft card shadow (`--shadow-card`)                            | Soft, touchable controls                                                                                              |
+| Urgency      | Clay wash for "Expiring soon" (`--expiring`); clay for a full shelf and swaps (`--warn`)                                   | One warm signal colour against the greens                                                                             |
+| Dark mode    | Deep, muted forest surfaces with neutral white text and primary buttons, not black (`.dark`)                               | Asked for on `Settings.dc.html`; the canvas has no dark boards. White text keeps the green from saturating everything |
+| Scale        | Root font size 87.5%; spacing and type are in rem, so the whole UI scales with it                                          | The canvas sizes crowded the screen; a percentage keeps the reader's browser text size                                |
+| Scrollbars   | Thin (6 px), rounded, translucent thumb on a hidden, inset track                                                           | Quiet chrome; Firefox gets the thin standard scrollbar                                                                |
+| Contrast     | Canvas values below WCAG 2.2 AA are darkened in tokens: muted text, empty progress ring, toggle-off track                  | The PRD requires AA; fix in tokens, not per screen                                                                    |
 
 ## Navigation
 
 **Desktop** (`Main`, `SaveSheet`, `ManageSpaces`, `Settings`): up to four columns.
 
-1. **Rail:** 64 px, forest (`--frame`), the `c.` wordmark and four icon links with labels for assistive tech: Spaces, Save a link, Manage spaces, Profile and settings.
+1. **Rail:** 64 px, forest (`--frame`), on the same full-window background as the page (no backdrop or rounded app frame), the `c.` wordmark and four icon links with labels for assistive tech: Spaces, Save a link, Manage spaces, Profile and settings.
 2. **My spaces panel** (`Main` only): search ("No spaces match."), Personal and Shared lists with swatch and item count, "+ New space", **Let go** with its count, and the personal capacity line.
 3. **Workspace:** the page itself.
 4. **Space notes and in progress panel** (`Main` only): the space note, then the in-progress shelf.
@@ -44,13 +46,16 @@ What the design canvas specifies, where the build differs, and where the canvas 
 
 ## Where the build differs
 
-As of #92. Each row is resolved by the issue named.
+As of #116. Each row is resolved by the issue named, or records a deliberate change.
 
 | Area              | Build                                                        | Canvas                                                     | Issue |
 | ----------------- | ------------------------------------------------------------ | ---------------------------------------------------------- | ----- |
 | Phone in progress | The notes and in-progress panel opens below the deck         | A separate `MobileInProgress.dc.html` sheet over the space | #41   |
 | Phone deck        | Deck/Grid switch shown on phone too                          | No switch on phone                                         | #81   |
 | Settings          | Opens on Personal information; install and shortcut disabled | Opens on Send to Commons setup                             | #24   |
+| App frame         | The page fills the window; no backdrop or maximum width      | A rounded app frame on a grey backdrop                     | #116  |
+| Size              | Everything one step smaller (87.5% root font size)           | 16 px base                                                 | #116  |
+| Dark palette      | Muted forest with neutral whites; a darker light-mode rail   | No dark boards; rail `#29372e`                             | #116  |
 
 ## Canvas and PRD
 

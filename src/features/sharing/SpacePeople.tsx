@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -14,13 +14,23 @@ import {
   PRIMARY_BUTTON,
   QUIET_BUTTON,
 } from "@/features/deck/buttons";
+import { useNoteUnsaved } from "@/features/space-notes/unsaved-note";
+import { useSpaceNote } from "@/features/space-notes/use-space-note";
 import type { Space } from "@/features/spaces/space-schema";
+import { useSpaces } from "@/features/spaces/use-spaces";
 import { cn } from "@/lib/utils";
 import { nameOrFallback } from "./display-name";
 import { focusMainOnceSettled } from "./focus-main";
+import {
+  NEW_SPACE,
+  NoteMoveError,
+  notesSpaceName,
+  useMoveNoteThenInvite,
+} from "./use-first-invite";
 import type { Invite, Member } from "./sharing-schema";
 import {
   useCreateInvite,
+  useHasInvited,
   useLeaveSpace,
   useMembers,
   useRemoveMember,
@@ -91,11 +101,7 @@ function PeopleBody({ space }: { space: Space }) {
           ))}
         </ul>
       )}
-      {isOwner ? (
-        <InviteLink spaceId={space.id} />
-      ) : (
-        <LeaveSpace space={space} />
-      )}
+      {isOwner ? <InviteLink space={space} /> : <LeaveSpace space={space} />}
     </div>
   );
 }
@@ -192,8 +198,37 @@ function MemberRow({
   );
 }
 
-function InviteLink({ spaceId }: { spaceId: string }) {
+const movedMessage = (error: NoteMoveError) =>
+  error.stage === "invite"
+    ? `The note is now in ${error.targetName} and cleared here. Only the link failed. Create the link again.`
+    : `The note is now in ${error.targetName} and still here, so the text exists in both places. No link was made. Clear the note here, then create the link.`;
+
+type Step = "idle" | "asking" | "choosing";
+
+function InviteLink({ space }: { space: Space }) {
+  const spaceId = space.id;
   const create = useCreateInvite();
+  const note = useSpaceNote(spaceId);
+  const invited = useHasInvited(spaceId);
+  const spaces = useSpaces();
+  const moveNoteThenInvite = useMoveNoteThenInvite(space);
+  const [step, setStep] = useState<Step>("idle");
+  const [target, setTarget] = useState("");
+  const [moving, setMoving] = useState(false);
+  const [moveError, setMoveError] = useState<NoteMoveError | "other" | null>(
+    null,
+  );
+  const questionRef = useRef<HTMLDivElement>(null);
+  const targetRef = useRef<HTMLSelectElement>(null);
+  const targetId = useId();
+  const personal = (spaces.data ?? []).filter((s) => !s.shared);
+  const noteBody = note.data?.body ?? "";
+  // Not knowing is not the same as "no note": wait, or stop, rather than invite past the question.
+  const checking =
+    note.isPending || invited.isPending || note.isError || invited.isError;
+  // Text still in the panel counts as a note: it reaches the server after the link exists.
+  const unsaved = useNoteUnsaved(spaceId);
+  const mustAsk = invited.data === false && (noteBody.trim() !== "" || unsaved);
   const revoke = useRevokeInvite();
   const [invite, setInvite] = useState<Invite | null>(null);
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
@@ -207,11 +242,154 @@ function InviteLink({ spaceId }: { spaceId: string }) {
   }, [invite]);
 
   useEffect(() => {
+    if (step === "asking") questionRef.current?.focus();
+    if (step === "choosing") targetRef.current?.focus();
+  }, [step]);
+
+  useEffect(() => {
     if (returnFocus.current && !invite) {
       createRef.current?.focus();
       returnFocus.current = false;
     }
   }, [invite]);
+
+  function made(created: Invite) {
+    setCopied(null);
+    setStep("idle");
+    setInvite(created);
+  }
+
+  function createLink() {
+    create.mutate(spaceId, { onSuccess: made });
+  }
+
+  async function moveAndCreate() {
+    setMoving(true);
+    setMoveError(null);
+    try {
+      made(await moveNoteThenInvite(noteBody, target || NEW_SPACE, personal));
+    } catch (error) {
+      const failure = error instanceof NoteMoveError ? error : "other";
+      setMoveError(failure);
+      // For "clear" the text is in both places, so a second move would copy it twice; for "invite"
+      // the note is already empty, so there is nothing left to move.
+      if (failure !== "other" && failure.stage !== "copy") setStep("idle");
+    } finally {
+      setMoving(false);
+    }
+  }
+
+  if (!invite && step === "asking") {
+    return (
+      <div
+        ref={questionRef}
+        role="group"
+        tabIndex={-1}
+        aria-label="This space has a note"
+        aria-describedby={`${targetId}-question`}
+        className="flex flex-col gap-3 outline-none"
+      >
+        <p id={`${targetId}-question`}>
+          This space has a note. Show it to the people you invite, or move it to
+          a personal space first?
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={create.isPending}
+            onClick={createLink}
+            className={PRIMARY_BUTTON}
+          >
+            Show the note to invitees
+          </button>
+          <button
+            type="button"
+            disabled={unsaved}
+            onClick={() => {
+              setMoveError(null);
+              setTarget(personal[0]?.id ?? NEW_SPACE);
+              setStep("choosing");
+            }}
+            className={OUTLINE_BUTTON}
+          >
+            Move the note to a personal space
+          </button>
+          <button
+            type="button"
+            onClick={() => setStep("idle")}
+            className={QUIET_BUTTON}
+          >
+            Back
+          </button>
+        </div>
+        {unsaved && (
+          <p className="text-muted-foreground text-sm">
+            Wait for the note to save before moving it. The newest text is not
+            saved yet.
+          </p>
+        )}
+        {create.isError && (
+          <p role="alert">Couldn't create a link. Try again.</p>
+        )}
+      </div>
+    );
+  }
+
+  if (!invite && step === "choosing") {
+    return (
+      <div className="flex flex-col gap-3">
+        <label htmlFor={targetId} className="text-sm font-semibold">
+          Personal space
+        </label>
+        <select
+          ref={targetRef}
+          id={targetId}
+          value={target}
+          disabled={moving}
+          onChange={(e) => setTarget(e.target.value)}
+          className="border-border bg-card min-h-11 w-full rounded-lg border px-3 text-sm"
+        >
+          {personal.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+          <option value={NEW_SPACE}>
+            A new space, {notesSpaceName(space.name)}
+          </option>
+        </select>
+        <p className="text-muted-foreground text-sm">
+          The note is added to that space's note and cleared here before the
+          link is made.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={moving}
+            onClick={() => void moveAndCreate()}
+            className={PRIMARY_BUTTON}
+          >
+            Move note and create link
+          </button>
+          <button
+            type="button"
+            disabled={moving}
+            onClick={() => setStep("asking")}
+            className={QUIET_BUTTON}
+          >
+            Back
+          </button>
+        </div>
+        {moveError && (
+          <p role="alert">
+            {moveError === "other" || moveError.stage === "copy"
+              ? "Couldn't move the note. Nothing was changed and no link was made."
+              : movedMessage(moveError)}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   if (!invite) {
     return (
@@ -219,15 +397,8 @@ function InviteLink({ spaceId }: { spaceId: string }) {
         <button
           ref={createRef}
           type="button"
-          disabled={create.isPending}
-          onClick={() =>
-            create.mutate(spaceId, {
-              onSuccess: (created) => {
-                setCopied(null);
-                setInvite(created);
-              },
-            })
-          }
+          disabled={create.isPending || checking}
+          onClick={() => (mustAsk ? setStep("asking") : createLink())}
           className={PRIMARY_BUTTON}
         >
           Create invite link
@@ -236,6 +407,26 @@ function InviteLink({ spaceId }: { spaceId: string }) {
           <p role="alert" className="mt-2">
             Couldn't create a link. Try again.
           </p>
+        )}
+        {moveError instanceof NoteMoveError && moveError.stage !== "copy" && (
+          <p role="alert" className="mt-2">
+            {movedMessage(moveError)}
+          </p>
+        )}
+        {(note.isError || invited.isError) && (
+          <div role="alert" className="mt-2 flex flex-wrap items-center gap-2">
+            <p>Couldn't check this space's note. Try again.</p>
+            <button
+              type="button"
+              onClick={() => {
+                void note.refetch();
+                void invited.refetch();
+              }}
+              className={QUIET_BUTTON}
+            >
+              Try again
+            </button>
+          </div>
         )}
       </div>
     );

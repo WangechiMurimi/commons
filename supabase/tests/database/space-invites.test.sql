@@ -146,9 +146,9 @@ select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
 
 select throws_ok(
   $$select public.accept_invite(current_setting('tests.member_token'))$$,
-  'P0001',
-  'invalid invite',
-  'Existing members cannot use an invite'
+  '23505',
+  'already a member',
+  'Existing members cannot use an invite, and are told they are in already'
 );
 
 select tests.authenticate_as('44444444-4444-4444-4444-444444444444');

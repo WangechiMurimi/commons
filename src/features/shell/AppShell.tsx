@@ -2,6 +2,7 @@ import { CirclePlus, Layers, LayoutGrid, Rss, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+import { FailedNoteNotice } from "@/features/space-notes/FailedNoteNotice";
 import { cn } from "@/lib/utils";
 import { useTheme } from "./theme";
 
@@ -23,14 +24,14 @@ export function AppShell() {
   useTheme();
 
   return (
-    <div className="bg-page text-foreground min-h-dvh md:h-dvh md:p-5">
+    <div className="bg-background text-foreground min-h-dvh md:h-dvh">
       <a
         href="#content"
         className="bg-primary text-primary-foreground focus-visible:outline-ring sr-only z-50 rounded-lg px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         Skip to content
       </a>
-      <div className="bg-background mx-auto flex min-h-dvh max-w-360 flex-col md:h-full md:min-h-0 md:flex-row md:gap-4 md:rounded-3xl md:p-5">
+      <div className="flex min-h-dvh flex-col md:h-full md:min-h-0 md:flex-row md:gap-4 md:p-4">
         <nav
           aria-label="Main"
           className="bg-frame text-frame-foreground fixed bottom-5.5 left-1/2 z-40 flex -translate-x-1/2 gap-1.5 rounded-full p-2 md:static md:w-16 md:shrink-0 md:translate-x-0 md:flex-col md:items-center md:gap-7.5 md:rounded-rail md:px-0 md:py-4"
@@ -46,8 +47,12 @@ export function AppShell() {
             <RailLink key={destination.to} {...destination} />
           ))}
         </nav>
-        <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 pt-7 pb-28 md:min-h-0 md:p-0 lg:flex-row">
-          <Outlet />
+        <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 pt-7 pb-28 md:min-h-0 md:p-0">
+          {/* Above the page's row, so it spans the width even where the row is lg:flex-row. */}
+          <FailedNoteNotice />
+          <div className="flex min-w-0 flex-1 flex-col gap-4 md:min-h-0 lg:flex-row">
+            <Outlet />
+          </div>
         </div>
       </div>
     </div>

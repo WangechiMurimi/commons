@@ -48,6 +48,7 @@ Each area lists the stories it covers. Values marked \[TBD\] are open questions 
 - Users must be able to create an account, sign in and sign out.
 - Sessions must persist in the installed web app.
 - Users must be able to edit their profile: name, email, profile photo and cover image.
+- A brand-new account must open to a first-run checklist (create a space, save a link, try the deck) that can be skipped and doesn't come back once finished.
 
 ### Capture (CAP-1 to CAP-4)
 
@@ -164,6 +165,7 @@ There are 27 stories across nine areas. Each ID is referenced by the requirement
 - A signed-in user stays signed in on the installed web app.
 - The user can change their name, email, profile photo and cover image in settings.
 - Sign-in is by email and password or Google, with password recovery (ADR 0003).
+- A brand-new account sees a three-step checklist on the home page until it finishes or skips it.
 
 ### Capture
 

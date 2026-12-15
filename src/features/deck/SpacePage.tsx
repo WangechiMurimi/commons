@@ -10,6 +10,7 @@ import {
   useRestoreItem,
   useSetBackItem,
 } from "@/features/items/use-items";
+import { useMarkDeckTried } from "@/features/onboarding/use-mark-deck-tried";
 import { SharedSpaceBar } from "@/features/sharing/SharedSpaceBar";
 import { Workspace } from "@/features/shell/AppShell";
 import { SpaceNotesPanel } from "@/features/space-notes/SpaceNotesPanel";
@@ -21,12 +22,12 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON } from "./buttons";
 import { Deck } from "./Deck";
-import { ItemList } from "./ItemList";
+import { ItemGrid } from "./ItemGrid";
 import { OpenItem } from "./OpenItem";
 import { UndoToast } from "./UndoToast";
 import { useDeck } from "./use-deck";
 
-type View = "deck" | "list";
+type View = "deck" | "grid";
 
 export function SpacePage() {
   const { spaceId } = useParams();
@@ -97,11 +98,13 @@ function SpaceWorkspace({
   const setBack = useSetBackItem();
   const appendNote = useAppendSpaceNote();
   const author = useNoteAuthor(space);
+  const markDeckTried = useMarkDeckTried();
 
   const shelfFull = inProgress.length >= SHELF_SIZE;
   const openedItem = opened && items?.find((i) => i.id === opened.id);
 
   function onRelease(item: Item) {
+    markDeckTried();
     setUndoTakesFocus(false);
     deck.release(item);
     release.mutate(item.id);
@@ -134,6 +137,7 @@ function SpaceWorkspace({
   }
 
   function onOpen(item: Item) {
+    markDeckTried();
     // A gone item can't be opened, so it needs no free shelf slot: it can only be released.
     if (shelfFull && item.goneAt) {
       onRelease(item);
@@ -268,7 +272,10 @@ function SpaceWorkspace({
                 end={deck.end}
                 shelfFull={shelfFull}
                 onRelease={onRelease}
-                onLater={deck.later}
+                onLater={() => {
+                  markDeckTried();
+                  deck.later();
+                }}
                 onOpen={onOpen}
                 onGoRound={deck.goRound}
                 onBusyChange={setDeckBusy}
@@ -283,7 +290,7 @@ function SpaceWorkspace({
           </div>
         ) : (
           <>
-            <ItemList
+            <ItemGrid
               items={deck.deck}
               shelfFull={shelfFull}
               onRelease={onRelease}
@@ -356,10 +363,10 @@ function ViewSwitch({
       </button>
       <button
         type="button"
-        aria-label="List view"
-        aria-pressed={view === "list"}
-        onClick={() => onViewChange("list")}
-        className={segment(view === "list")}
+        aria-label="Grid view"
+        aria-pressed={view === "grid"}
+        onClick={() => onViewChange("grid")}
+        className={segment(view === "grid")}
       >
         <svg
           aria-hidden="true"
@@ -369,10 +376,10 @@ function ViewSwitch({
           strokeWidth={1.8}
           className="size-4.5"
         >
-          <path d="M8 6h12M8 12h12M8 18h12" />
-          <circle cx="4" cy="6" r="1" />
-          <circle cx="4" cy="12" r="1" />
-          <circle cx="4" cy="18" r="1" />
+          <rect x="4" y="4" width="7" height="7" rx="1.5" />
+          <rect x="13" y="4" width="7" height="7" rx="1.5" />
+          <rect x="4" y="13" width="7" height="7" rx="1.5" />
+          <rect x="13" y="13" width="7" height="7" rx="1.5" />
         </svg>
       </button>
     </div>
