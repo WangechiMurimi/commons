@@ -1,7 +1,28 @@
 // @vitest-environment node
 import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ComponentProps } from "react";
+import type { AppProviders } from "./providers";
 import { createAppRepositories } from "./repositories";
+
+type RepositoryProp = Extract<
+  keyof ComponentProps<typeof AppProviders>,
+  `${string}Repository`
+>;
+
+// A Record, so a repository prop added to AppProviders fails typecheck until it
+// is listed here, and fails the test below until Supabase supplies it or it is
+// marked in-memory on purpose.
+const REPOSITORY_SOURCES: Record<RepositoryProp, "supabase" | "in-memory"> = {
+  authRepository: "in-memory", // built separately by createAppAuthRepository
+  captureRepository: "supabase",
+  spacesRepository: "supabase",
+  spaceNotesRepository: "supabase",
+  itemsRepository: "supabase",
+  sharingRepository: "supabase",
+  feedsRepository: "in-memory",
+  onboardingRepository: "in-memory",
+};
 
 const SESSION = {
   access_token: "user-jwt",
@@ -96,5 +117,13 @@ describe("createAppRepositories", () => {
     expect(String(fetch.mock.calls[0]?.[0])).toContain(
       "/functions/v1/save-item",
     );
+  });
+
+  it("supplies every repository AppProviders takes, unless it is in-memory on purpose", () => {
+    const fromSupabase = Object.entries(REPOSITORY_SOURCES)
+      .filter(([, source]) => source === "supabase")
+      .map(([prop]) => prop);
+    const repositories = createAppRepositories(clientAnswering(vi.fn()));
+    expect(Object.keys(repositories).sort()).toEqual(fromSupabase.sort());
   });
 });
