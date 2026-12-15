@@ -7,7 +7,7 @@ import { DEMO_SPACE_IDS, DEMO_SPACE_NOTES } from "@/app/demo-data";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import { createInMemorySpaceNotesRepository } from "@/features/space-notes/space-notes-repository";
 import { SPACE_NOTE_MAX } from "@/features/space-notes/space-note-schema";
-import { pasteLink } from "./save-sheet-test-support";
+import { pasteLink, pasteNote } from "./save-sheet-test-support";
 
 const YOUTUBE = "https://www.youtube.com/watch?v=slow-design";
 
@@ -58,7 +58,7 @@ describe("SaveSheetPage notes", () => {
     const { user, spaceNotesRepository, append, itemsRepository } = setup();
     await fillLink(user);
     await user.click(screen.getByRole("button", { name: "Add a note" }));
-    await user.type(screen.getByLabelText(/^Note/), "For the bread weekend");
+    await pasteNote(user, "For the bread weekend");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(
@@ -87,7 +87,7 @@ describe("SaveSheetPage notes", () => {
     await fillLink(user);
     if (open) {
       await user.click(screen.getByRole("button", { name: "Add a note" }));
-      await user.type(screen.getByLabelText(/^Note/), text);
+      await pasteNote(user, text);
     }
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -100,7 +100,7 @@ describe("SaveSheetPage notes", () => {
     append.mockRejectedValue(new Error("offline"));
     await fillLink(user);
     await user.click(screen.getByRole("button", { name: "Add a note" }));
-    await user.type(screen.getByLabelText(/^Note/), "Don't lose this");
+    await pasteNote(user, "Don't lose this");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(
@@ -119,7 +119,7 @@ describe("SaveSheetPage notes", () => {
     const { user } = setup();
     await fillLink(user);
     await user.click(screen.getByRole("button", { name: "Add a note" }));
-    await user.type(screen.getByLabelText(/^Note/), "One");
+    await pasteNote(user, "One");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await user.click(
       await screen.findByRole("button", { name: "Save another" }),
@@ -161,7 +161,7 @@ describe("SaveSheetPage notes", () => {
     );
     await fillLink(user);
     await user.click(screen.getByRole("button", { name: "Add a note" }));
-    await user.type(screen.getByLabelText(/^Note/), "One more");
+    await pasteNote(user, "One more");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await screen.findByRole("heading", { name: "Saved to Little joys" });
@@ -174,7 +174,7 @@ describe("SaveSheetPage notes", () => {
     const { user, append } = setup();
     await fillLink(user);
     await user.click(screen.getByRole("button", { name: "Add a note" }));
-    await user.type(screen.getByLabelText(/^Note/), "Personal");
+    await pasteNote(user, "Personal");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: "Saved to Little joys" });
     expect(append.mock.calls[0]?.[1]).not.toHaveProperty("author");
@@ -185,7 +185,7 @@ describe("SaveSheetPage notes", () => {
     await pasteLink(user, YOUTUBE);
     await user.click(screen.getByRole("radio", { name: /Our travels/ }));
     await user.click(screen.getByRole("button", { name: "Add a note" }));
-    await user.type(screen.getByLabelText(/^Note/), "Shared");
+    await pasteNote(user, "Shared");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: "Saved to Our travels" });
     expect(append.mock.calls[0]?.[1]).toMatchObject({
