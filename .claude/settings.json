@@ -111,5 +111,32 @@
       "PowerShell(git push --force*)",
       "PowerShell(Get-Content .env*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/github-content-guard.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/quality-check.mjs\"",
+            "timeout": 60,
+            "statusMessage": "Checking code quality"
+          }
+        ]
+      }
+    ]
   }
 }
