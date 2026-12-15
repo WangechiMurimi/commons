@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import type { Query } from "@tanstack/react-query";
+import { SPACES_KEY } from "@/features/spaces/query-keys";
 import type { Space } from "@/features/spaces/space-schema";
 
 // Members of a shared space see each other's changes by asking again, not by a
@@ -40,7 +41,7 @@ export function useItemsPolling(): {
   const queryClient = useQueryClient();
   const inSharedSpace = useSyncExternalStore(
     (onChange) => queryClient.getQueryCache().subscribe(onChange),
-    () => hasSharedSpace(queryClient.getQueryData<Space[]>(["spaces"])),
+    () => hasSharedSpace(queryClient.getQueryData<Space[]>(SPACES_KEY)),
   );
   return {
     ...WHILE_VISIBLE,
