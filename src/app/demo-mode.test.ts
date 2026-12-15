@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { onboardingStorageKey } from "@/features/onboarding/onboarding-repository";
 import { createDefaultOnboardingRepository, isEmptyDemo } from "./demo-mode";
 
 describe("isEmptyDemo", () => {
@@ -29,7 +30,9 @@ describe("createDefaultOnboardingRepository", () => {
     await createDefaultOnboardingRepository(false, () => storage).markStarted(
       "u1",
     );
-    expect(data.size).toBe(1);
+    const stored = data.get(onboardingStorageKey("u1"));
+    expect(stored).toBeDefined();
+    expect(JSON.parse(stored ?? "").startedAt).not.toBeNull();
   });
 
   it("ignores storage in the empty demo", async () => {
