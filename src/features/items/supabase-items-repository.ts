@@ -49,6 +49,11 @@ const ItemRowSchema = z.object({
   not_finished_bonus_used: z.boolean(),
   // The allowance lives in app_config; restoreOptions applies it.
   restore_days_used: z.int().min(0),
+  // Who saved the item and when, in shared spaces only (SHR-2). The name is the
+  // adder's profile name, '' when they have none; null when the account is gone.
+  added_by: IdSchema.nullable(),
+  added_by_name: z.string().nullable(),
+  added_at: TimestampSchema.nullable(),
 });
 
 type ItemRow = z.infer<typeof ItemRowSchema>;
@@ -78,7 +83,11 @@ function siteOf(url: string) {
   return new URL(url).hostname.replace(/^www\./, "");
 }
 
-function toItem(row: ItemRow): Item {
+/**
+ * `viewerId` is the signed-in member: only other members' items say who added
+ * them, as in the demo, and only those count as new since a visit.
+ */
+function toItem(row: ItemRow, viewerId: string): Item {
   const site = siteOf(row.url);
   const item: Item = {
     id: row.item_id,
@@ -94,6 +103,12 @@ function toItem(row: ItemRow): Item {
     swapBonusUsed: row.swap_bonus_used,
     notFinishedBonusUsed: row.not_finished_bonus_used,
     restoreDaysUsed: row.restore_days_used,
+    ...(row.added_by && row.added_at && row.added_by !== viewerId
+      ? {
+          addedBy: { userId: row.added_by, name: row.added_by_name ?? "" },
+          addedAt: iso(row.added_at),
+        }
+      : {}),
   };
   if (row.deleted_at) {
     return {
@@ -194,12 +209,12 @@ export function createSupabaseItemsRepository(
 ): ItemsRepository {
   const now = opts.now ?? (() => new Date());
 
-  // Asks nothing of the database without a signed-in user.
-  async function requireSignedIn() {
+  // Asks nothing of the database without a signed-in user, and gives their id.
+  async function requireSignedIn(): Promise<string> {
     const { data, error } = await client.auth.getSession();
-    if (error || !data.session?.user.id) {
-      throw new ItemActionError("server_error");
-    }
+    const userId = data.session?.user.id;
+    if (error || !userId) throw new ItemActionError("server_error");
+    return userId;
   }
 
   // list_items reads only the signed-in member's spaces and progress. Let go
@@ -215,10 +230,10 @@ export function createSupabaseItemsRepository(
     return toItems(data);
   }
 
-  async function readItem(id: string) {
+  async function readItem(id: string, viewerId: string) {
     const [row] = await listRows(now().getTime(), id);
     if (!row) throw new ItemNotFoundError(id);
-    return toItem(row);
+    return toItem(row, viewerId);
   }
 
   /** Calls one lifecycle function on the caller's row, then reads it back. */
@@ -228,19 +243,19 @@ export function createSupabaseItemsRepository(
     args: Record<string, unknown> = {},
   ) {
     if (!IdSchema.safeParse(id).success) throw new ItemNotFoundError(id);
-    await requireSignedIn();
+    const viewerId = await requireSignedIn();
     const { error } = await client.rpc(fn, { target_item_id: id, ...args });
     if (error) throw errorFor(error, id);
-    return readItem(id);
+    return readItem(id, viewerId);
   }
 
   return {
     async list() {
-      await requireSignedIn();
+      const viewerId = await requireSignedIn();
       const time = now().getTime();
       return (await listRows(time))
         .toSorted((a, b) => changedAt(b) - changedAt(a))
-        .map((row) => asExpiryJobWould(toItem(row), time))
+        .map((row) => asExpiryJobWould(toItem(row, viewerId), time))
         .filter((item) => item !== null);
     },
 
@@ -252,7 +267,7 @@ export function createSupabaseItemsRepository(
       } catch {
         throw new ItemActionError("invalid_link");
       }
-      await requireSignedIn();
+      const viewerId = await requireSignedIn();
       const { data, error } = await client.rpc("save_item", {
         target_space_id: parsed.spaceId,
         item_url: link.url,
@@ -267,7 +282,7 @@ export function createSupabaseItemsRepository(
       if (result.outcome === "already_saved") {
         throw new DuplicateItemError(link.url);
       }
-      return readItem(result.item_id);
+      return readItem(result.item_id, viewerId);
     },
 
     async release(id) {

@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(24);
 
 -- alice owns Furniture (shared). bob joined before the items were saved; dave
 -- joined after. carol is an outsider. Only alice has rows: bob and dave haven't
@@ -80,6 +80,64 @@ select tests.authenticate_as('33333333-3333-3333-3333-333333333333');
 select is_empty(
   $$select * from public.list_items(now() - interval '30 days')$$,
   'An outsider lists nothing from a space they are not in'
+);
+
+-- Who added each item (SHR-2, #148). Rugs is a third shared space, kept apart so
+-- the capacity checks below see the same items. bob has no profile name; the
+-- adder of the runner has deleted their account. Animals is alice's personal space.
+reset role;
+select tests.create_space('f0000000-0000-0000-0000-000000000003', 'Rugs', 'shared', '11111111-1111-1111-1111-111111111111');
+select tests.add_member('f0000000-0000-0000-0000-000000000003', '22222222-2222-2222-2222-222222222222');
+select tests.create_space('a0000000-0000-0000-0000-000000000001', 'Animals', 'personal', '11111111-1111-1111-1111-111111111111');
+update public.profiles set display_name = '' where id = '22222222-2222-2222-2222-222222222222';
+
+insert into public.items (id, space_id, url, normalized_url, added_by, created_at) values
+  ('c0000000-0000-0000-0000-000000000005', 'f0000000-0000-0000-0000-000000000003',
+   'https://example.com/rug', 'https://example.com/rug', '22222222-2222-2222-2222-222222222222', now() - interval '2 days'),
+  ('c0000000-0000-0000-0000-000000000006', 'f0000000-0000-0000-0000-000000000003',
+   'https://example.com/runner', 'https://example.com/runner', null, now() - interval '2 days'),
+  ('c0000000-0000-0000-0000-000000000007', 'a0000000-0000-0000-0000-000000000001',
+   'https://example.com/otter', 'https://example.com/otter', '11111111-1111-1111-1111-111111111111', now() - interval '2 days');
+insert into public.member_item_state (item_id, user_id, expires_at) values
+  ('c0000000-0000-0000-0000-000000000007', '11111111-1111-1111-1111-111111111111', now() + interval '80 days');
+
+select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
+
+select results_eq(
+  $$select added_by, added_by_name, added_at from public.list_items(now() - interval '30 days')
+    where item_id = 'c0000000-0000-0000-0000-000000000001'$$,
+  $$values ('11111111-1111-1111-1111-111111111111'::uuid, 'alice', now() - interval '10 days')$$,
+  'An item in a shared space says who added it, by profile name, and when'
+);
+
+select results_eq(
+  $$select added_by, added_by_name from public.list_items(now() - interval '30 days')
+    where item_id = 'c0000000-0000-0000-0000-000000000005'$$,
+  $$values ('22222222-2222-2222-2222-222222222222'::uuid, '')$$,
+  'An adder without a profile name is given as blank, never as their email'
+);
+
+select results_eq(
+  $$select added_by, added_by_name from public.list_items(now() - interval '30 days')
+    where item_id = 'c0000000-0000-0000-0000-000000000006'$$,
+  $$values (null::uuid, null::text)$$,
+  'An item whose adder has deleted their account names no one'
+);
+
+select results_eq(
+  $$select added_by, added_by_name, added_at from public.list_items(now() - interval '30 days')
+    where item_id = 'c0000000-0000-0000-0000-000000000007'$$,
+  $$values (null::uuid, null::text, null::timestamptz)$$,
+  'An item in a personal space names no one'
+);
+
+select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
+
+select results_eq(
+  $$select added_by_name from public.list_items(now() - interval '30 days')
+    where item_id = 'c0000000-0000-0000-0000-000000000001'$$,
+  $$values ('alice')$$,
+  'A member sees the name of the member who added an item'
 );
 
 -- Acting on an unseen item
