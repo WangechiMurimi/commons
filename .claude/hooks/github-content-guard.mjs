@@ -35,7 +35,8 @@ function expandVariables(command) {
     );
 }
 
-// Returns the body files named in the command, readable or not. A path the hook
+// Returns the body files named in the command (--body-file, -F body=@, or a
+// `cat` substitution), readable or not. A path the hook
 // can't resolve (such as "$TMPDIR/pr.md", whose value the hook doesn't know) is
 // returned too, so the caller refuses it rather than posting it unchecked.
 function bodyFiles(command, cwd) {
@@ -44,6 +45,10 @@ function bodyFiles(command, cwd) {
   const patterns = [
     /--body-file[=\s]+(?:"([^"]+)"|'([^']+)'|(\S+))/g,
     /-F\s+body=@(?:"([^"]+)"|'([^']+)'|(\S+))/g,
+    // --body "$(cat file)" or "$(< file)": the shell inlines the file, so the
+    // command string only holds the substitution, not the text.
+    /\$\(\s*(?:cat\s+|<\s*)(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)/g,
+    /`\s*cat\s+(?:"([^"]+)"|'([^']+)'|([^\s`]+))\s*`/g,
   ];
   for (const pattern of patterns) {
     for (const [, a, b, c] of command.matchAll(pattern)) {
