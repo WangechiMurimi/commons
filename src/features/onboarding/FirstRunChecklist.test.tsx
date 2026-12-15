@@ -45,6 +45,29 @@ describe("FirstRunChecklist", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["space", "Create your first space, done"],
+    ["link", "Save a link, done"],
+    ["deck", "Try the deck, done"],
+  ] as const)("names the finished %s step as done", (step, name) => {
+    setup({ steps: { ...NONE, [step]: true } });
+    expect(screen.getByRole("link", { name })).toBeInTheDocument();
+  });
+
+  it("names a finished step as done when it is plain text", () => {
+    setup({ firstSpaceId: undefined, steps: { ...NONE, deck: true } });
+    expect(screen.getByText(", done")).toBeInTheDocument();
+  });
+
+  it("describes each link by its hint", () => {
+    setup();
+    expect(
+      screen.getByRole("link", { name: "Save a link" }),
+    ).toHaveAccessibleDescription(
+      "Paste a link, or use the bookmarklet or share sheet.",
+    );
+  });
+
   it("keeps Try the deck as text until there is a space", () => {
     setup({ firstSpaceId: undefined });
     expect(

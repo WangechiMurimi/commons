@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-const welcome = (page: import("@playwright/test").Page) =>
+const welcome = (page: Page) =>
   page.getByRole("heading", { name: "Welcome to Commons" });
 
 test("a brand-new account is walked through spaces and saving", async ({
@@ -13,7 +13,7 @@ test("a brand-new account is walked through spaces and saving", async ({
 
   await page.getByRole("link", { name: "Create your first space" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Reading");
-  await page.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(
     page.getByRole("list", { name: "Personal" }).getByText("Reading"),
   ).toBeVisible();
@@ -24,7 +24,7 @@ test("a brand-new account is walked through spaces and saving", async ({
     .click();
   await expect(welcome(page)).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /^Create your first space\s*, done$/ }),
+    page.getByRole("link", { name: "Create your first space, done" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Try the deck" })).toBeVisible();
 
