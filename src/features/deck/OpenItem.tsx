@@ -219,7 +219,17 @@ export function OpenItem({
       )}
 
       {phase === "choice" && !item.goneAt && (
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setStopDraft(stop ?? "");
+              setPhase("stop");
+            }}
+            className={cn(OUTLINE_BUTTON, "px-5")}
+          >
+            Not finished
+          </button>
           <button
             type="button"
             disabled={editorSending}
@@ -230,16 +240,6 @@ export function OpenItem({
             className={cn(PRIMARY_BUTTON, "px-5")}
           >
             Finished
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setStopDraft(stop ?? "");
-              setPhase("stop");
-            }}
-            className={cn(OUTLINE_BUTTON, "px-5")}
-          >
-            Not finished
           </button>
         </div>
       )}
