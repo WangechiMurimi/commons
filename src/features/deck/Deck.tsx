@@ -21,6 +21,10 @@ export type DeckProps = {
   onBusyChange: (busy: boolean) => void;
 };
 
+// The stack, the card and the button row share one width. It grows on wide screens, where
+// the phone width leaves a small card in a large workspace.
+const DECK_WIDTH = "w-full max-w-110 xl:max-w-170 2xl:max-w-200";
+
 // The phone shows big arrow buttons; desktop shows the words beside the arrows.
 const SIDE_BUTTON = cn(
   QUIET_BUTTON,
@@ -95,7 +99,7 @@ export function Deck({
 
   if (end !== null || !top)
     return (
-      <div className="relative isolate mt-3 mb-4 w-full max-w-110 pt-7.5">
+      <div className={cn("relative isolate mt-3 mb-4 pt-7.5", DECK_WIDTH)}>
         {stack}
         <EndCard
           end={end ?? "done"}
@@ -133,7 +137,10 @@ export function Deck({
         tabIndex={0}
         onKeyDown={onKeyDown}
         aria-label="Card deck. Left arrow releases, right arrow keeps for later, Enter opens."
-        className="focus-visible:outline-ring relative isolate mt-3 mb-4 w-full max-w-110 rounded-panel pt-7.5 focus-visible:outline-2 focus-visible:outline-offset-4"
+        className={cn(
+          "focus-visible:outline-ring relative isolate mt-3 mb-4 rounded-panel pt-7.5 focus-visible:outline-2 focus-visible:outline-offset-4",
+          DECK_WIDTH,
+        )}
       >
         {stack}
         {/* Keyed so a new top card starts at rest, not mid-swipe. */}
@@ -147,7 +154,9 @@ export function Deck({
           <ItemCard item={top} tint={tint} />
         </SwipeCard>
       </div>
-      <div className="flex w-full max-w-110 items-center justify-between gap-2.5">
+      <div
+        className={cn("flex items-center justify-between gap-2.5", DECK_WIDTH)}
+      >
         {goneOnFullShelf ? (
           // The main button releases this card, so a second Release would only be
           // announced twice; the placeholder keeps the row's layout.
