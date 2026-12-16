@@ -4,9 +4,6 @@ import type { ReactNode } from "react";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import type { AuthRepository } from "@/features/auth/auth-repository";
 import { AuthRepositoryContext } from "@/features/auth/use-auth";
-import { createInMemoryCaptureRepository } from "@/features/capture/capture-repository";
-import type { CaptureRepository } from "@/features/capture/capture-repository";
-import { CaptureRepositoryContext } from "@/features/capture/use-save-item";
 import { createInMemoryFeedsRepository } from "@/features/feeds/feeds-repository";
 import type { FeedsRepository } from "@/features/feeds/feeds-repository";
 import { FeedsEnabledContext } from "@/features/feeds/feeds-enabled";
@@ -42,7 +39,6 @@ function isRecoveryLink(hash: string) {
 export function AppProviders({
   children,
   authRepository,
-  captureRepository,
   spacesRepository,
   spaceNotesRepository,
   itemsRepository,
@@ -54,7 +50,6 @@ export function AppProviders({
 }: {
   children: ReactNode;
   authRepository?: AuthRepository;
-  captureRepository?: CaptureRepository;
   spacesRepository?: SpacesRepository;
   spaceNotesRepository?: SpaceNotesRepository;
   itemsRepository?: ItemsRepository;
@@ -87,10 +82,6 @@ export function AppProviders({
       emptyDemo || authRepository === undefined,
     ),
   );
-  // No page reads the capture repository yet: the save sheet saves through
-  // ItemsRepository. It is kept for the save-item endpoint the iOS Shortcut and
-  // bookmarklet will use (#31), and is given no spaces.
-  const [defaultCapture] = useState(() => createInMemoryCaptureRepository());
   const [defaultAuth] = useState(() =>
     // Signed in from the start so the demo and its tests open any page directly.
     createInMemoryAuthRepository({
@@ -151,25 +142,21 @@ export function AppProviders({
             <ItemsRepositoryContext.Provider
               value={itemsRepository ?? defaultItems}
             >
-              <CaptureRepositoryContext.Provider
-                value={captureRepository ?? defaultCapture}
+              <SharingRepositoryContext.Provider
+                value={sharingRepository ?? defaultSharing}
               >
-                <SharingRepositoryContext.Provider
-                  value={sharingRepository ?? defaultSharing}
+                <FeedsRepositoryContext.Provider
+                  value={feedsRepository ?? defaultFeeds}
                 >
-                  <FeedsRepositoryContext.Provider
-                    value={feedsRepository ?? defaultFeeds}
-                  >
-                    <FeedsEnabledContext.Provider value={feedsEnabled}>
-                      <OnboardingRepositoryContext.Provider
-                        value={onboardingRepository ?? defaultOnboarding}
-                      >
-                        {children}
-                      </OnboardingRepositoryContext.Provider>
-                    </FeedsEnabledContext.Provider>
-                  </FeedsRepositoryContext.Provider>
-                </SharingRepositoryContext.Provider>
-              </CaptureRepositoryContext.Provider>
+                  <FeedsEnabledContext.Provider value={feedsEnabled}>
+                    <OnboardingRepositoryContext.Provider
+                      value={onboardingRepository ?? defaultOnboarding}
+                    >
+                      {children}
+                    </OnboardingRepositoryContext.Provider>
+                  </FeedsEnabledContext.Provider>
+                </FeedsRepositoryContext.Provider>
+              </SharingRepositoryContext.Provider>
             </ItemsRepositoryContext.Provider>
           </SpaceNotesRepositoryContext.Provider>
         </SpacesRepositoryContext.Provider>

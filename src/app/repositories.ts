@@ -1,6 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CaptureRepository } from "@/features/capture/capture-repository";
-import { createSupabaseCaptureRepository } from "@/features/capture/supabase-capture-repository";
 import { createSupabaseItemsRepository } from "@/features/items/supabase-items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { createSupabaseSharingRepository } from "@/features/sharing/supabase-sharing-repository";
@@ -11,7 +9,6 @@ import { createSupabaseSpacesRepository } from "@/features/spaces/supabase-space
 import type { SpacesRepository } from "@/features/spaces/spaces-repository";
 
 export type AppRepositories = {
-  captureRepository?: CaptureRepository;
   spacesRepository?: SpacesRepository;
   itemsRepository?: ItemsRepository;
   sharingRepository?: SharingRepository;
@@ -28,7 +25,6 @@ export function createAppRepositories(
 ): AppRepositories {
   if (!client) return {};
   return {
-    captureRepository: createSupabaseCaptureRepository(client),
     spacesRepository: createSupabaseSpacesRepository(client),
     itemsRepository: createSupabaseItemsRepository(client),
     // Given here, AppProviders never builds the demo sharing repository (#145).
