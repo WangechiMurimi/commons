@@ -275,9 +275,6 @@ export function SpaceNotesPanel({
       className="bg-card text-card-foreground rounded-panel flex min-h-0 flex-col p-5 lg:w-72 lg:shrink-0 lg:overflow-y-auto"
     >
       <h2 className="font-heading text-title-sm font-normal">Space notes</h2>
-      <small className="text-muted-foreground text-sm">
-        A place to put things together.
-      </small>
       <hr className="border-border my-3" />
 
       <label htmlFor={fieldId} className="sr-only">
@@ -290,7 +287,7 @@ export function SpaceNotesPanel({
         onBlur={flush}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        placeholder="Add a thought…"
+        placeholder="A place to put things together"
         className={cn(
           "bg-muted border-line min-h-40 flex-1 resize-y rounded-lg border px-2.5 py-2",
           error && "border-destructive",
