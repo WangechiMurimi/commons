@@ -1,4 +1,4 @@
-import { NewItemSchema, StopSchema } from "./item-schema";
+import { NewItemSchema, StopSchema, TitleSchema } from "./item-schema";
 import type { Item, LetGoReason, NewItem } from "./item-schema";
 import {
   ITEM_TIMER_DAYS,
@@ -37,6 +37,7 @@ export type ItemActionErrorCode =
   | "space_full"
   | "space_deleted"
   | "shelf_full"
+  | "rename_not_allowed"
   | "server_error";
 
 const ACTION_ERROR_MESSAGES: Record<ItemActionErrorCode, string> = {
@@ -45,6 +46,8 @@ const ACTION_ERROR_MESSAGES: Record<ItemActionErrorCode, string> = {
   space_full: "This space is full. Let something go to make room.",
   space_deleted: "Its space was deleted, so it can't go back there.",
   shelf_full: "The in-progress shelf is full. Set an item back first.",
+  rename_not_allowed:
+    "Only the person who added this item or the space owner can rename it.",
   server_error: "Something went wrong. Try again.",
 };
 
@@ -87,6 +90,14 @@ export interface ItemsRepository {
    * it has left (ADR 0018), or this throws RestoreNotAllowedError.
    */
   restore(id: string, days?: RestoreDays): Promise<Item>;
+  /**
+   * Renames the item for everyone in its space, leaving its timer and place alone.
+   * Throws ZodError for a blank or overlong title, ItemNotFoundError for an item
+   * in Let go, and ItemActionError rename_not_allowed when the caller neither
+   * added it nor owns the space. The in-memory repository has no members, so it
+   * never refuses on that ground.
+   */
+  rename(id: string, title: string): Promise<Item>;
 }
 
 export function createInMemoryItemsRepository(
@@ -211,6 +222,17 @@ export function createInMemoryItemsRepository(
           restoreDaysUsed: item.restoreDaysUsed + days,
         };
       });
+    },
+    async rename(id, title) {
+      const parsed = TitleSchema.parse(title);
+      // An item past its timer is in Let go, even if nothing has listed since.
+      sweep();
+      const item = items.find((i) => i.id === id);
+      if (!item || item.status === "let-go") throw new ItemNotFoundError(id);
+      const renamed = { ...item, title: parsed };
+      // A new title isn't a move, so the item keeps its place in the list.
+      items = items.map((i) => (i.id === id ? renamed : i));
+      return renamed;
     },
   };
 }

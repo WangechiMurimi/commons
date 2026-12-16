@@ -6,6 +6,7 @@ import {
   ItemUrlSchema,
   NewItemSchema,
   StopSchema,
+  TitleSchema,
 } from "./item-schema";
 import type { Item, LetGoReason } from "./item-schema";
 import {
@@ -185,6 +186,8 @@ function errorFor(error: { message: string }, id?: string): Error {
       return new ItemActionError("space_deleted");
     case "shelf full":
       return new ItemActionError("shelf_full");
+    case "rename not allowed":
+      return new ItemActionError("rename_not_allowed");
     default:
       return new ItemActionError("server_error");
   }
@@ -310,6 +313,10 @@ export function createSupabaseItemsRepository(
 
     async restore(id, days) {
       return change(id, "restore_item", { restore_days: days ?? null });
+    },
+
+    async rename(id, title) {
+      return change(id, "rename_item", { new_title: TitleSchema.parse(title) });
     },
   };
 }

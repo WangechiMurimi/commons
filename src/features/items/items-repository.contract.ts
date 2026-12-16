@@ -203,10 +203,52 @@ export function describeItemsRepositoryContract(
         ],
         ["setBack", (id: string) => subject.repository.setBack(id)],
         ["restore", (id: string) => subject.repository.restore(id)],
+        ["rename", (id: string) => subject.repository.rename(id, "Renamed")],
       ])("%s treats an unknown item as not found", async (_, act) => {
         await expect(act(UNKNOWN_ITEM_ID)).rejects.toBeInstanceOf(
           ItemNotFoundError,
         );
+      });
+    });
+
+    describe("renaming", () => {
+      it("renames an item, trimmed, keeping its timer and status", async () => {
+        const item = await saveFresh();
+        const renamed = await subject.repository.rename(item.id, "  New name ");
+        expect(renamed).toMatchObject({
+          id: item.id,
+          title: "New name",
+          status: "waiting",
+          expiresAt: item.expiresAt,
+        });
+        expect((await listed(item.id))?.title).toBe("New name");
+      });
+
+      it("keeps the item's place in the list", async () => {
+        const first = await saveFresh();
+        const second = await saveFresh();
+        await subject.repository.rename(first.id, "Renamed");
+        const [top] = await subject.repository.list();
+        expect(top?.id).toBe(second.id);
+      });
+
+      it.each(["   ", "a".repeat(501)])(
+        "rejects the title %j before renaming",
+        async (title) => {
+          const item = await saveFresh();
+          await expect(
+            subject.repository.rename(item.id, title),
+          ).rejects.toBeInstanceOf(ZodError);
+          expect((await listed(item.id))?.title).toBe("Contract item");
+        },
+      );
+
+      it("refuses an item in Let go as not found", async () => {
+        const item = await saveFresh();
+        await subject.repository.release(item.id);
+        await expect(
+          subject.repository.rename(item.id, "Too late"),
+        ).rejects.toBeInstanceOf(ItemNotFoundError);
       });
     });
   });

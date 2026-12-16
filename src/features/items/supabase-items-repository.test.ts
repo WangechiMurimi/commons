@@ -471,6 +471,44 @@ describe("createSupabaseItemsRepository", () => {
       });
     });
 
+    it("renames through rename_item with the trimmed title", async () => {
+      const { repository, fetch } = clientReplying([
+        () => json({}),
+        () => json([row({ title: "Oak chair" })]),
+      ]);
+      await expect(
+        repository.rename(ITEM_ID, "  Oak chair "),
+      ).resolves.toMatchObject({ id: ITEM_ID, title: "Oak chair" });
+      const [change] = calls(fetch);
+      expect(change?.url).toContain("/rest/v1/rpc/rename_item");
+      expect(change?.body).toEqual({
+        target_item_id: ITEM_ID,
+        new_title: "Oak chair",
+      });
+    });
+
+    it.each(["  ", "a".repeat(501)])(
+      "rejects the title %j before calling the database",
+      async (title) => {
+        const { repository, fetch } = clientReplying(() => json({}));
+        await expect(repository.rename(ITEM_ID, title)).rejects.toBeInstanceOf(
+          ZodError,
+        );
+        expect(fetch).not.toHaveBeenCalled();
+      },
+    );
+
+    it("reports a member who may not rename the item as not allowed", async () => {
+      const { repository } = clientReplying(raised("rename not allowed"));
+      await expect(
+        repository.rename(ITEM_ID, "Mine now"),
+      ).rejects.toMatchObject({
+        code: "rename_not_allowed",
+        message:
+          "Only the person who added this item or the space owner can rename it.",
+      });
+    });
+
     it("reports anything else as a server error without its details", async () => {
       const { repository } = clientReplying(raised("secret internals"));
       await expect(repository.release(ITEM_ID)).rejects.toMatchObject({
@@ -547,5 +585,20 @@ describe.skipIf(!testUrl || !testKey)("against local Supabase", () => {
     await expect(repository.restore(BOBS_SHELVES)).resolves.toMatchObject({
       status: "waiting",
     });
+  });
+
+  it("lets the owner of a shared space rename an item another member saved", async () => {
+    const repository = await signInAsAlice();
+    try {
+      await expect(
+        repository.rename(BOBS_SHELVES, "Wall shelves"),
+      ).resolves.toMatchObject({
+        title: "Wall shelves",
+        addedBy: { name: "Bob" },
+      });
+    } finally {
+      // Puts the seeded title back for the next run.
+      await repository.rename(BOBS_SHELVES, "Floating shelves");
+    }
   });
 });
