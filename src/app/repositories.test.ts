@@ -19,7 +19,6 @@ const REPOSITORY_SOURCES: Record<
   RepositoryProp,
   "supabase" | "in-memory" | "local"
 > = {
-  captureRepository: "supabase",
   spacesRepository: "supabase",
   spaceNotesRepository: "supabase",
   itemsRepository: "supabase",
@@ -99,34 +98,7 @@ describe("createAppRepositories", () => {
     expect(String(fetch.mock.calls[0]?.[0])).toContain("/rest/v1/space_notes");
   });
 
-  it("saves through the save-item Edge Function", async () => {
-    const result = {
-      itemId: "c0000000-0000-0000-0000-000000000001",
-      outcome: "saved",
-      expiresAt: "2027-03-11T12:00:00+00:00",
-    };
-    const fetch = vi.fn<typeof globalThis.fetch>(
-      async () =>
-        new Response(JSON.stringify(result), {
-          headers: { "content-type": "application/json" },
-        }),
-    );
-    const { captureRepository } = createAppRepositories(clientAnswering(fetch));
-    await expect(
-      captureRepository?.saveItem({
-        spaceId: "f0000000-0000-0000-0000-000000000001",
-        url: "https://example.com/a",
-      }),
-    ).resolves.toEqual(result);
-    expect(String(fetch.mock.calls[0]?.[0])).toContain(
-      "/functions/v1/save-item",
-    );
-    expect(
-      new Headers(fetch.mock.calls[0]?.[1]?.headers).get("authorization"),
-    ).toBe("Bearer user-jwt");
-  });
-
-  it("supplies every repository AppProviders takes, unless it is in-memory on purpose", () => {
+  it("supplies every repository AppProviders takes, unless it is kept off Supabase on purpose", () => {
     const fromSupabase = Object.entries(REPOSITORY_SOURCES)
       .filter(([, source]) => source === "supabase")
       .map(([prop]) => prop);
