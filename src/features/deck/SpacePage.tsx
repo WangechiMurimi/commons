@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON } from "./buttons";
 import { Deck } from "./Deck";
 import { ItemGrid } from "./ItemGrid";
+import { canRenameItem } from "./item-display";
 import { OpenItem } from "./OpenItem";
 import { UndoToast } from "./UndoToast";
 import { useDeck } from "./use-deck";
@@ -241,6 +242,7 @@ function SpaceWorkspace({
               key={openedItem.id}
               item={openedItem}
               spaceName={space.name}
+              canRename={canRenameItem(openedItem, space)}
               onBack={closeOpened}
               onFinish={() => finish.mutate(openedItem.id)}
               onSaveStop={(stop) => {
@@ -293,6 +295,7 @@ function SpaceWorkspace({
             <ItemGrid
               items={deck.deck}
               shelfFull={shelfFull}
+              canRename={(item) => canRenameItem(item, space)}
               onRelease={onRelease}
               onOpen={onOpen}
             />

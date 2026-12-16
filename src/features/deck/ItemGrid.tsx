@@ -3,16 +3,20 @@ import type { Item } from "@/features/items/item-schema";
 import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON, QUIET_BUTTON } from "./buttons";
 import { DaysLeft, GoneNotice } from "./ItemCard";
+import { RenameItem } from "./RenameItem";
 
 export function ItemGrid({
   items,
   onRelease,
   onOpen,
   shelfFull = false,
+  canRename,
 }: {
   items: Item[];
   /** With no free shelf slot a gone item can't be opened, only released. */
   shelfFull?: boolean;
+  /** Who sees Rename on a tile; nobody when left out. */
+  canRename?: (item: Item) => boolean;
   onRelease: (item: Item) => void;
   onOpen: (item: Item) => void;
 }) {
@@ -61,6 +65,7 @@ export function ItemGrid({
                 </small>
               )}
             </span>
+            {canRename?.(item) && <RenameItem item={item} />}
             {item.goneAt && (
               <GoneNotice className="mt-0">
                 Release it to free the slot.

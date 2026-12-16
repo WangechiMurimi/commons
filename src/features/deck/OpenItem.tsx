@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { OUTLINE_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "./buttons";
 import { DaysLeft, GoneNotice, PlayMark } from "./ItemCard";
 import { kindMeta } from "./item-display";
+import { RenameItem } from "./RenameItem";
 
 type Phase = "choice" | "stop" | "note";
 
@@ -33,6 +34,8 @@ export type OpenItemProps = {
   onAddToNote: (text: string) => Promise<void>;
   onRelease: () => void;
   onDone: () => void;
+  /** Shows Rename; off when left out. */
+  canRename?: boolean;
 };
 
 // Full class names so Tailwind finds them. Spotify's compact player is 152px tall.
@@ -142,6 +145,7 @@ export function OpenItem({
   onAddToNote,
   onRelease,
   onDone,
+  canRename = false,
 }: OpenItemProps) {
   const [phase, setPhase] = useState<Phase>("choice");
   const [stopDraft, setStopDraft] = useState("");
@@ -226,6 +230,11 @@ export function OpenItem({
                 Where I stopped
               </small>
               {stop}
+            </div>
+          )}
+          {canRename && (
+            <div className="mt-3">
+              <RenameItem item={item} />
             </div>
           )}
         </article>
