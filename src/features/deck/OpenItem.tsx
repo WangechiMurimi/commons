@@ -112,7 +112,7 @@ function Player({ item, embed }: { item: Item; embed: Embed }) {
   );
 }
 
-function Stage({ item }: { item: Item }) {
+function Stage({ item, embed }: { item: Item; embed: Embed | null }) {
   if (item.goneAt)
     return (
       <GoneNotice>
@@ -128,7 +128,6 @@ function Stage({ item }: { item: Item }) {
         <LinkOut item={item}>Read on the source</LinkOut>
       </>
     );
-  const embed = embedFor(item.url);
   if (embed) return <Player item={item} embed={embed} />;
   return <LinkOut item={item}>Open on {item.source}</LinkOut>;
 }
@@ -158,6 +157,10 @@ export function OpenItem({
   const noteId = useId();
   const noteErrorId = useId();
   const stop = item.status === "in-progress" ? item.stop : undefined;
+  // Worked out once, so the quiet link out shows only when the player does. An article, or a
+  // gone item, never plays, whatever its link.
+  const embed =
+    item.goneAt || item.kind === "article" ? null : embedFor(item.url);
 
   async function submitNote(event: FormEvent) {
     event.preventDefault();
@@ -208,7 +211,7 @@ export function OpenItem({
               STAGE_CLASS[item.kind],
             )}
           >
-            <Stage item={item} />
+            <Stage item={item} embed={embed} />
           </div>
           <h2 className="font-heading text-title mt-1.5 mb-1 font-normal">
             {item.title}
@@ -216,7 +219,7 @@ export function OpenItem({
           <small className="text-muted-foreground text-sm">
             {kindMeta(item)}
           </small>
-          {!item.goneAt && embedFor(item.url) && <QuietLinkOut item={item} />}
+          {embed && <QuietLinkOut item={item} />}
           {stop && (
             <div className="bg-muted mt-2.5 rounded-lg p-2.5">
               <small className="text-label text-muted-foreground block uppercase">

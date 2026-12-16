@@ -213,3 +213,24 @@ describe("OpenItem with a player keeps one quiet link out", () => {
     },
   );
 });
+
+// Saves through the Shortcut or bookmarklet carry no kind, so a YouTube link is stored as an
+// article. It reads as a link card: one link out, and no player beside it.
+describe("OpenItem on an article with an embeddable link", () => {
+  it("shows one link out and no player", () => {
+    const { container } = renderOpen(
+      testItem("a", {
+        kind: "article",
+        title: "A saved video",
+        source: "YouTube",
+        url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      }),
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(
+      screen.getByRole("link", { name: /read on the source/i }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: /play here/i })).toBeNull();
+    expect(container.querySelector("iframe")).toBeNull();
+  });
+});
