@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ItemTitleSchema } from "@/features/items/item-schema";
+import { TitleSchema } from "@/features/items/item-schema";
 import type { Item } from "@/features/items/item-schema";
 import { ItemActionError } from "@/features/items/items-repository";
 import { useRenameItem } from "@/features/items/use-items";
@@ -38,7 +38,7 @@ export function RenameItem({ item }: { item: Item }) {
     event.preventDefault();
     // aria-disabled keeps the button focusable but doesn't stop a second submit.
     if (rename.isPending) return;
-    const parsed = ItemTitleSchema.safeParse(draft);
+    const parsed = TitleSchema.safeParse(draft);
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the title");
       field.current?.focus();
@@ -52,7 +52,8 @@ export function RenameItem({ item }: { item: Item }) {
       await rename.mutateAsync({ id: item.id, title: parsed.data });
     } catch (failure) {
       setError(
-        failure instanceof ItemActionError && failure.code === "not_allowed"
+        failure instanceof ItemActionError &&
+          failure.code === "rename_not_allowed"
           ? failure.message
           : "Couldn't rename it. Try again.",
       );

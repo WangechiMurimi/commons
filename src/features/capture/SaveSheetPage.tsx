@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ItemTitleSchema, NewItemSchema } from "@/features/items/item-schema";
+import { TitleSchema, NewItemSchema } from "@/features/items/item-schema";
 import { DuplicateItemError } from "@/features/items/items-repository";
 import {
   ITEM_TIMER_DAYS,
@@ -173,7 +173,7 @@ function SaveForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!preview || !current || cantSave) return;
-    const checkedTitle = ItemTitleSchema.safeParse(title);
+    const checkedTitle = TitleSchema.safeParse(title);
     if (!checkedTitle.success) {
       setTitleError(checkedTitle.error.issues[0]?.message ?? "Check the title");
       titleField.current?.focus();

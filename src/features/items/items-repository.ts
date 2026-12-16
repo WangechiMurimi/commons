@@ -101,8 +101,18 @@ export interface ItemsRepository {
 }
 
 export function createInMemoryItemsRepository(
-  opts: { seed?: Item[]; now?: () => Date } = {},
+  opts: {
+    seed?: Item[];
+    now?: () => Date;
+    /**
+     * Whether the viewer owns the space, which decides who may rename. Defaults to
+     * every space. The database refuses a non-adder who isn't the owner, so a demo
+     * that seeds other members' items in spaces the viewer doesn't own passes this.
+     */
+    ownsSpace?: (spaceId: string) => boolean;
+  } = {},
 ): ItemsRepository {
+  const ownsSpace = opts.ownsSpace ?? (() => true);
   const now = opts.now ?? (() => new Date());
   let items: Item[] = [...(opts.seed ?? [])];
 
@@ -229,6 +239,10 @@ export function createInMemoryItemsRepository(
       sweep();
       const item = items.find((i) => i.id === id);
       if (!item || item.status === "let-go") throw new ItemNotFoundError(id);
+      // addedBy names only other members, so an item without it is the viewer's own.
+      if (item.addedBy && !ownsSpace(item.spaceId)) {
+        throw new ItemActionError("rename_not_allowed");
+      }
       const renamed = { ...item, title: parsed };
       // A new title isn't a move, so the item keeps its place in the list.
       items = items.map((i) => (i.id === id ? renamed : i));

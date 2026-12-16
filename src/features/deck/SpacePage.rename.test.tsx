@@ -1,6 +1,9 @@
 import { screen } from "@testing-library/react";
 import { DEMO_ITEMS, DEMO_SPACE_IDS } from "@/app/demo-data";
-import { createInMemoryItemsRepository } from "@/features/items/items-repository";
+import {
+  createInMemoryItemsRepository,
+  ItemActionError,
+} from "@/features/items/items-repository";
 import { testItem } from "@/features/items/test-item";
 import { fillIn, setupUser } from "@/test/user";
 import { renderAt, stubDesktop } from "@/test/render-app";
@@ -104,6 +107,38 @@ describe("renaming an item from a space", () => {
       await screen.findByRole("button", { name: `Open ${CLUB_OWNERS_ITEM}` }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Rename/ })).toBeNull();
+  });
+
+  it("announces the refusal when the adder's account is gone and the item looks like the member's own", async () => {
+    const user = setupUser();
+    // A deleted adder leaves no addedBy, so Rename shows; the database still refuses.
+    const orphan = testItem("00000000-0000-4000-8000-0000000000c2", {
+      spaceId: DEMO_SPACE_IDS.club,
+      title: "Left behind",
+    });
+    const inMemory = createInMemoryItemsRepository({
+      seed: [...DEMO_ITEMS, orphan],
+    });
+    await renderAt(CLUB, {
+      itemsRepository: {
+        ...inMemory,
+        rename: () => Promise.reject(new ItemActionError("rename_not_allowed")),
+      },
+    });
+    await toGrid(user);
+    await user.click(
+      await screen.findByRole("button", { name: "Rename Left behind" }),
+    );
+    await fillIn(user, screen.getByRole("textbox", { name: "Title" }), " too");
+    await user.click(screen.getByRole("button", { name: "Save title" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Only the person who added this item or the space owner can rename it.",
+    );
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
   });
 
   it("shows a member Rename on their own item, and only on that one", async () => {

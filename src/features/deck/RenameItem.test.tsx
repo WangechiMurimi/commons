@@ -102,7 +102,7 @@ describe("RenameItem", () => {
     const user = setupUser();
     const refusing: ItemsRepository = {
       ...repo(),
-      rename: () => Promise.reject(new ItemActionError("not_allowed")),
+      rename: () => Promise.reject(new ItemActionError("rename_not_allowed")),
       list: async () => [ITEM],
     };
     renderRename(refusing);
@@ -111,7 +111,7 @@ describe("RenameItem", () => {
     await user.click(screen.getByRole("button", { name: "Save title" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Only the member who added this, or the space owner, can rename it.",
+      "Only the person who added this item or the space owner can rename it.",
     );
   });
 
