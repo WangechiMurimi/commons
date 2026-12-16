@@ -10,7 +10,7 @@ import { renderAt } from "@/test/render-app";
 import { createInMemorySpacesRepository } from "./spaces-repository";
 import type { SpacesRepository } from "./spaces-repository";
 import type { Space } from "./space-schema";
-import { setupUser } from "@/test/user";
+import { fillIn, setupUser } from "@/test/user";
 
 const DESIGN: Space = {
   id: "3f0c9a52-7d1e-4b8a-9c2f-1a2b3c4d5e6f",
@@ -176,6 +176,66 @@ describe("ManageSpacesPage", () => {
       "Little joys created.",
     );
     expect(screen.getByLabelText("Name")).toHaveValue("");
+  });
+
+  describe("the new-space kind", () => {
+    it("offers Personal or Shared, with Personal chosen", async () => {
+      renderPage(createInMemorySpacesRepository());
+      await screen.findByText("No spaces yet.");
+      const kinds = screen.getByRole("group", { name: "Kind of space" });
+      expect(
+        within(kinds).getByRole("radio", { name: "Personal" }),
+      ).toBeChecked();
+      expect(
+        within(kinds).getByRole("radio", { name: "Shared" }),
+      ).not.toBeChecked();
+    });
+
+    it("says what each kind means", async () => {
+      renderPage(createInMemorySpacesRepository());
+      await screen.findByText("No spaces yet.");
+      expect(
+        screen.getByRole("radio", { name: "Personal" }),
+      ).toHaveAccessibleDescription(/personal limit/i);
+      expect(
+        screen.getByRole("radio", { name: "Shared" }),
+      ).toHaveAccessibleDescription(/its own limit.*invite/i);
+    });
+
+    it("creates a personal space by default", async () => {
+      const repo = createInMemorySpacesRepository();
+      const user = renderPage(repo);
+      await fillIn(user, screen.getByLabelText("Name"), "Little joys");
+      await user.click(screen.getByRole("button", { name: "Create" }));
+      await screen.findByRole("status");
+      expect((await repo.list())[0]?.shared).toBeFalsy();
+    });
+
+    it("creates a shared space when Shared is chosen, and lists it under Shared", async () => {
+      const repo = createInMemorySpacesRepository();
+      const user = renderPage(repo);
+      await fillIn(user, screen.getByLabelText("Name"), "Furniture");
+      await user.click(screen.getByRole("radio", { name: "Shared" }));
+      await user.click(screen.getByRole("button", { name: "Create" }));
+
+      expect(await repo.list()).toMatchObject([
+        { name: "Furniture", shared: true, role: "owner" },
+      ]);
+      const shared = await screen.findByRole("list", { name: "Shared" });
+      expect(within(shared).getByText("Furniture")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Furniture created.",
+      );
+    });
+
+    it("goes back to Personal after a space is created", async () => {
+      const user = renderPage(createInMemorySpacesRepository());
+      await fillIn(user, screen.getByLabelText("Name"), "Furniture");
+      await user.click(screen.getByRole("radio", { name: "Shared" }));
+      await user.click(screen.getByRole("button", { name: "Create" }));
+      await screen.findByRole("list", { name: "Shared" });
+      expect(screen.getByRole("radio", { name: "Personal" })).toBeChecked();
+    });
   });
 
   it("explains a missing name and creates nothing", async () => {

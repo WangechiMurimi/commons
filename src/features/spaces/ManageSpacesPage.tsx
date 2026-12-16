@@ -21,7 +21,7 @@ import {
   SPACE_COLOURS,
   SpaceNameSchema,
 } from "./space-schema";
-import type { Space, SpaceColour } from "./space-schema";
+import type { Space, SpaceColour, SpaceKind } from "./space-schema";
 import {
   useCreateSpace,
   useDeleteSpace,
@@ -180,12 +180,13 @@ function NewSpaceForm({
   const [name, setName] = useState("");
   // null follows the suggested colour until the user picks one.
   const [picked, setPicked] = useState<SpaceColour | null>(null);
+  const [kind, setKind] = useState<SpaceKind>("personal");
   const [error, setError] = useState<string | null>(null);
   const colour = picked ?? defaultColour;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const parsed = NewSpaceSchema.safeParse({ name, colour });
+    const parsed = NewSpaceSchema.safeParse({ name, colour, kind });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the name");
       return;
@@ -195,6 +196,7 @@ function NewSpaceForm({
       onSuccess: (space) => {
         setName("");
         setPicked(null);
+        setKind("personal");
         onCreated(space);
       },
     });
@@ -236,6 +238,7 @@ function NewSpaceForm({
           Create
         </Button>
       </div>
+      <KindPicker value={kind} onChange={setKind} />
       {formError && (
         <p
           id="new-space-error"
@@ -246,6 +249,74 @@ function NewSpaceForm({
         </p>
       )}
     </form>
+  );
+}
+
+const KINDS: { value: SpaceKind; label: string; description: string }[] = [
+  {
+    value: "personal",
+    label: "Personal",
+    description: "Counts towards your personal limit.",
+  },
+  {
+    value: "shared",
+    label: "Shared",
+    description: "Has its own limit and is shared by invite.",
+  },
+];
+
+function KindPicker({
+  value,
+  onChange,
+}: {
+  value: SpaceKind;
+  onChange: (kind: SpaceKind) => void;
+}) {
+  const name = useId();
+  const labelId = (kind: SpaceKind) => `${name}-${kind}-label`;
+  const descriptionId = (kind: SpaceKind) => `${name}-${kind}-description`;
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-semibold">Kind of space</legend>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {KINDS.map(({ value: kind, label, description }) => {
+          const checked = value === kind;
+          return (
+            <label
+              key={kind}
+              className={cn(
+                "has-focus-visible:outline-ring flex min-h-12 cursor-pointer flex-col justify-center rounded-xl border px-3 py-2.5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2",
+                checked
+                  ? "bg-accent border-primary border-2"
+                  : "bg-card border-border",
+              )}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={kind}
+                checked={checked}
+                onChange={() => onChange(kind)}
+                // The name alone: the description sits inside the label too, so
+                // without this it would be read as part of the name and again as the description.
+                aria-labelledby={labelId(kind)}
+                aria-describedby={descriptionId(kind)}
+                className="sr-only"
+              />
+              <span id={labelId(kind)} className="font-semibold">
+                {label}
+              </span>
+              <small
+                id={descriptionId(kind)}
+                className="text-muted-foreground text-xs"
+              >
+                {description}
+              </small>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
