@@ -174,3 +174,13 @@ describe("OpenItem gone state", () => {
     expect(screen.getByRole("button", { name: "Finished" })).toBeVisible();
   });
 });
+
+describe("OpenItem progress choice", () => {
+  it("offers Not finished before Finished", () => {
+    renderOpen();
+    const names = screen
+      .getAllByRole("button", { name: /^(not )?finished$/i })
+      .map((button) => button.textContent);
+    expect(names).toEqual(["Not finished", "Finished"]);
+  });
+});
