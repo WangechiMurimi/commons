@@ -45,6 +45,15 @@ async function renderPersonal({
   return { user, profileRepository, authRepository };
 }
 
+/** The status line of the form a field belongs to; each profile form has its own. */
+function statusOf(field: HTMLElement) {
+  const form = field.closest("form");
+  if (!form) throw new Error("The field is not in a form");
+  return within(form).getByRole("status");
+}
+
+const REQUESTED = `We sent confirmation links to ${EMAIL} and ${NEW_EMAIL}. Your email changes once you follow both. Until then, sign in with ${EMAIL}.`;
+
 function profileCard() {
   return within(screen.getByRole("region", { name: "Profile" }));
 }
@@ -123,8 +132,8 @@ describe("SettingsPage", () => {
       // Nothing changes until the name is saved.
       expect(profileCard().getByText("Amani")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Save name" }));
-      expect(await screen.findByRole("status")).toHaveTextContent(
-        "Name saved.",
+      await waitFor(() =>
+        expect(statusOf(field)).toHaveTextContent("Name saved."),
       );
       expect(profileCard().getByText("Wanjiru")).toBeInTheDocument();
       expect(field).toHaveValue("Wanjiru");
@@ -162,6 +171,11 @@ describe("SettingsPage", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Couldn't save your name. Try again.",
       );
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription(
+        "Couldn't save your name. Try again.",
+      );
+      expect(statusOf(field)).toBeEmptyDOMElement();
       expect(field).toHaveValue("Amani W");
       expect(profileCard().getByText("Amani")).toBeInTheDocument();
     });
@@ -173,18 +187,15 @@ describe("SettingsPage", () => {
       expect(await screen.findByLabelText("Email")).toHaveValue(EMAIL);
     });
 
-    it("asks to confirm a new email from the inbox, keeping the current one", async () => {
+    // Secure email change (double_confirm_changes) mails both addresses and
+    // needs both links followed, so the message names both inboxes.
+    it("asks to confirm from both inboxes, keeping the current email", async () => {
       const { user, authRepository } = await renderPersonal();
       const field = await screen.findByLabelText("Email");
       await user.clear(field);
       await user.type(field, NEW_EMAIL);
       await user.click(screen.getByRole("button", { name: "Change email" }));
-      const status = await screen.findByRole("status");
-      expect(status).toHaveTextContent(
-        `Check ${NEW_EMAIL} for a link to confirm the change`,
-      );
-      expect(status).toHaveTextContent(`Until then, sign in with ${EMAIL}`);
-      expect(status).not.toHaveTextContent(/saved/i);
+      await waitFor(() => expect(statusOf(field)).toHaveTextContent(REQUESTED));
       expect(field).toHaveValue(EMAIL);
       expect(await authRepository.getSession()).toMatchObject({
         email: EMAIL,
@@ -202,10 +213,54 @@ describe("SettingsPage", () => {
       await user.clear(field);
       await user.type(field, NEW_EMAIL);
       await user.click(screen.getByRole("button", { name: "Change email" }));
-      expect(await screen.findByRole("status")).toHaveTextContent(
-        `Check ${NEW_EMAIL} for a link to confirm the change`,
-      );
+      await waitFor(() => expect(statusOf(field)).toHaveTextContent(REQUESTED));
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    // The first request is still pending, so its steps stay whatever happens next.
+    it("keeps the email steps after a later request fails", async () => {
+      const auth = signedIn();
+      const { user } = await renderPersonal({ authRepository: auth });
+      const field = await screen.findByLabelText("Email");
+      await user.clear(field);
+      await user.type(field, NEW_EMAIL);
+      await user.click(screen.getByRole("button", { name: "Change email" }));
+      await waitFor(() => expect(statusOf(field)).toHaveTextContent(REQUESTED));
+
+      await user.clear(field);
+      await user.type(field, "nope");
+      await user.click(screen.getByRole("button", { name: "Change email" }));
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(statusOf(field)).toHaveTextContent(REQUESTED);
+
+      vi.spyOn(auth, "updateEmail").mockRejectedValue(
+        new Error(UPDATE_EMAIL_ERROR),
+      );
+      await user.clear(field);
+      await user.type(field, "other@commons.test");
+      await user.click(screen.getByRole("button", { name: "Change email" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        UPDATE_EMAIL_ERROR,
+      );
+      expect(statusOf(field)).toHaveTextContent(REQUESTED);
+    });
+
+    it("keeps the email steps when a name is saved afterwards", async () => {
+      const { user } = await renderPersonal();
+      const email = await screen.findByLabelText("Email");
+      await user.clear(email);
+      await user.type(email, NEW_EMAIL);
+      await user.click(screen.getByRole("button", { name: "Change email" }));
+      await waitFor(() => expect(statusOf(email)).toHaveTextContent(REQUESTED));
+
+      const name = screen.getByLabelText("Name");
+      await waitFor(() => expect(name).toHaveValue("Amani"));
+      await user.type(name, " W");
+      await user.click(screen.getByRole("button", { name: "Save name" }));
+      await waitFor(() =>
+        expect(statusOf(name)).toHaveTextContent("Name saved."),
+      );
+      expect(statusOf(email)).toHaveTextContent(REQUESTED);
     });
 
     it("explains an invalid email beside the field and sends nothing", async () => {
@@ -238,7 +293,8 @@ describe("SettingsPage", () => {
       await user.type(field, NEW_EMAIL);
       await user.click(screen.getByRole("button", { name: "Change email" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(shown);
-      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(statusOf(field)).toBeEmptyDOMElement();
     });
   });
 

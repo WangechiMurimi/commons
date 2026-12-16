@@ -220,15 +220,10 @@ function PersonalSection({
 
   return (
     <div className="flex max-w-md flex-col gap-3.5">
-      <NameForm onSaved={() => setNote("Name saved.")} />
-      <EmailForm
-        onRequested={(next, current) =>
-          setNote(
-            `Check ${next} for a link to confirm the change. Until then, sign in with ${current}.`,
-          )
-        }
-        onFailed={() => setNote("")}
-      />
+      {/* Each form keeps its own status, so saving a name can't hide the steps
+          for a pending email change. */}
+      <NameForm />
+      <EmailForm />
       <div className="flex flex-wrap gap-2.5">
         <Button
           type="button"
@@ -263,6 +258,14 @@ function PersonalSection({
   );
 }
 
+function FormStatus({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="text-muted-foreground min-h-5 text-sm">
+      {children}
+    </p>
+  );
+}
+
 function FieldError({ id, message }: { id: string; message: string }) {
   return (
     <p id={id} role="alert" className="text-destructive text-sm">
@@ -271,13 +274,14 @@ function FieldError({ id, message }: { id: string; message: string }) {
   );
 }
 
-function NameForm({ onSaved }: { onSaved: () => void }) {
+function NameForm() {
   const id = useId();
   const profile = useProfile();
   const updateName = useUpdateName();
   // null until the user types, so the field follows the saved name until then.
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const value = draft ?? profile.data?.name ?? "";
   const ready = profile.isSuccess;
   const error =
@@ -291,10 +295,11 @@ function NameForm({ onSaved }: { onSaved: () => void }) {
       return;
     }
     setInvalid(null);
+    setSaved(false);
     updateName.mutate(parsed.data, {
       onSuccess: () => {
         setDraft(null);
-        onSaved();
+        setSaved(true);
       },
     });
   }
@@ -320,9 +325,11 @@ function NameForm({ onSaved }: { onSaved: () => void }) {
           onChange={(e) => {
             setDraft(e.target.value);
             setInvalid(null);
+            setSaved(false);
             updateName.reset();
           }}
-          aria-invalid={invalid !== null}
+          // Invalid for a failed save too, since the alert describes this field.
+          aria-invalid={error !== null}
           aria-describedby={error ? `${id}-error` : undefined}
           autoComplete="name"
           className={cn(FIELD, "min-w-48 flex-1")}
@@ -351,22 +358,21 @@ function NameForm({ onSaved }: { onSaved: () => void }) {
         </div>
       )}
       {error && <FieldError id={`${id}-error`} message={error} />}
+      <FormStatus>{saved && "Name saved."}</FormStatus>
     </form>
   );
 }
 
-function EmailForm({
-  onRequested,
-  onFailed,
-}: {
-  onRequested: (next: string, current: string) => void;
-  onFailed: () => void;
-}) {
+function EmailForm() {
   const id = useId();
   const { session } = useSession();
   const updateEmail = useUpdateEmail();
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [requested, setRequested] = useState<{
+    next: string;
+    current: string;
+  } | null>(null);
   const current = session?.email ?? "";
   const value = draft ?? current;
   const failure = updateEmail.error
@@ -384,13 +390,14 @@ function EmailForm({
     }
     setInvalid(null);
     updateEmail.mutate(parsed.data, {
-      // The address changes only once the user confirms from the new inbox, so
-      // the field goes back to the one they still sign in with.
+      // Secure email change mails both addresses, and the address changes only
+      // once both links are followed, so the field goes back to the one the
+      // user still signs in with.
       onSuccess: () => {
         setDraft(null);
-        onRequested(parsed.data, current);
+        setRequested({ next: parsed.data, current });
       },
-      onError: onFailed,
+      // A failed request leaves an earlier one pending, so its steps stay.
     });
   }
 
@@ -417,7 +424,8 @@ function EmailForm({
             setInvalid(null);
             updateEmail.reset();
           }}
-          aria-invalid={invalid !== null}
+          // Invalid for a failed request too, since the alert describes this field.
+          aria-invalid={error !== null}
           aria-describedby={error ? `${id}-error` : undefined}
           autoComplete="email"
           className={cn(FIELD, "min-w-48 flex-1")}
@@ -431,6 +439,12 @@ function EmailForm({
         </Button>
       </div>
       {error && <FieldError id={`${id}-error`} message={error} />}
+      {/* The same words whether or not the address is taken, so the answer
+          can't reveal that an account exists. */}
+      <FormStatus>
+        {requested &&
+          `We sent confirmation links to ${requested.current} and ${requested.next}. Your email changes once you follow both. Until then, sign in with ${requested.current}.`}
+      </FormStatus>
     </form>
   );
 }
