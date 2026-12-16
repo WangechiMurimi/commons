@@ -18,7 +18,8 @@ const FEED_COLUMNS = "id, space_id, url, title, created_at";
 const FeedRowSchema = z.object({
   id: IdSchema,
   space_id: IdSchema,
-  url: z.string(),
+  // The feeds.url check, so a row from a database it didn't guard isn't trusted.
+  url: z.string().regex(/^https?:\/\//i),
   title: z.string().nullable(),
   // Postgres returns timestamptz with an offset, such as +00:00.
   created_at: z.iso.datetime({ offset: true }),
