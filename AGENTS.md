@@ -33,43 +33,51 @@ A Vite + React SPA for curated, finite content consumption: a unified reader, in
 
 ## Commands
 
-| Task                   | Command                                                         |
-| ---------------------- | --------------------------------------------------------------- |
-| Dev server             | `pnpm dev`                                                      |
-| Unit + component tests | `pnpm test` (`pnpm test:watch`)                                 |
-| E2E + accessibility    | `pnpm e2e` (first run: `pnpm exec playwright install chromium`) |
-| Lint / types / format  | `pnpm lint` · `pnpm typecheck` · `pnpm format:check`            |
-| Build                  | `pnpm build`                                                    |
-| Local Supabase         | `supabase start` · `supabase stop` (needs Docker)               |
-| Reset DB + seed        | `supabase db reset`                                             |
-| Database tests         | `supabase test db` (local Supabase must be running)             |
-| Edge Functions         | `supabase functions serve` (local Supabase must be running)     |
+| Task                   | Command                                                             |
+| ---------------------- | ------------------------------------------------------------------- |
+| Dev server             | `pnpm dev`                                                          |
+| Unit + component tests | `pnpm test` (`pnpm test:watch`; `pnpm test:coverage` as CI runs it) |
+| E2E + accessibility    | `pnpm e2e` (first run: `pnpm exec playwright install chromium`)     |
+| Lint / types / format  | `pnpm lint` · `pnpm typecheck` · `pnpm format:check`                |
+| Build                  | `pnpm build`                                                        |
+| Local Supabase         | `supabase start` · `supabase stop` (needs Docker)                   |
+| Reset DB + seed        | `supabase db reset`                                                 |
+| Database tests         | `supabase test db` (local Supabase must be running)                 |
+| Edge Functions         | `supabase functions serve` (local Supabase must be running)         |
 
-**Done means** `pnpm typecheck && pnpm lint && pnpm test` passes, plus `pnpm e2e` when routes or pages change, and `supabase test db` when `supabase/` changes. CI runs all of these on every PR. Lefthook runs Prettier and ESLint on staged files at commit time.
+**Done means** `pnpm typecheck && pnpm lint && pnpm test` passes, plus `pnpm e2e` when routes or pages change, and `supabase test db` when `supabase/` changes. CI runs all of these on every PR. Lefthook runs Prettier, ESLint and Gitleaks on staged files at commit time; install Gitleaks first (`winget install Gitleaks.Gitleaks` or `brew install gitleaks`), or commits fail.
+
+**Done also means**, for security:
+
+- A new table or database function has RLS or an access check, and pgTAP tests that a non-member is refused.
+- New input from outside the code (API, database rows, URL params, forms, feed XML) is parsed with Zod.
+- No secret is committed: the Gitleaks pre-commit hook and CI job pass.
+- CI's `audit` job (`pnpm audit --audit-level=high`) and CodeQL pass.
+- The PR's Risk section says what the change exposes, or "None".
 
 ## Stack
 
-| Layer      | Choice                                                   |
-| ---------- | -------------------------------------------------------- |
-| Runtime    | Node 26 (`.nvmrc`), pnpm pinned via `packageManager`     |
-| Language   | TypeScript strict + `noUncheckedIndexedAccess`           |
-| UI         | React, React Router, Vite                                |
-| Styling    | Tailwind v4 with `@theme` tokens; shadcn/ui (Radix)      |
-| Data       | TanStack Query over a feature repository (in-memory now) |
-| Validation | Zod                                                      |
-| Tests      | Vitest, Testing Library, Playwright, axe                 |
-| Server     | Supabase Edge Functions (Deno), ADR 0014                 |
-| Hosting    | Netlify                                                  |
+| Layer      | Choice                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------- |
+| Runtime    | Node 26 (`.nvmrc`), pnpm pinned via `packageManager`; Gitleaks for the pre-commit hook |
+| Language   | TypeScript strict + `noUncheckedIndexedAccess`                                         |
+| UI         | React, React Router, Vite                                                              |
+| Styling    | Tailwind v4 with `@theme` tokens; shadcn/ui (Radix)                                    |
+| Data       | TanStack Query over a feature repository (in-memory and Supabase)                      |
+| Database   | Supabase Postgres with RLS; Supabase Auth (ADR 0001, 0003, 0015)                       |
+| Validation | Zod                                                                                    |
+| Tests      | Vitest, Testing Library, Playwright, axe, pgTAP                                        |
+| Server     | Supabase Edge Functions (Deno), ADR 0014                                               |
+| Hosting    | Netlify                                                                                |
 
 ### Planned (not installed)
 
 Add each item when its milestone starts, and ask first.
 
-| Item                           | Gap it fills                               | Source                                  |
-| ------------------------------ | ------------------------------------------ | --------------------------------------- |
-| Supabase (Postgres, Auth, RLS) | Per-user data; password and Google sign-in | ADR 0001, 0003, 0015; CLI set up in #23 |
-| RSS/Atom feed parser           | Reads untrusted feed XML                   | ADR 0010                                |
-| `pg_cron`                      | Polling feeds; expiring and deleting items | ADR 0008, 0010, 0014                    |
+| Item                 | Gap it fills                               | Source               |
+| -------------------- | ------------------------------------------ | -------------------- |
+| RSS/Atom feed parser | Reads untrusted feed XML                   | ADR 0010             |
+| `pg_cron`            | Polling feeds; expiring and deleting items | ADR 0008, 0010, 0014 |
 
 ## Layout
 
@@ -138,6 +146,23 @@ docs/adr/           architecture decisions
 - Write an ADR (`docs/adr/NNNN-title.md`, the format of 0001) before changing the stack, data model, auth, or hosting, and before adding SSR, a state library, or CSS-in-JS.
 - Never edit generated files by hand (`src/components/ui/*` beyond token tweaks, `pnpm-lock.yaml`).
 - Don't push to `main`, force-push, squash-merge, or skip hooks.
+
+## Security (OWASP Top 10)
+
+How each relevant OWASP Top 10 (2021) risk is handled here. A new feature keeps its row true or adds to it.
+
+| Risk                            | Control in Commons                                                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A01 Broken access control       | RLS on every table and access checks in every database function, tested with pgTAP. Open gap: co-members can read more of a profile than the display name (#168)    |
+| A02 Cryptographic failures      | Supabase Auth stores and checks passwords; Netlify and Supabase serve HTTPS only. No secrets in the client: only the publishable key is a `VITE_` variable          |
+| A03 Injection                   | Zod at every trust boundary; writes go through parameterised database functions; React escapes output; item URLs must be http(s) (#177)                             |
+| A04 Insecure design             | Decisions recorded as ADRs; capacity limits and expiry bound what a user can store; links and notes only, never the content (ADR 0005)                              |
+| A05 Security misconfiguration   | Embeds in sandboxed iframes, limited by `frame-src` in `public/_headers`; the service-role key never goes to Netlify or a `VITE_` name                              |
+| A06 Vulnerable components       | Dependabot updates; CI's `audit` job blocks high and critical advisories                                                                                            |
+| A07 Authentication failures     | Supabase Auth with password recovery and Google sign-in; error messages never reveal whether an account exists; invite links are single-use and expire after 7 days |
+| A08 Software and data integrity | Lockfile written only by pnpm; CI and one approval required on `main`; CodeQL and Gitleaks in CI                                                                    |
+| A09 Logging and monitoring      | Auth tokens are never logged or stored; expiry and deletion jobs must alert on failure (PRD reliability)                                                            |
+| A10 Server-side request forgery | Feeds and embeds are fetched only server-side (ADR 0010, 0014). A fetcher must allow only http(s) and refuse private, loopback and link-local addresses             |
 
 ## Version pins
 
