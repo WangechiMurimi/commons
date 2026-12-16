@@ -185,15 +185,22 @@ describe("OpenItem on a gone item", () => {
   });
 });
 
-// A link out beside the player would send the reader back to the platform's feed (#188).
-describe("OpenItem with a player has no link out", () => {
+// The player is the way in, so the big link out beside it is gone (#188). A quiet link stays
+// under the title: a video whose owner blocks embedding has no other way to be opened.
+describe("OpenItem with a player keeps one quiet link out", () => {
   it.each(SAMPLES)(
     "for %s, before and after Play",
     async (_, provider, kind, url) => {
       renderOpen(
         testItem("p", { kind, title: "A sample", source: provider, url }),
       );
-      expect(screen.queryByRole("link", { name: /open on/i })).toBeNull();
+      const before = screen.getAllByRole("link", { name: /open on/i });
+      expect(before).toHaveLength(1);
+      expect(before[0]).toHaveAccessibleName(
+        `Open on ${provider} (opens in a new tab)`,
+      );
+      expect(before[0]).toHaveAttribute("href", url);
+      expect(before[0]).toHaveAttribute("rel", "noopener noreferrer");
 
       await userEvent.click(
         screen.getByRole("button", {
@@ -202,7 +209,7 @@ describe("OpenItem with a player has no link out", () => {
       );
 
       expect(screen.getByTitle(`A sample (${provider} player)`)).toBeVisible();
-      expect(screen.queryByRole("link", { name: /open on/i })).toBeNull();
+      expect(screen.getAllByRole("link", { name: /open on/i })).toHaveLength(1);
     },
   );
 });
