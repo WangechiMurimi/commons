@@ -26,8 +26,13 @@ export function useUpdateName() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (name: string) => repository.updateName(name),
-    // The saved profile comes back, so there's nothing to refetch.
-    onSuccess: (profile: Profile) =>
-      queryClient.setQueryData(PROFILE_KEY, profile),
+    // The saved profile comes back, so it needs no refetch. Member lists show
+    // the user's own name, so they are refetched, without making "Name saved."
+    // wait. Items need nothing: "added by" names only other members. Note
+    // headers keep the name they were written with.
+    onSuccess: (profile: Profile) => {
+      queryClient.setQueryData(PROFILE_KEY, profile);
+      void queryClient.invalidateQueries({ queryKey: ["members"] });
+    },
   });
 }
