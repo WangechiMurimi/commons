@@ -729,4 +729,20 @@ describe("SpaceNotesPanel note field", () => {
     ).toBe(screen.getByRole("textbox", { name: "Space note" }));
     expect(screen.queryByText(/a place to put things together/i)).toBeNull();
   });
+
+  it("expands and shrinks the note from a labelled toggle, by keyboard", async () => {
+    setup();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "Space note" });
+    const toggle = screen.getByRole("button", { name: "Expand note" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-controls", field.id);
+
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await user.keyboard(" ");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
 });
