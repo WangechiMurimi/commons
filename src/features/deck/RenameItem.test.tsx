@@ -1,7 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { AppProviders } from "@/app/providers";
-import { ItemActionError } from "@/features/items/items-repository";
-import { createInMemoryItemsRepository } from "@/features/items/items-repository";
+import {
+  createInMemoryItemsRepository,
+  ItemActionError,
+  ItemNotFoundError,
+} from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { useItems } from "@/features/items/use-items";
 import { testItem } from "@/features/items/test-item";
@@ -112,6 +115,23 @@ describe("RenameItem", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Only the person who added this item or the space owner can rename it.",
+    );
+  });
+
+  it("says so when the item went to Let go while the form was open, since retrying can't work", async () => {
+    const user = setupUser();
+    const gone: ItemsRepository = {
+      ...repo(),
+      rename: () => Promise.reject(new ItemNotFoundError(ITEM.id)),
+      list: async () => [ITEM],
+    };
+    renderRename(gone);
+    const field = await openForm(user);
+    await fillIn(user, field, " again");
+    await user.click(screen.getByRole("button", { name: "Save title" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This item is in Let go now.",
     );
   });
 

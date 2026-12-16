@@ -253,7 +253,11 @@ function SaveForm({
           type="url"
           inputMode="url"
           value={link}
-          onChange={(e) => setLink(e.target.value)}
+          onChange={(e) => {
+            setLink(e.target.value);
+            // A new link brings a new guessed title, so an error about the old one is stale.
+            setTitleError(null);
+          }}
           placeholder="Paste a link from any platform"
           className={cn(FIELD, "h-11")}
         />

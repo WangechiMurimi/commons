@@ -2,10 +2,25 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { TitleSchema } from "@/features/items/item-schema";
 import type { Item } from "@/features/items/item-schema";
-import { ItemActionError } from "@/features/items/items-repository";
+import {
+  ItemActionError,
+  ItemNotFoundError,
+} from "@/features/items/items-repository";
 import { useRenameItem } from "@/features/items/use-items";
 import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON, QUIET_BUTTON } from "./buttons";
+
+function renameFailure(failure: unknown) {
+  if (
+    failure instanceof ItemActionError &&
+    failure.code === "rename_not_allowed"
+  )
+    return failure.message;
+  // It moved to Let go while the form was open; trying again can't work.
+  if (failure instanceof ItemNotFoundError)
+    return "This item is in Let go now.";
+  return "Couldn't rename it. Try again.";
+}
 
 /**
  * Rename for one item. The parent decides who may see it; the repository still
@@ -51,12 +66,7 @@ export function RenameItem({ item }: { item: Item }) {
     try {
       await rename.mutateAsync({ id: item.id, title: parsed.data });
     } catch (failure) {
-      setError(
-        failure instanceof ItemActionError &&
-          failure.code === "rename_not_allowed"
-          ? failure.message
-          : "Couldn't rename it. Try again.",
-      );
+      setError(renameFailure(failure));
       field.current?.focus();
       return;
     }

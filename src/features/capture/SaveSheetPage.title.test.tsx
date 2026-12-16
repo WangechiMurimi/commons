@@ -128,6 +128,23 @@ describe("SaveSheetPage title", () => {
     },
   );
 
+  it("clears the title error when the link changes to one with a new guessed title", async () => {
+    const { user } = setup();
+    await fillLink(user);
+    await setTitle(user, "");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("alert");
+
+    await user.clear(screen.getByLabelText("Link"));
+    await pasteLink(user, "https://example.com/another-page");
+
+    // The field unmounts while the link is empty, so read it again.
+    const fresh = screen.getByRole("textbox", { name: "Title" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(fresh).not.toHaveAttribute("aria-invalid");
+    expect(fresh).toHaveValue("Another page");
+  });
+
   it("clears the title error once the title is edited", async () => {
     const { user } = setup();
     await fillLink(user);

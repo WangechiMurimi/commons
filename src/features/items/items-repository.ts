@@ -94,8 +94,8 @@ export interface ItemsRepository {
    * Renames the item for everyone in its space, leaving its timer and place alone.
    * Throws ZodError for a blank or overlong title, ItemNotFoundError for an item
    * in Let go, and ItemActionError rename_not_allowed when the caller neither
-   * added it nor owns the space. The in-memory repository has no members, so it
-   * never refuses on that ground.
+   * added it nor owns the space. The in-memory repository has no members: it
+   * refuses only through `ownsSpace`, for items that name another member as adder.
    */
   rename(id: string, title: string): Promise<Item>;
 }
