@@ -429,6 +429,10 @@ function NotificationsSection() {
   const [pending, setPending] = useState<ReadonlySet<NotificationId>>(
     () => new Set(),
   );
+  // Per switch: the three share one mutation, whose isError is only the latest save's.
+  const [failed, setFailed] = useState<ReadonlySet<NotificationId>>(
+    () => new Set(),
+  );
   const statusId = useId();
   const granted = permission === "granted";
   const reachable = granted || permission === "default";
@@ -436,11 +440,16 @@ function NotificationsSection() {
   // Browser permission covers all push, so turning anything on asks once.
   async function handleSwitch(id: NotificationId, checked: boolean) {
     setPending((current) => new Set(current).add(id));
+    setFailed((current) => {
+      const next = new Set(current);
+      next.delete(id);
+      return next;
+    });
     if (checked && permission === "default") void allowPush();
     try {
       await update.mutateAsync({ [id]: checked });
     } catch {
-      // update.isError carries the failure to the alert below.
+      setFailed((current) => new Set(current).add(id));
     } finally {
       setPending((current) => {
         const next = new Set(current);
@@ -486,11 +495,11 @@ function NotificationsSection() {
           Couldn&apos;t load your notification settings.
         </p>
       )}
-      {update.isError && (
-        <p role="alert" className="text-destructive mt-4 text-sm">
-          Couldn&apos;t save that change. Please try again.
+      {NOTIFICATIONS.filter(({ id }) => failed.has(id)).map(({ id, label }) => (
+        <p key={id} role="alert" className="text-destructive mt-4 text-sm">
+          Couldn&apos;t save that change to {label}. Please try again.
         </p>
-      )}
+      ))}
       {prefs.data && (
         <>
           {!reachable && (

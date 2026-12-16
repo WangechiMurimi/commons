@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createInMemoryAuthRepository } from "@/features/auth/auth-repository";
 import { createInMemoryNotificationsRepository } from "@/features/notifications/notifications-repository";
 import { renderAt } from "@/test/render-app";
+import { setupUser } from "@/test/user";
 
 async function openSection(
   name: string,
@@ -134,6 +135,113 @@ describe("SettingsPage", () => {
       "Couldn't save that change",
     );
     expect(sw).toHaveAttribute("aria-checked", "false");
+  });
+
+  describe("a failed save while another switch is saving (#194)", () => {
+    // "Items expiring soon" starts first and fails late; by then "Leaving Let go" has started and
+    // is still pending, so the shared mutation's own error state no longer shows the first failure.
+    async function failFirstWhileSecondIsPending() {
+      const repository = createInMemoryNotificationsRepository();
+      const state = {
+        failExpiring: true,
+        failExpiringNow: () => {},
+        releaseLetGo: () => {},
+      };
+      const update = vi.fn(
+        async (patch: Parameters<typeof repository.update>[0]) => {
+          if ("expiring" in patch && state.failExpiring) {
+            await new Promise<void>((resolve) => {
+              state.failExpiringNow = resolve;
+            });
+            throw new Error("offline");
+          }
+          if ("letGo" in patch)
+            await new Promise<void>((resolve) => {
+              state.releaseLetGo = resolve;
+            });
+          return repository.update(patch);
+        },
+      );
+      await renderAt("/settings", {
+        notificationsRepository: { get: () => repository.get(), update },
+      });
+      const user = setupUser();
+      await user.click(
+        within(screen.getByRole("navigation", { name: "Settings" })).getByRole(
+          "button",
+          { name: "Notifications" },
+        ),
+      );
+      const expiring = await screen.findByRole("switch", {
+        name: "Items expiring soon",
+      });
+      const letGo = screen.getByRole("switch", { name: "Leaving Let go" });
+      await user.click(expiring);
+      await user.click(letGo);
+      state.failExpiringNow();
+      return { user, state, expiring, letGo };
+    }
+
+    it("announces the failure, naming its switch, though another save is pending", async () => {
+      const { letGo } = await failFirstWhileSecondIsPending();
+      const alert = await screen.findByRole("alert");
+      expect(letGo).toHaveAttribute("aria-disabled", "true");
+      expect(alert).toHaveTextContent("Couldn't save that change");
+      expect(alert).toHaveTextContent("Items expiring soon");
+    });
+
+    it("keeps the failure when the other save finishes, and clears it when that switch saves", async () => {
+      const { user, state, expiring, letGo } =
+        await failFirstWhileSecondIsPending();
+      await screen.findByRole("alert");
+
+      state.releaseLetGo();
+      await waitFor(() =>
+        expect(letGo).toHaveAttribute("aria-checked", "true"),
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Items expiring soon",
+      );
+
+      // It is on by default, so the failed attempt to turn it off left it on.
+      expect(expiring).toHaveAttribute("aria-checked", "true");
+      state.failExpiring = false;
+      await user.click(expiring);
+      await waitFor(() =>
+        expect(expiring).toHaveAttribute("aria-checked", "false"),
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("announces each failed switch, not only the latest", async () => {
+      const repository = createInMemoryNotificationsRepository();
+      await renderAt("/settings", {
+        notificationsRepository: {
+          get: () => repository.get(),
+          update: async () => {
+            throw new Error("offline");
+          },
+        },
+      });
+      const user = setupUser();
+      await user.click(
+        within(screen.getByRole("navigation", { name: "Settings" })).getByRole(
+          "button",
+          { name: "Notifications" },
+        ),
+      );
+      await user.click(
+        await screen.findByRole("switch", { name: "Items expiring soon" }),
+      );
+      await user.click(
+        screen.getByRole("switch", { name: "Waiting in progress" }),
+      );
+
+      await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2));
+      const [first, second] = screen.getAllByRole("alert");
+      expect(first).toHaveTextContent("Items expiring soon");
+      expect(second).toHaveTextContent("Waiting in progress");
+    });
   });
 
   it("sends one save for a double click, and leaves the other switches usable meanwhile", async () => {
