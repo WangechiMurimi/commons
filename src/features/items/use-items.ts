@@ -45,6 +45,10 @@ export const useReleaseItem = () =>
   useItemsMutation((repo, id: string) => repo.release(id));
 export const useFinishItem = () =>
   useItemsMutation((repo, id: string) => repo.finish(id));
+export const useRenameItem = () =>
+  useItemsMutation((repo, input: { id: string; title: string }) =>
+    repo.rename(input.id, input.title),
+  );
 export const useMarkUnfinished = () =>
   useItemsMutation((repo, input: { id: string; stop: string }) =>
     repo.markUnfinished(input.id, input.stop),
