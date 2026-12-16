@@ -74,7 +74,7 @@ function CardMedia({ item, tint }: { item: Item; tint: SpaceColour }) {
       <div
         aria-hidden="true"
         className={cn(
-          "from-accent to-progress relative my-2.5 grid h-32 place-items-center overflow-hidden rounded-xl bg-linear-155 from-40% via-41% to-78% sm:h-40 xl:h-56",
+          "from-accent to-progress relative my-2.5 grid h-32 place-items-center overflow-hidden rounded-xl bg-linear-155 from-40% via-41% to-78% sm:h-40 xl:h-56 2xl:h-80",
           VIDEO_TINT[tint],
         )}
       >
@@ -86,7 +86,7 @@ function CardMedia({ item, tint }: { item: Item; tint: SpaceColour }) {
     return (
       <div
         aria-hidden="true"
-        className="from-space-heather/70 to-space-heather relative my-2.5 h-32 rounded-xl bg-linear-135 sm:h-40 xl:h-56"
+        className="from-space-heather/70 to-space-heather relative my-2.5 h-32 rounded-xl bg-linear-135 sm:h-40 xl:h-56 2xl:h-80"
       >
         <div className="absolute inset-x-0 bottom-2.5 flex justify-center gap-1.25">
           <span className="bg-card size-1.75 rounded-full" />
@@ -122,7 +122,7 @@ export function ItemCard({ item, tint }: { item: Item; tint: SpaceColour }) {
   return (
     <article
       aria-labelledby={titleId}
-      className="bg-card text-card-foreground border-line shadow-raised rounded-chip border p-4.5"
+      className="bg-card text-card-foreground border-line shadow-raised rounded-chip border p-4.5 xl:p-6"
     >
       <div className="flex items-center justify-between gap-2">
         <b>{item.source}</b>
@@ -131,7 +131,7 @@ export function ItemCard({ item, tint }: { item: Item; tint: SpaceColour }) {
       <CardMedia item={item} tint={tint} />
       <h2
         id={titleId}
-        className="font-heading text-title-sm mt-3 mb-1 font-normal"
+        className="font-heading text-title-sm xl:text-title mt-3 mb-1 font-normal"
       >
         {item.title}
       </h2>
