@@ -191,6 +191,7 @@ There are 27 stories across nine areas. Each ID is referenced by the requirement
 - Each space shows how many slots are left.
 - A full space can't take the item, and the sheet offers to review that space.
 - The note is hidden behind "Add a note" and goes into the space note under the item's title and link.
+- The title can be edited before saving.
 
 ### Content and embeds
 
@@ -241,6 +242,7 @@ There are 27 stories across nine areas. Each ID is referenced by the requirement
 
 - Each card shows its source and countdown, for example "29 days left to read this".
 - Items close to expiry are marked "expiring soon".
+- The user can rename a saved item; in a shared space, the member who added it or the owner.
 
 **DECK-4 Read later.** As a user, I want to put a card off without losing it, so that I can come back to it when I'm ready.
 

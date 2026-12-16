@@ -20,6 +20,7 @@ const NOW = new Date("2026-12-11T12:00:00.000Z");
 /** The ISO time `days` from NOW. */
 const at = (days: number) =>
   new Date(NOW.getTime() + days * DAY_MS).toISOString();
+const BOOK_CLUB = "00000000-0000-4000-8000-0000000000a2";
 let clock = NOW;
 const repoWith = (seed: Item[] = []) =>
   createInMemoryItemsRepository({ seed, now: () => clock });
@@ -249,13 +250,68 @@ describe("in-memory items repository", () => {
   });
 });
 
+describe("in-memory items repository, who may rename", () => {
+  const bob = { userId: "00000000-0000-4000-8000-0000000000b1", name: "Bob" };
+
+  it("lets the owner of a space rename an item another member added", async () => {
+    const repo = createInMemoryItemsRepository({
+      seed: [item(1, { spaceId: BOOK_CLUB, addedBy: bob })],
+      ownsSpace: () => true,
+    });
+    expect(await repo.rename(item(1).id, "Our title")).toMatchObject({
+      title: "Our title",
+    });
+  });
+
+  it("refuses a member renaming what someone else added, but not their own", async () => {
+    const repo = createInMemoryItemsRepository({
+      seed: [
+        item(1, { spaceId: BOOK_CLUB, addedBy: bob }),
+        item(2, { spaceId: BOOK_CLUB }),
+      ],
+      ownsSpace: (id) => id !== BOOK_CLUB,
+    });
+    await expect(repo.rename(item(1).id, "Mine now")).rejects.toMatchObject({
+      code: "rename_not_allowed",
+    });
+    expect(await repo.rename(item(2).id, "Mine")).toMatchObject({
+      title: "Mine",
+    });
+  });
+
+  it("owns every space unless told otherwise", async () => {
+    const repo = repoWith([item(1, { addedBy: bob })]);
+    expect(await repo.rename(item(1).id, "Fine")).toMatchObject({
+      title: "Fine",
+    });
+  });
+
+  it("says an item in Let go is not found before it says anything about permission", async () => {
+    const repo = createInMemoryItemsRepository({
+      seed: [expired(1)].map((i) => ({ ...i, addedBy: bob })),
+      ownsSpace: () => false,
+    });
+    await expect(repo.rename(item(1).id, "Late")).rejects.toBeInstanceOf(
+      ItemNotFoundError,
+    );
+  });
+});
+
 // On the real clock, like a database, with an item that won't expire during
 // the run.
 describeItemsRepositoryContract("in-memory", async () => {
   const seeded = testItem(item(1).id);
+  const theirs = testItem(item(2).id, {
+    spaceId: BOOK_CLUB,
+    addedBy: { userId: "00000000-0000-4000-8000-0000000000b1", name: "Bob" },
+  });
   return {
-    repository: createInMemoryItemsRepository({ seed: [seeded] }),
+    repository: createInMemoryItemsRepository({
+      seed: [seeded, theirs],
+      ownsSpace: (id) => id !== BOOK_CLUB,
+    }),
     spaceId: seeded.spaceId,
     itemId: seeded.id,
+    notRenamableItemId: theirs.id,
   };
 });

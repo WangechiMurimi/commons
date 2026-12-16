@@ -1,6 +1,10 @@
 import { ZodError } from "zod";
 import type { NewItem } from "./item-schema";
-import { DuplicateItemError, ItemNotFoundError } from "./items-repository";
+import {
+  DuplicateItemError,
+  ItemActionError,
+  ItemNotFoundError,
+} from "./items-repository";
 import type { ItemsRepository } from "./items-repository";
 import {
   DAY_MS,
@@ -15,6 +19,8 @@ export type ItemsContractSubject = {
   spaceId: string;
   /** An item the caller has a row for. */
   itemId: string;
+  /** An item the caller can see but may not rename, such as another member's in a space they don't own. */
+  notRenamableItemId?: string;
 };
 
 const UNKNOWN_ITEM_ID = "00000000-0000-0000-0000-00000000dead";
@@ -242,6 +248,20 @@ export function describeItemsRepositoryContract(
           expect((await listed(item.id))?.title).toBe("Contract item");
         },
       );
+
+      it("refuses an item the caller may not rename, and leaves its title", async ({
+        skip,
+      }) => {
+        const id = subject.notRenamableItemId;
+        if (!id) return skip();
+        const before = await listed(id);
+        const error = await subject.repository
+          .rename(id, "Not mine")
+          .catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(ItemActionError);
+        expect(error).toMatchObject({ code: "rename_not_allowed" });
+        expect((await listed(id))?.title).toBe(before?.title);
+      });
 
       it("refuses an item in Let go as not found", async () => {
         const item = await saveFresh();

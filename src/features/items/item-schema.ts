@@ -13,7 +13,14 @@ export const ITEM_KIND_LABEL: Record<(typeof ITEM_KINDS)[number], string> = {
 export const MAX_TITLE_LENGTH = 500;
 
 /** An item's title, as saved or renamed; the database trims and checks it too. */
-export const TitleSchema = z.string().trim().min(1).max(MAX_TITLE_LENGTH);
+export const TitleSchema = z
+  .string()
+  .trim()
+  .min(1, "Give it a title")
+  .max(
+    MAX_TITLE_LENGTH,
+    `Keep the title to ${MAX_TITLE_LENGTH} characters or fewer`,
+  );
 
 export const ItemStatusSchema = z.enum(["waiting", "in-progress", "let-go"]);
 export const LetGoReasonSchema = z.enum(["Released", "Finished", "Expired"]);

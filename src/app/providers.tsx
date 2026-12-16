@@ -87,7 +87,12 @@ export function AppProviders({
     }),
   );
   const [defaultItems] = useState(() =>
-    createInMemoryItemsRepository({ seed: emptyDemo ? undefined : DEMO_ITEMS }),
+    createInMemoryItemsRepository({
+      seed: emptyDemo ? undefined : DEMO_ITEMS,
+      // The demo reader is only a member of the spaces that say so.
+      ownsSpace: (id) =>
+        DEMO_SPACES.find((space) => space.id === id)?.role !== "member",
+    }),
   );
   const [defaultFeeds] = useState(() => createInMemoryFeedsRepository());
   const [defaultProfile] = useState(() =>

@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NewItemSchema } from "@/features/items/item-schema";
+import { TitleSchema, NewItemSchema } from "@/features/items/item-schema";
 import { DuplicateItemError } from "@/features/items/items-repository";
 import {
   ITEM_TIMER_DAYS,
@@ -110,11 +110,20 @@ function SaveForm({
   const radioName = useId();
   const noteId = useId();
   const noteField = useRef<HTMLTextAreaElement>(null);
+  const titleField = useRef<HTMLInputElement>(null);
+  const titleId = useId();
+  const titleErrorId = useId();
   const [link, setLink] = useState(defaultLink);
   const [picked, setPicked] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [noteOpen, setNoteOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The person's own title, kept only for the link it was typed against.
+  const [titleEdit, setTitleEdit] = useState<{
+    url: string;
+    text: string;
+  } | null>(null);
+  const [titleError, setTitleError] = useState<string | null>(null);
   const [saved, setSaved] = useState<Space | null>(null);
   // The note's text when the link saved but the note couldn't be added, so it can be copied.
   const [keptNote, setKeptNote] = useState<KeptNote | null>(null);
@@ -142,6 +151,10 @@ function SaveForm({
     guessed && sharedTitle && guessed.url === previewFromUrl(defaultLink)?.url
       ? { ...guessed, title: sharedTitle }
       : guessed;
+  const title =
+    titleEdit && preview?.url === titleEdit.url
+      ? titleEdit.text
+      : (preview?.title ?? "");
   const isDuplicate =
     !!preview &&
     !!current &&
@@ -160,10 +173,16 @@ function SaveForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!preview || !current || cantSave) return;
+    const checkedTitle = TitleSchema.safeParse(title);
+    if (!checkedTitle.success) {
+      setTitleError(checkedTitle.error.issues[0]?.message ?? "Check the title");
+      titleField.current?.focus();
+      return;
+    }
     const parsed = NewItemSchema.safeParse({
       spaceId: current.id,
       url: preview.url,
-      title: preview.title,
+      title: checkedTitle.data,
       source: preview.source,
       kind: preview.kind,
       meta: "",
@@ -214,6 +233,8 @@ function SaveForm({
           setNoteOpen(false);
           setKeptNote(null);
           setError(null);
+          setTitleEdit(null);
+          setTitleError(null);
         }}
       />
     );
@@ -232,12 +253,45 @@ function SaveForm({
           type="url"
           inputMode="url"
           value={link}
-          onChange={(e) => setLink(e.target.value)}
+          onChange={(e) => {
+            setLink(e.target.value);
+            // A new link brings a new guessed title, so an error about the old one is stale.
+            setTitleError(null);
+          }}
           placeholder="Paste a link from any platform"
           className={cn(FIELD, "h-11")}
         />
-        {preview && <PreviewCard preview={preview} />}
+        {preview && <PreviewCard preview={{ ...preview, title }} />}
       </div>
+
+      {preview && (
+        <div className="space-y-1.5">
+          <Label htmlFor={titleId} className="font-semibold">
+            Title
+          </Label>
+          <Input
+            ref={titleField}
+            id={titleId}
+            value={title}
+            onChange={(e) => {
+              setTitleEdit({ url: preview.url, text: e.target.value });
+              setTitleError(null);
+            }}
+            aria-invalid={titleError ? true : undefined}
+            aria-describedby={titleError ? titleErrorId : undefined}
+            className={cn(FIELD, "h-11")}
+          />
+          {titleError && (
+            <p
+              id={titleErrorId}
+              role="alert"
+              className="bg-accent mt-2.5 rounded-xl px-3.5 py-2.5 text-sm"
+            >
+              {titleError}
+            </p>
+          )}
+        </div>
+      )}
 
       <fieldset>
         <legend className="mb-1 text-sm font-semibold">Space</legend>

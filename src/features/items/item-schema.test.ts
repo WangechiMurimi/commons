@@ -1,4 +1,4 @@
-import { ItemSchema } from "./item-schema";
+import { ItemSchema, TitleSchema } from "./item-schema";
 import { testItem } from "./test-item";
 
 const valid = () =>
@@ -41,5 +41,24 @@ describe("ItemSchema url", () => {
     ["not a URL", "example.com/a"],
   ])("rejects %s", (_, url) => {
     expect(ItemSchema.safeParse({ ...valid(), url }).success).toBe(false);
+  });
+});
+
+describe("TitleSchema", () => {
+  it("trims the title", () => {
+    expect(TitleSchema.parse("  Otters  ")).toBe("Otters");
+  });
+
+  it("accepts 500 characters and refuses 501, in words a person can act on", () => {
+    expect(TitleSchema.safeParse("x".repeat(500)).success).toBe(true);
+    expect(
+      TitleSchema.safeParse("x".repeat(501)).error?.issues[0]?.message,
+    ).toBe("Keep the title to 500 characters or fewer");
+  });
+
+  it("refuses a blank title and says so", () => {
+    expect(TitleSchema.safeParse("   ").error?.issues[0]?.message).toBe(
+      "Give it a title",
+    );
   });
 });
