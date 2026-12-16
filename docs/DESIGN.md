@@ -48,14 +48,14 @@ What the design canvas specifies, where the build differs, and where the canvas 
 
 As of #116. Each row is resolved by the issue named, or records a deliberate change.
 
-| Area              | Build                                                        | Canvas                                                     | Issue |
-| ----------------- | ------------------------------------------------------------ | ---------------------------------------------------------- | ----- |
-| Phone in progress | The notes and in-progress panel opens below the deck         | A separate `MobileInProgress.dc.html` sheet over the space | #41   |
-| Phone deck        | Deck/Grid switch shown on phone too                          | No switch on phone                                         | #81   |
-| Settings          | Opens on Personal information; install and shortcut disabled | Opens on Send to Commons setup                             | #24   |
-| App frame         | The page fills the window; no backdrop or maximum width      | A rounded app frame on a grey backdrop                     | #116  |
-| Size              | Everything one step smaller (87.5% root font size)           | 16 px base                                                 | #116  |
-| Dark palette      | Muted forest with neutral whites; a darker light-mode rail   | No dark boards; rail `#29372e`                             | #116  |
+| Area              | Build                                                                                                           | Canvas                                                           | Issue     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------- |
+| Phone in progress | The notes and in-progress panel opens below the deck                                                            | A separate `MobileInProgress.dc.html` sheet over the space       | #41       |
+| Phone deck        | Deck/Grid switch shown on phone too                                                                             | No switch on phone                                               | #81       |
+| Settings          | Opens on Personal information; install and shortcut disabled; no RSS section, feeds are added on the Feeds page | Opens on Send to Commons setup; has an RSS subscriptions section | #24, #126 |
+| App frame         | The page fills the window; no backdrop or maximum width                                                         | A rounded app frame on a grey backdrop                           | #116      |
+| Size              | Everything one step smaller (87.5% root font size)                                                              | 16 px base                                                       | #116      |
+| Dark palette      | Muted forest with neutral whites; a darker light-mode rail                                                      | No dark boards; rail `#29372e`                                   | #116      |
 
 ## Canvas and PRD
 
