@@ -61,8 +61,24 @@ function LinkOut({ item, children }: { item: Item; children: ReactNode }) {
   );
 }
 
-// The player loads only after a tap, so opening an item contacts no provider. It has no
-// link out: that would send the reader back to the platform's feed (EMB-1).
+// A text link, not a button: beside the player a button would pull the reader back to the
+// platform's feed. It stays because a video whose owner blocks embedding can't play here,
+// and the sandbox stops the player's own "Watch on" link.
+function QuietLinkOut({ item }: { item: Item }) {
+  return (
+    <a
+      href={item.url}
+      target="_blank"
+      rel={LINK_OUT}
+      className="text-link decoration-link/40 hover:decoration-link focus-visible:outline-ring mt-1 block w-fit rounded-sm text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      Open on {item.source} <span aria-hidden="true">↗</span>
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
+
+// The player loads only after a tap, so opening an item contacts no provider.
 function Player({ item, embed }: { item: Item; embed: Embed }) {
   const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -196,6 +212,7 @@ export function OpenItem({
         <small className="text-muted-foreground text-sm">
           {kindMeta(item)}
         </small>
+        {!item.goneAt && embedFor(item.url) && <QuietLinkOut item={item} />}
         {stop && (
           <div className="bg-muted mt-2.5 rounded-lg p-2.5">
             <small className="text-label text-muted-foreground block uppercase">
