@@ -260,7 +260,7 @@ describe("LoginPage return path", () => {
     ["home for a foreign URL", { from: "//evil.example" }, "/"],
     ["home without a saved page", null, "/"],
   ])("asks Google to come back to %s", async (_, state, expected) => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const repository = createInMemoryAuthRepository({ accounts });
     const google = vi.spyOn(repository, "signInWithGoogle");
     renderLoginFrom(state, repository);
