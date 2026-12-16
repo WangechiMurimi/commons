@@ -4,6 +4,7 @@ import { embedFor } from "@/features/items/embed";
 import type { Embed } from "@/features/items/embed";
 import type { Item } from "@/features/items/item-schema";
 import { AddNote } from "@/features/space-notes/AddNote";
+import { LINK_CLASS } from "@/lib/link-class";
 import { cn } from "@/lib/utils";
 import { OUTLINE_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "./buttons";
 import { DaysLeft, GoneNotice, PlayMark } from "./ItemCard";
@@ -70,7 +71,7 @@ function QuietLinkOut({ item }: { item: Item }) {
       href={item.url}
       target="_blank"
       rel={LINK_OUT}
-      className="text-link decoration-link/40 hover:decoration-link focus-visible:outline-ring mt-1 block w-fit rounded-sm text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+      className={cn(LINK_CLASS, "mt-1 flex min-h-6 w-fit items-center text-sm")}
     >
       Open on {item.source} <span aria-hidden="true">↗</span>
       <span className="sr-only">(opens in a new tab)</span>
@@ -196,7 +197,8 @@ export function OpenItem({
       {/* Positioned so the note's + button can sit over the card's corner. */}
       <div className="relative flex flex-col gap-3.5">
         <article className="bg-card text-card-foreground border-line rounded-chip border p-5">
-          <div className="flex justify-between gap-2">
+          {/* Right padding keeps the days left clear of the note's + button on the corner. */}
+          <div className="flex justify-between gap-2 pr-6">
             <b>{item.source}</b>
             <DaysLeft item={item} />
           </div>
@@ -242,7 +244,7 @@ export function OpenItem({
       </div>
 
       {phase === "choice" && item.goneAt && (
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap justify-center gap-2.5">
           <button
             type="button"
             onClick={onRelease}
