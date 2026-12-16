@@ -720,3 +720,13 @@ describe("SpaceNotesPanel", () => {
     ).toBeVisible();
   });
 });
+
+describe("SpaceNotesPanel note field", () => {
+  it("invites writing in the field itself, with no second line under the heading", async () => {
+    setup();
+    expect(
+      await screen.findByPlaceholderText("A place to put things together"),
+    ).toBe(screen.getByRole("textbox", { name: "Space note" }));
+    expect(screen.queryByText(/a place to put things together/i)).toBeNull();
+  });
+});
