@@ -9,7 +9,8 @@ import { BOOK_CLUB_OWNER, DEMO_SPACE_IDS, TRAVEL_PARTNER } from "./demo-data";
  * account owns "Our travels" with Kamau in it, and is a member of Njeri's "Book club".
  * It acts as whoever the auth repository says is signed in. A space joined through an
  * invite link isn't added to the spaces list, so opening it shows "Space not found"
- * until the Supabase repositories are wired.
+ * until the Supabase repositories are wired. A space the account creates as shared
+ * is registered with the sharing world on the next call, with the account as owner.
  */
 export function createDemoSharingRepository({
   auth,
@@ -20,7 +21,7 @@ export function createDemoSharingRepository({
   spaces: SpacesRepository;
   accountEmail: string;
 }): SharingRepository {
-  const repository = createInMemorySharingWorld({
+  const world = createInMemorySharingWorld({
     seed: [
       {
         id: DEMO_SPACE_IDS.travels,
@@ -37,14 +38,22 @@ export function createDemoSharingRepository({
         memberEmails: [accountEmail],
       },
     ],
-  }).repositoryFor(async () => {
+  });
+  const repository = world.repositoryFor(async () => {
     const session = await auth.getSession();
     if (!session) throw new Error("Not signed in");
-    return {
+    const person = {
       id: session.userId,
       email: session.email,
       name: session.email.split("@")[0] ?? "Member",
     };
+    // The spaces repository gives a space made as shared its own id; the sharing world
+    // learns it here, so its invite controls work as they do against Supabase.
+    for (const space of await spaces.list()) {
+      if (space.shared && space.role === "owner")
+        world.ensureSharedSpace(person, space.name, space.id);
+    }
+    return person;
   });
 
   return {

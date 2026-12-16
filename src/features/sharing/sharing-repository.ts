@@ -139,6 +139,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface InMemorySharingWorld {
   /** Creates a space the person owns, as create_space does. */
   addSpace(owner: Person, name: string, kind: "personal" | "shared"): string;
+  /**
+   * Makes a shared space that was created elsewhere (a spaces repository with its own ids)
+   * known here, with the person as its owner. Does nothing when the space is already known,
+   * so a seeded space keeps its members.
+   */
+  ensureSharedSpace(owner: Person, name: string, id: string): void;
   repositoryFor(
     who: Person | (() => Person | Promise<Person>),
   ): SharingRepository;
@@ -400,6 +406,11 @@ export function createInMemorySharingWorld(
 
   return {
     addSpace: (owner, name, kind) => addSpace(owner, name, kind),
+    ensureSharedSpace(owner, name, id) {
+      // A seeded owner claims their space on first sight, so do that before looking.
+      remember(owner);
+      if (!spaces.has(id)) addSpace(owner, name, "shared", id);
+    },
     repositoryFor,
   };
 }
