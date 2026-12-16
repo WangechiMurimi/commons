@@ -37,8 +37,8 @@ export function createAppRepositories(
     sharingRepository: createSupabaseSharingRepository(client),
     spaceNotesRepository: createSupabaseSpaceNotesRepository(client),
     notificationsRepository: createSupabaseNotificationsRepository(client),
-    // The nav still doesn't link to Feeds: a saved feed brings in no posts until the
-    // refresh job (#64) runs.
+    // Feeds stay hidden while feedsEnabled is false (main.tsx), until the parser
+    // (#62) and the refresh job (#64) land.
     feedsRepository: createSupabaseFeedsRepository(client),
   };
 }

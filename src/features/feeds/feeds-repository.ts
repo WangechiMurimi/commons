@@ -19,10 +19,13 @@ export class FeedNotFoundError extends Error {
   }
 }
 
-/** A failure the server reported; `message` is safe to show the user. */
+/**
+ * A failure the server reported, including refusals a retry can't fix (such as
+ * a deleted space); `message` is safe to show the user.
+ */
 export class FeedsServerError extends Error {
   constructor() {
-    super("Couldn't reach your feeds. Try again.");
+    super("Couldn't save your feeds.");
     this.name = "FeedsServerError";
   }
 }
