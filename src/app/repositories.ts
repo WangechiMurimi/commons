@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createSupabaseFeedsRepository } from "@/features/feeds/supabase-feeds-repository";
+import type { FeedsRepository } from "@/features/feeds/feeds-repository";
 import { createSupabaseItemsRepository } from "@/features/items/supabase-items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { createSupabaseNotificationsRepository } from "@/features/notifications/supabase-notifications-repository";
@@ -16,6 +18,7 @@ export type AppRepositories = {
   sharingRepository?: SharingRepository;
   spaceNotesRepository?: SpaceNotesRepository;
   notificationsRepository?: NotificationsRepository;
+  feedsRepository?: FeedsRepository;
 };
 
 /**
@@ -34,5 +37,8 @@ export function createAppRepositories(
     sharingRepository: createSupabaseSharingRepository(client),
     spaceNotesRepository: createSupabaseSpaceNotesRepository(client),
     notificationsRepository: createSupabaseNotificationsRepository(client),
+    // The nav still doesn't link to Feeds: a saved feed brings in no posts until the
+    // refresh job (#64) runs.
+    feedsRepository: createSupabaseFeedsRepository(client),
   };
 }
