@@ -25,7 +25,9 @@ export interface AuthRepository {
   signInWithPassword(input: SignIn): Promise<Session>;
   /**
    * `returnTo` is the page to land on after Google sends the user back. Only a
-   * same-origin path is followed; anything else comes back home.
+   * same-origin path is followed; anything else comes back home. Only the
+   * Supabase repository uses it, since the in-memory one never leaves the page,
+   * so its redirect cases are unit-tested there rather than in the contract suite.
    */
   signInWithGoogle(returnTo?: string): Promise<Session>;
   /**

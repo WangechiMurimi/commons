@@ -14,6 +14,10 @@ describe("returnPath", () => {
     "\\/evil.example",
     "/\t/evil.example",
     "/\n/evil.example",
+    "/.//evil.example",
+    "/..//evil.example",
+    "/%2e//evil.example",
+    "/./\\evil.example",
     "https://evil.example/",
     "javascript:alert(1)",
     "settings",
@@ -50,15 +54,31 @@ describe("sameOriginPath", () => {
     "//evil.example",
     "/\\evil.example",
     "/\t/evil.example",
+    // The parser settles the origin before it removes dot segments, so these
+    // pass the origin check but would come out as "//evil.example".
+    "/.//evil.example",
+    "/..//evil.example",
+    "/%2e//evil.example",
+    "/./\\evil.example",
     "https://evil.example/",
     "https://commons.example.evil.example/",
     "javascript:alert(1)",
     "//[x",
+    // Valid as given, but its result "//[x" is not.
+    "/.//[x",
     "settings",
     "",
   ])("goes home for %j", (path) => {
     expect(sameOriginPath(path, ORIGIN)).toBe("/");
   });
+
+  // Encoded slashes and backslashes aren't decoded by the URL parser, so they stay literal path segments.
+  it.each(["/%2F%2Fevil.example", "/%5Cevil.example"])(
+    "keeps %j on the origin as a literal path",
+    (path) => {
+      expect(sameOriginPath(path, ORIGIN)).toBe(path);
+    },
+  );
 
   it("goes home for anything but a string", () => {
     expect(sameOriginPath(undefined, ORIGIN)).toBe("/");
