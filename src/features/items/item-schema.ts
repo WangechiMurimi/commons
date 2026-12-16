@@ -12,6 +12,9 @@ export const ITEM_KIND_LABEL: Record<(typeof ITEM_KINDS)[number], string> = {
 /** Matches the items.title check in the database. */
 export const MAX_TITLE_LENGTH = 500;
 
+/** An item's title, as saved or renamed; the database trims and checks it too. */
+export const TitleSchema = z.string().trim().min(1).max(MAX_TITLE_LENGTH);
+
 export const ItemStatusSchema = z.enum(["waiting", "in-progress", "let-go"]);
 export const LetGoReasonSchema = z.enum(["Released", "Finished", "Expired"]);
 
@@ -28,7 +31,7 @@ export const ItemSchema = z.object({
   id: z.guid(),
   spaceId: z.guid(),
   url: ItemUrlSchema,
-  title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
+  title: TitleSchema,
   source: z.string().trim().min(1),
   kind: z.enum(ITEM_KINDS),
   /** Length or size as the source gives it, such as "12 min" or "9 slides". */
