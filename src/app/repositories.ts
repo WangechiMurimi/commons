@@ -33,8 +33,8 @@ export function createAppRepositories(
     // Given here, AppProviders never builds the demo sharing repository (#145).
     sharingRepository: createSupabaseSharingRepository(client),
     spaceNotesRepository: createSupabaseSpaceNotesRepository(client),
-    // The nav still doesn't link to Feeds: a saved feed brings in no posts until the
-    // refresh job (#64) runs.
+    // Feeds stay hidden while feedsEnabled is false (main.tsx), until the parser
+    // (#62) and the refresh job (#64) land.
     feedsRepository: createSupabaseFeedsRepository(client),
   };
 }
