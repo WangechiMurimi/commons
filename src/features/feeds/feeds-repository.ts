@@ -19,6 +19,14 @@ export class FeedNotFoundError extends Error {
   }
 }
 
+/** A failure the server reported; `message` is safe to show the user. */
+export class FeedsServerError extends Error {
+  constructor() {
+    super("Couldn't reach your feeds. Try again.");
+    this.name = "FeedsServerError";
+  }
+}
+
 /**
  * Feeds the signed-in user has added (RSS-1). Everything here maps to the
  * `feeds` table; RLS limits its rows to the user, so no method filters by user.
