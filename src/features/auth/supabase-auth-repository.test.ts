@@ -282,9 +282,14 @@ describe("createSupabaseAuthRepository", () => {
       "//evil.example",
       "/\\evil.example",
       "/\t/evil.example",
+      "/.//evil.example",
+      "/..//evil.example",
+      "/%2e//evil.example",
+      "/./\\evil.example",
       "https://evil.example/",
       "javascript:alert(1)",
       "//[x",
+      "/.//[x",
       "settings",
     ])("comes back home rather than following %j", async (returnTo) => {
       await expect(
