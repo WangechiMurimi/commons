@@ -171,4 +171,4 @@ Lefthook runs Prettier and ESLint on staged files at commit time. Full conventio
 
 ## License
 
-No license has been chosen yet, so all rights are reserved by the authors.
+[MIT](LICENSE) © 2026 Wangechi Murimi and Collins Kibet.
