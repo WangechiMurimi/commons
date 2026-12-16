@@ -14,7 +14,8 @@ type RepositoryProp = Exclude<
 
 // A Record, so a repository prop added to AppProviders fails typecheck until it
 // is listed here, and fails the test below until Supabase supplies it or it is
-// marked as not backed by Supabase on purpose.
+// marked as not backed by Supabase on purpose. "supabase" means the repository
+// is wired, not that its page is shown: Feeds stay hidden behind feedsEnabled.
 const REPOSITORY_SOURCES: Record<
   RepositoryProp,
   "supabase" | "in-memory" | "local"
@@ -23,7 +24,7 @@ const REPOSITORY_SOURCES: Record<
   spaceNotesRepository: "supabase",
   itemsRepository: "supabase",
   sharingRepository: "supabase",
-  feedsRepository: "in-memory",
+  feedsRepository: "supabase",
   onboardingRepository: "local", // localStorage once a real account signs in
 };
 
@@ -64,6 +65,7 @@ describe("createAppRepositories", () => {
   it.each([
     ["spaces", "spacesRepository", "/rest/v1/spaces"],
     ["items", "itemsRepository", "/rest/v1/rpc/list_items"],
+    ["feeds", "feedsRepository", "/rest/v1/feeds"],
   ] as const)("reads %s from Supabase", async (_, key, path) => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => empty());
     const repositories = createAppRepositories(clientAnswering(fetch));
