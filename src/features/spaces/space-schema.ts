@@ -31,12 +31,16 @@ export const SpaceNameSchema = z
   .min(1, "Give the space a name")
   .max(60, "Keep the name to 60 characters or fewer");
 
+export const SpaceKindSchema = z.enum(["personal", "shared"]);
+
 export const NewSpaceSchema = z.object({
   name: SpaceNameSchema,
   colour: SpaceColourSchema,
+  kind: SpaceKindSchema.default("personal"),
 });
 
-export const SpaceSchema = NewSpaceSchema.extend({
+// A stored space says whether it is shared (`shared`), not which kind it was created as.
+export const SpaceSchema = NewSpaceSchema.omit({ kind: true }).extend({
   id: z.uuid(),
   createdAt: z.iso.datetime(),
   // Shared spaces are designed later on the canvas; until then this only groups the lists.
@@ -46,5 +50,7 @@ export const SpaceSchema = NewSpaceSchema.extend({
 });
 
 export type SpaceColour = z.infer<typeof SpaceColourSchema>;
-export type NewSpace = z.infer<typeof NewSpaceSchema>;
+export type SpaceKind = z.infer<typeof SpaceKindSchema>;
+// The input type: callers may leave `kind` out to get a personal space.
+export type NewSpace = z.input<typeof NewSpaceSchema>;
 export type Space = z.infer<typeof SpaceSchema>;

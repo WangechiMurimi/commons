@@ -50,12 +50,13 @@ export function createInMemorySpacesRepository(
       return [...spaces];
     },
     async create(input) {
-      const { name, colour } = NewSpaceSchema.parse(input);
+      const { name, colour, kind } = NewSpaceSchema.parse(input);
       const space: Space = {
         id: crypto.randomUUID(),
         name,
         colour,
         createdAt: now().toISOString(),
+        ...(kind === "shared" && { shared: true, role: "owner" }),
       };
       spaces.push(space);
       return space;
