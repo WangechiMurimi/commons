@@ -1,12 +1,12 @@
 import { QueryClient } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AppProviders } from "@/app/providers";
 import { createInMemoryAuthRepository } from "./auth-repository";
 import type { AuthRepository } from "./auth-repository";
 import { ForgotPasswordPage } from "./ForgotPasswordPage";
+import { setupUser } from "@/test/user";
 
 const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
 const SENT =
@@ -52,7 +52,7 @@ describe("ForgotPasswordPage", () => {
     ["a known account", "reader@commons.test"],
     ["an unknown email", "nobody@commons.test"],
   ])("gives the same confirmation for %s", async (_, email) => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderForgot();
     await submit(user, email);
     expect(await screen.findByRole("status")).toHaveTextContent(SENT);
@@ -60,7 +60,7 @@ describe("ForgotPasswordPage", () => {
   });
 
   it("asks for a valid email before sending", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const requestPasswordReset = vi.fn(() => Promise.resolve());
     renderForgot({ ...createInMemoryAuthRepository(), requestPasswordReset });
     await submit(user, "not-an-email");
@@ -72,7 +72,7 @@ describe("ForgotPasswordPage", () => {
   });
 
   it("requires an email", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderForgot();
     await submit(user, "");
     expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
@@ -81,7 +81,7 @@ describe("ForgotPasswordPage", () => {
   });
 
   it("shows a generic error when sending fails", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderForgot({
       ...createInMemoryAuthRepository(),
       requestPasswordReset: () => Promise.reject(new Error("rate limited")),
@@ -94,7 +94,7 @@ describe("ForgotPasswordPage", () => {
   });
 
   it("disables the button and marks the form busy while sending", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     let resolve: () => void = () => {};
     renderForgot({
       ...createInMemoryAuthRepository(),
@@ -114,7 +114,7 @@ describe("ForgotPasswordPage", () => {
   });
 
   it("links back to sign in", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderForgot();
     await user.click(screen.getByRole("link", { name: "Back to sign in" }));
     expect(screen.getByText("Sign in page")).toBeInTheDocument();

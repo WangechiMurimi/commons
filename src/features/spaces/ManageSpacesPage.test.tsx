@@ -1,6 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { AppProviders } from "@/app/providers";
 import { ManageSpacesPage } from "./ManageSpacesPage";
@@ -11,6 +10,7 @@ import { renderAt } from "@/test/render-app";
 import { createInMemorySpacesRepository } from "./spaces-repository";
 import type { SpacesRepository } from "./spaces-repository";
 import type { Space } from "./space-schema";
+import { setupUser } from "@/test/user";
 
 const DESIGN: Space = {
   id: "3f0c9a52-7d1e-4b8a-9c2f-1a2b3c4d5e6f",
@@ -60,7 +60,7 @@ function renderPage(
       </MemoryRouter>
     </AppProviders>,
   );
-  return userEvent.setup();
+  return setupUser();
 }
 
 function spaceList() {

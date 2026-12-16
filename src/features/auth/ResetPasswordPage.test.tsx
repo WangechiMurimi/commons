@@ -1,6 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AppProviders } from "@/app/providers";
@@ -10,6 +9,7 @@ import {
 } from "./auth-repository";
 import type { AuthRepository } from "./auth-repository";
 import { ResetPasswordPage } from "./ResetPasswordPage";
+import { setupUser } from "@/test/user";
 
 const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
 
@@ -61,7 +61,7 @@ describe("ResetPasswordPage", () => {
   });
 
   it("updates the password and goes home", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const repository = signedIn();
     renderReset(repository);
     await submit(user, "a-new-password");
@@ -76,7 +76,7 @@ describe("ResetPasswordPage", () => {
   });
 
   it("explains a short password and keeps focus on it", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const updatePassword = vi.fn(() => Promise.resolve());
     renderReset({ ...signedIn(), updatePassword });
     await submit(user, "short");
@@ -128,7 +128,7 @@ describe("ResetPasswordPage", () => {
   });
 
   it("requires a password", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderReset();
     await submit(user, "");
     expect(screen.getByLabelText("New password")).toHaveAccessibleDescription(
@@ -137,7 +137,7 @@ describe("ResetPasswordPage", () => {
   });
 
   it("shows a generic error and a way to ask again when the update fails", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderReset({
       ...signedIn(),
       updatePassword: () => Promise.reject(new Error("expired")),
@@ -151,7 +151,7 @@ describe("ResetPasswordPage", () => {
   });
 
   it("asks for a different password when the new one is the current one", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderReset();
     await submit(user, "correct-horse");
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -161,7 +161,7 @@ describe("ResetPasswordPage", () => {
   });
 
   it("asks for another password when the new one is too easy to guess", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderReset({
       ...signedIn(),
       updatePassword: () => Promise.reject(new Error(WEAK_PASSWORD_ERROR)),
@@ -173,7 +173,7 @@ describe("ResetPasswordPage", () => {
   });
 
   it("disables the button and marks the form busy while updating", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     let resolve: () => void = () => {};
     renderReset({
       ...signedIn(),

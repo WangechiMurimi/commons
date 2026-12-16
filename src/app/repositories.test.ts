@@ -107,4 +107,27 @@ describe("createAppRepositories", () => {
     const repositories = createAppRepositories(clientAnswering(vi.fn()));
     expect(Object.keys(repositories).sort()).toEqual(fromSupabase.sort());
   });
+
+  it("reads notification switches from the user's Supabase profile", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () =>
+        new Response(
+          JSON.stringify([
+            {
+              notify_expiring: true,
+              notify_shelf: false,
+              notify_let_go: false,
+            },
+          ]),
+          { headers: { "content-type": "application/json" } },
+        ),
+    );
+    const { notificationsRepository } = createAppRepositories(
+      clientAnswering(fetch),
+    );
+    await expect(notificationsRepository?.get()).resolves.toMatchObject({
+      expiring: true,
+    });
+    expect(String(fetch.mock.calls[0]?.[0])).toContain("/rest/v1/profiles");
+  });
 });

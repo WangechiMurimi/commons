@@ -3,6 +3,8 @@ import { createSupabaseFeedsRepository } from "@/features/feeds/supabase-feeds-r
 import type { FeedsRepository } from "@/features/feeds/feeds-repository";
 import { createSupabaseItemsRepository } from "@/features/items/supabase-items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
+import { createSupabaseNotificationsRepository } from "@/features/notifications/supabase-notifications-repository";
+import type { NotificationsRepository } from "@/features/notifications/notifications-repository";
 import { createSupabaseSharingRepository } from "@/features/sharing/supabase-sharing-repository";
 import type { SharingRepository } from "@/features/sharing/sharing-repository";
 import { createSupabaseSpaceNotesRepository } from "@/features/space-notes/supabase-space-notes-repository";

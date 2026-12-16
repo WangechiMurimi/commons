@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -20,6 +20,15 @@ import { ThemeSchema, useTheme } from "@/features/shell/theme";
 import type { Theme } from "@/features/shell/theme";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
+import {
+  getPushPermission,
+  requestPushPermission,
+} from "@/features/notifications/push-permission";
+import type { PushPermission } from "@/features/notifications/push-permission";
+import {
+  useNotificationPrefs,
+  useUpdateNotificationPrefs,
+} from "@/features/notifications/use-notifications";
 import { NOT_AVAILABLE, PILL } from "./shared";
 import { Switch } from "./Switch";
 
@@ -52,7 +61,7 @@ const NOTIFICATIONS = [
     hint: "When something has sat half-finished for a while",
   },
   {
-    id: "letgo",
+    id: "letGo",
     label: "Leaving Let go",
     hint: "Before an item is gone for good",
   },
@@ -383,49 +392,140 @@ function NotYet({ id, label }: { id: string; label: string }) {
   );
 }
 
+const PUSH_MESSAGES: Record<PushPermission, string> = {
+  granted: "Allowed on this device.",
+  default: "Not allowed yet. Your browser will ask first.",
+  denied:
+    "Notifications are blocked in your browser settings. Allow them for Commons there, then come back.",
+  unsupported:
+    "This browser can't send push notifications. On iPhone and iPad, add Commons to your home screen first.",
+};
+
+function usePushPermission() {
+  const [permission, setPermission] = useState(getPushPermission);
+
+  // The denied message sends people to browser settings and back, so look again
+  // when they return.
+  useEffect(() => {
+    const refresh = () => setPermission(getPushPermission());
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
+  return [
+    permission,
+    async () => setPermission(await requestPushPermission()),
+  ] as const;
+}
+
 function NotificationsSection() {
-  const [allowed, setAllowed] = useState(false);
-  const [on, setOn] = useState<Record<NotificationId, boolean>>({
-    expiring: true,
-    shelf: false,
-    letgo: false,
-  });
+  const prefs = useNotificationPrefs();
+  const update = useUpdateNotificationPrefs();
+  const [permission, allowPush] = usePushPermission();
+  const [pending, setPending] = useState<ReadonlySet<NotificationId>>(
+    () => new Set(),
+  );
+  const statusId = useId();
+  const granted = permission === "granted";
+  const reachable = granted || permission === "default";
+
+  // Browser permission covers all push, so turning anything on asks once.
+  async function handleSwitch(id: NotificationId, checked: boolean) {
+    setPending((current) => new Set(current).add(id));
+    if (checked && permission === "default") void allowPush();
+    try {
+      await update.mutateAsync({ [id]: checked });
+    } catch {
+      // update.isError carries the failure to the alert below.
+    } finally {
+      setPending((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
 
   return (
     <div>
       <Button
         type="button"
-        variant={allowed ? "secondary" : "default"}
-        onClick={() => setAllowed(true)}
+        variant={granted ? "secondary" : "default"}
+        disabled={permission !== "default"}
+        aria-describedby={permission === "default" ? undefined : statusId}
+        onClick={() => void allowPush()}
         className={PILL}
       >
-        {allowed
+        {granted
           ? "Notifications allowed on this device"
           : "Allow notifications on this device"}
       </Button>
-      <ul role="list" className="mt-4 max-w-xl">
-        {NOTIFICATIONS.map(({ id, label, hint }) => (
-          <li
-            key={id}
-            className="border-line flex items-center justify-between gap-3.5 border-b py-3"
-          >
-            <span>
-              <span className="block font-semibold">{label}</span>
-              <span id={`hint-${id}`} className="text-muted-foreground text-sm">
-                {hint}
-              </span>
-            </span>
-            <Switch
-              label={label}
-              describedBy={`hint-${id}`}
-              checked={on[id]}
-              onCheckedChange={(checked) =>
-                setOn((current) => ({ ...current, [id]: checked }))
-              }
-            />
-          </li>
-        ))}
-      </ul>
+      <p
+        id={statusId}
+        role="status"
+        aria-label="Push permission"
+        className="text-muted-foreground mt-2 max-w-xl text-sm"
+      >
+        {PUSH_MESSAGES[permission]}
+      </p>
+      {prefs.isPending && (
+        <p
+          role="status"
+          aria-label="Loading notification settings"
+          className="text-muted-foreground mt-4 text-sm"
+        >
+          Loading…
+        </p>
+      )}
+      {prefs.isError && (
+        <p role="alert" className="text-destructive mt-4 text-sm">
+          Couldn&apos;t load your notification settings.
+        </p>
+      )}
+      {update.isError && (
+        <p role="alert" className="text-destructive mt-4 text-sm">
+          Couldn&apos;t save that change. Please try again.
+        </p>
+      )}
+      {prefs.data && (
+        <>
+          {!reachable && (
+            <p role="note" className="mt-4 max-w-xl text-sm">
+              Alerts won&apos;t reach this device while notifications are
+              unavailable here. Your choices below are still saved.
+            </p>
+          )}
+          <ul role="list" className="mt-4 max-w-xl">
+            {NOTIFICATIONS.map(({ id, label, hint }) => (
+              <li
+                key={id}
+                className="border-line flex items-center justify-between gap-3.5 border-b py-3"
+              >
+                <span>
+                  <span className="block font-semibold">{label}</span>
+                  <span
+                    id={`hint-${id}`}
+                    className="text-muted-foreground text-sm"
+                  >
+                    {hint}
+                  </span>
+                </span>
+                <Switch
+                  label={label}
+                  describedBy={`hint-${id}`}
+                  checked={prefs.data[id]}
+                  busy={pending.has(id)}
+                  onCheckedChange={(checked) => void handleSwitch(id, checked)}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

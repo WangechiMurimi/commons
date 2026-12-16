@@ -1,6 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { UserEvent } from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AppProviders } from "@/app/providers";
@@ -8,6 +7,7 @@ import { createInMemoryAuthRepository } from "./auth-repository";
 import type { AuthRepository } from "./auth-repository";
 import type { Session } from "./auth-schema";
 import { SignUpPage } from "./SignUpPage";
+import { fillIn, setupUser } from "@/test/user";
 
 const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
 
@@ -35,8 +35,8 @@ async function fillAndSubmit(
   email = "new@commons.test",
   password = "correct-horse",
 ) {
-  if (email) await user.type(screen.getByLabelText("Email"), email);
-  if (password) await user.type(screen.getByLabelText("Password"), password);
+  if (email) await fillIn(user, screen.getByLabelText("Email"), email);
+  if (password) await fillIn(user, screen.getByLabelText("Password"), password);
   await user.click(screen.getByRole("button", { name: "Create account" }));
 }
 
@@ -57,7 +57,7 @@ describe("SignUpPage", () => {
   });
 
   it("creates an account and goes home", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const repository = createInMemoryAuthRepository({ accounts });
     renderSignUp(repository);
     await fillAndSubmit(user);
@@ -68,7 +68,7 @@ describe("SignUpPage", () => {
   });
 
   it("shows field errors and focuses the first invalid field", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderSignUp();
     await fillAndSubmit(user, "not-an-email", "short");
     expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
@@ -82,7 +82,7 @@ describe("SignUpPage", () => {
 
   it("asks the user to check their email when the address can't be signed up directly", async () => {
     // A taken email resolves null; the page must say nothing that confirms the account exists.
-    const user = userEvent.setup();
+    const user = setupUser();
     renderSignUp();
     await fillAndSubmit(user, "reader@commons.test");
     expect(await screen.findByRole("status")).toHaveTextContent(
@@ -93,7 +93,7 @@ describe("SignUpPage", () => {
   });
 
   it("shows a generic error when sign-up fails", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderSignUp({
       ...createInMemoryAuthRepository(),
       signUp: () => Promise.reject(new Error("network down")),
@@ -105,7 +105,7 @@ describe("SignUpPage", () => {
   });
 
   it("disables the button and marks the form busy while creating", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     let resolve: (session: Session | null) => void = () => {};
     renderSignUp({
       ...createInMemoryAuthRepository(),
@@ -127,7 +127,7 @@ describe("SignUpPage", () => {
   });
 
   it("links back to sign in", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderSignUp();
     await user.click(screen.getByRole("link", { name: "Sign in" }));
     expect(screen.getByText("Sign in page")).toBeInTheDocument();
