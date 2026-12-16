@@ -20,7 +20,8 @@ function setup(onAdd = vi.fn().mockResolvedValue(undefined)) {
   return { onAdd, user: setupUser() };
 }
 
-const toggle = () => screen.getByRole("button", { name: "Add a note" });
+const toggle = () =>
+  screen.getByRole("button", { name: "Add a note to the space note" });
 
 describe("AddNote", () => {
   it("hides the editor behind a button, and opening it moves focus to the text box", async () => {

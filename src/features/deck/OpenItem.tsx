@@ -193,35 +193,53 @@ export function OpenItem({
         <span aria-hidden="true">← </span>Back to the deck
       </button>
 
-      <article className="bg-card text-card-foreground border-line rounded-chip border p-5">
-        <div className="flex justify-between gap-2">
-          <b>{item.source}</b>
-          <DaysLeft item={item} />
-        </div>
-        <div
-          className={cn(
-            "my-3 flex flex-col items-center justify-center gap-3.5 rounded-xl p-5",
-            STAGE_CLASS[item.kind],
-          )}
-        >
-          <Stage item={item} />
-        </div>
-        <h2 className="font-heading text-title mt-1.5 mb-1 font-normal">
-          {item.title}
-        </h2>
-        <small className="text-muted-foreground text-sm">
-          {kindMeta(item)}
-        </small>
-        {!item.goneAt && embedFor(item.url) && <QuietLinkOut item={item} />}
-        {stop && (
-          <div className="bg-muted mt-2.5 rounded-lg p-2.5">
-            <small className="text-label text-muted-foreground block uppercase">
-              Where I stopped
-            </small>
-            {stop}
+      {/* Positioned so the note's + button can sit over the card's corner. */}
+      <div className="relative flex flex-col gap-3.5">
+        <article className="bg-card text-card-foreground border-line rounded-chip border p-5">
+          <div className="flex justify-between gap-2">
+            <b>{item.source}</b>
+            <DaysLeft item={item} />
           </div>
+          <div
+            className={cn(
+              "my-3 flex flex-col items-center justify-center gap-3.5 rounded-xl p-5",
+              STAGE_CLASS[item.kind],
+            )}
+          >
+            <Stage item={item} />
+          </div>
+          <h2 className="font-heading text-title mt-1.5 mb-1 font-normal">
+            {item.title}
+          </h2>
+          <small className="text-muted-foreground text-sm">
+            {kindMeta(item)}
+          </small>
+          {!item.goneAt && embedFor(item.url) && <QuietLinkOut item={item} />}
+          {stop && (
+            <div className="bg-muted mt-2.5 rounded-lg p-2.5">
+              <small className="text-label text-muted-foreground block uppercase">
+                Where I stopped
+              </small>
+              {stop}
+            </div>
+          )}
+        </article>
+        {phase !== "note" && (
+          <AddNote
+            spaceName={spaceName}
+            draft={noteDraft}
+            onDraftChange={setNoteDraft}
+            onAdd={async (text) => {
+              setEditorSending(true);
+              try {
+                await onAddToNote(text);
+              } finally {
+                setEditorSending(false);
+              }
+            }}
+          />
         )}
-      </article>
+      </div>
 
       {phase === "choice" && item.goneAt && (
         <div className="flex flex-wrap gap-2.5">
@@ -259,22 +277,6 @@ export function OpenItem({
             Finished
           </button>
         </div>
-      )}
-
-      {phase !== "note" && (
-        <AddNote
-          spaceName={spaceName}
-          draft={noteDraft}
-          onDraftChange={setNoteDraft}
-          onAdd={async (text) => {
-            setEditorSending(true);
-            try {
-              await onAddToNote(text);
-            } finally {
-              setEditorSending(false);
-            }
-          }}
-        />
       )}
 
       {phase === "stop" && (

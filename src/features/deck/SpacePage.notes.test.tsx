@@ -60,7 +60,9 @@ describe("a note added from a card", () => {
     await screen.findByRole("heading", { level: 2, name: TITLE });
     await user.click(within(main()).getByRole("button", { name: "Open now" }));
     await user.click(
-      within(main()).getByRole("button", { name: "Add a note" }),
+      within(main()).getByRole("button", {
+        name: "Add a note to the space note",
+      }),
     );
     await user.type(
       within(main()).getByRole("textbox", {
@@ -166,7 +168,9 @@ describe("a note added from a card", () => {
     it("names the writer in the header of a note added from the open card", async () => {
       const user = await openTravels();
       await user.click(
-        within(main()).getByRole("button", { name: "Add a note" }),
+        within(main()).getByRole("button", {
+          name: "Add a note to the space note",
+        }),
       );
       await user.type(
         within(main()).getByRole("textbox", { name: /^Note for the/ }),
