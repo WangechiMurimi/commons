@@ -46,11 +46,11 @@ export interface AuthRepository {
    */
   updatePassword(password: string): Promise<void>;
   /**
-   * Asks to change the signed-in user's email. The address changes only once the
-   * user confirms from their inbox (Supabase's secure email change), so the
-   * session keeps the current one until then. Validates with EmailSchema (throws
-   * ZodError). Resolves the same way when the address belongs to another account,
-   * which keeps its own. Throws SAME_EMAIL_ERROR for the current address and
+   * Asks to change the signed-in user's email. With Supabase's secure email
+   * change, links go to both the current and the new address, and the address
+   * changes only once both are followed, so the session keeps the current one
+   * until then. Validates with EmailSchema (throws ZodError). Resolves the same
+   * way when the address belongs to another account, which keeps its own. Throws SAME_EMAIL_ERROR for the current address and
    * UPDATE_EMAIL_ERROR for anything else, such as no one being signed in.
    */
   updateEmail(email: string): Promise<void>;
@@ -156,8 +156,8 @@ export function createInMemoryAuthRepository(
       if (session.email.toLowerCase() === next.toLowerCase()) {
         throw new Error(SAME_EMAIL_ERROR);
       }
-      // Nothing more: there is no inbox here to confirm from, so the change
-      // stays pending, as it would on Supabase until the link is followed.
+      // Nothing more: there are no inboxes here to confirm from, so the change
+      // stays pending, as it would on Supabase until both links are followed.
     },
     async isRecovering() {
       return recovering;
