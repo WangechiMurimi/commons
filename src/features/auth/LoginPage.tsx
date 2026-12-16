@@ -4,7 +4,8 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/lib/use-page-title";
 import { GENERIC_SIGN_IN_ERROR } from "./auth-repository";
-import { AUTH_LINK_CLASS, AuthField, AuthLayout } from "./AuthLayout";
+import { LINK_CLASS } from "@/lib/link-class";
+import { AuthField, AuthLayout } from "./AuthLayout";
 import { SignInSchema, credentialErrors } from "./auth-schema";
 import type { CredentialErrors } from "./auth-schema";
 import { returnPath } from "./return-path";
@@ -66,10 +67,7 @@ export function LoginPage() {
           id="login-password"
           label="Password"
           footer={
-            <Link
-              to="/forgot-password"
-              className={`${AUTH_LINK_CLASS} text-sm`}
-            >
+            <Link to="/forgot-password" className={`${LINK_CLASS} text-sm`}>
               Forgot password?
             </Link>
           }
@@ -124,7 +122,7 @@ export function LoginPage() {
       <p className="text-muted-foreground text-sm">
         New here?{" "}
         {/* Carries the guard's return path, so a new account lands where sign-in would. */}
-        <Link to="/signup" state={location.state} className={AUTH_LINK_CLASS}>
+        <Link to="/signup" state={location.state} className={LINK_CLASS}>
           Create an account
         </Link>
       </p>

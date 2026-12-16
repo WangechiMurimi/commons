@@ -3,7 +3,8 @@ import type { FormEvent } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/lib/use-page-title";
-import { AUTH_LINK_CLASS, AuthField, AuthLayout } from "./AuthLayout";
+import { LINK_CLASS } from "@/lib/link-class";
+import { AuthField, AuthLayout } from "./AuthLayout";
 import { EmailSchema } from "./auth-schema";
 import { useRequestPasswordReset } from "./use-auth";
 
@@ -73,7 +74,7 @@ export function ForgotPasswordPage() {
       </form>
 
       <p className="text-muted-foreground text-sm">
-        <Link to="/login" className={AUTH_LINK_CLASS}>
+        <Link to="/login" className={LINK_CLASS}>
           Back to sign in
         </Link>
       </p>
