@@ -184,3 +184,25 @@ describe("OpenItem on a gone item", () => {
     expect(screen.getByRole("button", { name: "Release" })).toBeVisible();
   });
 });
+
+// A link out beside the player would send the reader back to the platform's feed (#188).
+describe("OpenItem with a player has no link out", () => {
+  it.each(SAMPLES)(
+    "for %s, before and after Play",
+    async (_, provider, kind, url) => {
+      renderOpen(
+        testItem("p", { kind, title: "A sample", source: provider, url }),
+      );
+      expect(screen.queryByRole("link", { name: /open on/i })).toBeNull();
+
+      await userEvent.click(
+        screen.getByRole("button", {
+          name: new RegExp(`play here through ${provider}`, "i"),
+        }),
+      );
+
+      expect(screen.getByTitle(`A sample (${provider} player)`)).toBeVisible();
+      expect(screen.queryByRole("link", { name: /open on/i })).toBeNull();
+    },
+  );
+});
