@@ -33,19 +33,19 @@ A Vite + React SPA for curated, finite content consumption: a unified reader, in
 
 ## Commands
 
-| Task                   | Command                                                         |
-| ---------------------- | --------------------------------------------------------------- |
-| Dev server             | `pnpm dev`                                                      |
-| Unit + component tests | `pnpm test` (`pnpm test:watch`)                                 |
-| E2E + accessibility    | `pnpm e2e` (first run: `pnpm exec playwright install chromium`) |
-| Lint / types / format  | `pnpm lint` · `pnpm typecheck` · `pnpm format:check`            |
-| Build                  | `pnpm build`                                                    |
-| Local Supabase         | `supabase start` · `supabase stop` (needs Docker)               |
-| Reset DB + seed        | `supabase db reset`                                             |
-| Database tests         | `supabase test db` (local Supabase must be running)             |
-| Edge Functions         | `supabase functions serve` (local Supabase must be running)     |
+| Task                   | Command                                                             |
+| ---------------------- | ------------------------------------------------------------------- |
+| Dev server             | `pnpm dev`                                                          |
+| Unit + component tests | `pnpm test` (`pnpm test:watch`; `pnpm test:coverage` as CI runs it) |
+| E2E + accessibility    | `pnpm e2e` (first run: `pnpm exec playwright install chromium`)     |
+| Lint / types / format  | `pnpm lint` · `pnpm typecheck` · `pnpm format:check`                |
+| Build                  | `pnpm build`                                                        |
+| Local Supabase         | `supabase start` · `supabase stop` (needs Docker)                   |
+| Reset DB + seed        | `supabase db reset`                                                 |
+| Database tests         | `supabase test db` (local Supabase must be running)                 |
+| Edge Functions         | `supabase functions serve` (local Supabase must be running)         |
 
-**Done means** `pnpm typecheck && pnpm lint && pnpm test` passes, plus `pnpm e2e` when routes or pages change, and `supabase test db` when `supabase/` changes. CI runs all of these on every PR. Lefthook runs Prettier and ESLint on staged files at commit time.
+**Done means** `pnpm typecheck && pnpm lint && pnpm test` passes, plus `pnpm e2e` when routes or pages change, and `supabase test db` when `supabase/` changes. CI runs all of these on every PR. Lefthook runs Prettier, ESLint and Gitleaks on staged files at commit time; install Gitleaks first (`winget install Gitleaks.Gitleaks` or `brew install gitleaks`), or commits fail.
 
 **Done also means**, for security:
 
@@ -57,18 +57,18 @@ A Vite + React SPA for curated, finite content consumption: a unified reader, in
 
 ## Stack
 
-| Layer      | Choice                                                            |
-| ---------- | ----------------------------------------------------------------- |
-| Runtime    | Node 26 (`.nvmrc`), pnpm pinned via `packageManager`              |
-| Language   | TypeScript strict + `noUncheckedIndexedAccess`                    |
-| UI         | React, React Router, Vite                                         |
-| Styling    | Tailwind v4 with `@theme` tokens; shadcn/ui (Radix)               |
-| Data       | TanStack Query over a feature repository (in-memory and Supabase) |
-| Database   | Supabase Postgres with RLS; Supabase Auth (ADR 0001, 0003, 0015)  |
-| Validation | Zod                                                               |
-| Tests      | Vitest, Testing Library, Playwright, axe, pgTAP                   |
-| Server     | Supabase Edge Functions (Deno), ADR 0014                          |
-| Hosting    | Netlify                                                           |
+| Layer      | Choice                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------- |
+| Runtime    | Node 26 (`.nvmrc`), pnpm pinned via `packageManager`; Gitleaks for the pre-commit hook |
+| Language   | TypeScript strict + `noUncheckedIndexedAccess`                                         |
+| UI         | React, React Router, Vite                                                              |
+| Styling    | Tailwind v4 with `@theme` tokens; shadcn/ui (Radix)                                    |
+| Data       | TanStack Query over a feature repository (in-memory and Supabase)                      |
+| Database   | Supabase Postgres with RLS; Supabase Auth (ADR 0001, 0003, 0015)                       |
+| Validation | Zod                                                                                    |
+| Tests      | Vitest, Testing Library, Playwright, axe, pgTAP                                        |
+| Server     | Supabase Edge Functions (Deno), ADR 0014                                               |
+| Hosting    | Netlify                                                                                |
 
 ### Planned (not installed)
 
