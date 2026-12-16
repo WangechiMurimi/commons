@@ -61,7 +61,8 @@ function LinkOut({ item, children }: { item: Item; children: ReactNode }) {
   );
 }
 
-// The player loads only after a tap, so opening an item contacts no provider.
+// The player loads only after a tap, so opening an item contacts no provider. It has no
+// link out: that would send the reader back to the platform's feed (EMB-1).
 function Player({ item, embed }: { item: Item; embed: Embed }) {
   const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -71,32 +72,26 @@ function Player({ item, embed }: { item: Item; embed: Embed }) {
   }, [playing]);
   if (playing)
     return (
-      <>
-        <iframe
-          ref={frame}
-          src={embed.src}
-          title={`${item.title} (${embed.provider} player)`}
-          sandbox={SANDBOX}
-          allow="autoplay; encrypted-media; fullscreen"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-          className={cn("bg-card w-full rounded-lg", FRAME_SHAPE[embed.shape])}
-        />
-        <LinkOut item={item}>Open on {item.source}</LinkOut>
-      </>
+      <iframe
+        ref={frame}
+        src={embed.src}
+        title={`${item.title} (${embed.provider} player)`}
+        sandbox={SANDBOX}
+        allow="autoplay; encrypted-media; fullscreen"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allowFullScreen
+        className={cn("bg-card w-full rounded-lg", FRAME_SHAPE[embed.shape])}
+      />
     );
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setPlaying(true)}
-        className={cn(PRIMARY_BUTTON, "gap-3")}
-      >
-        <PlayMark className="size-8" />
-        Play here through {embed.provider}
-      </button>
-      <LinkOut item={item}>Open on {item.source}</LinkOut>
-    </>
+    <button
+      type="button"
+      onClick={() => setPlaying(true)}
+      className={cn(PRIMARY_BUTTON, "gap-3")}
+    >
+      <PlayMark className="size-8" />
+      Play here through {embed.provider}
+    </button>
   );
 }
 

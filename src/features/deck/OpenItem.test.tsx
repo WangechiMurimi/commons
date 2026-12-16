@@ -74,14 +74,6 @@ describe("OpenItem embeds", () => {
     );
   });
 
-  it("keeps a link out beside the player", async () => {
-    renderOpen({ item: YOUTUBE });
-    const link = screen.getByRole("link", { name: /open on youtube/i });
-    expect(link).toHaveAttribute("href", YOUTUBE.url);
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    expect(link).toHaveAttribute("target", "_blank");
-  });
-
   it("plays a TikTok in a portrait frame, a Spotify episode in a short one", async () => {
     const tiktok = testItem("tk", {
       kind: "video",
