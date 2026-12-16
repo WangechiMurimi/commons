@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Bookmarklet } from "@/features/capture/Bookmarklet";
@@ -13,7 +13,6 @@ import {
   SWAP_BONUS_DAYS,
 } from "@/features/items/rules";
 import { useSignOut } from "@/features/auth/use-auth";
-import { useFeedsEnabled } from "@/features/feeds/feeds-enabled";
 import { useItems } from "@/features/items/use-items";
 import { personalSlotsUsed } from "@/features/spaces/space-counts";
 import { useSpaces } from "@/features/spaces/use-spaces";
@@ -21,8 +20,6 @@ import { ThemeSchema, useTheme } from "@/features/shell/theme";
 import type { Theme } from "@/features/shell/theme";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
-import { FEED_CAP, FeedUrlSchema, feedName } from "./feeds";
-import type { Feed } from "./feeds";
 import { NOT_AVAILABLE, PILL } from "./shared";
 import { Switch } from "./Switch";
 
@@ -37,7 +34,6 @@ const SECTIONS = [
   ["appearance", "Appearance"],
   ["send", "Send to Commons setup"],
   ["notif", "Notifications"],
-  ["rss", "RSS subscriptions"],
   ["capacity", "Capacity and retention"],
   ["privacy", "Privacy and account"],
 ] as const;
@@ -85,14 +81,12 @@ const FOCUS =
 
 export function SettingsPage() {
   usePageTitle("Profile and settings");
-  const feedsEnabled = useFeedsEnabled();
-  const sections = SECTIONS.filter(([id]) => feedsEnabled || id !== "rss");
   const [section, setSection] = useState<SectionId>("personal");
   const [name, setName] = useState("Reader");
   const [coverIndex, setCoverIndex] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
   const sectionTitle =
-    sections.find(([id]) => id === section)?.[1] ?? SECTIONS[0][1];
+    SECTIONS.find(([id]) => id === section)?.[1] ?? SECTIONS[0][1];
 
   return (
     <div className="space-y-5">
@@ -110,7 +104,7 @@ export function SettingsPage() {
             aria-label="Settings"
             className="bg-card shadow-card rounded-panel p-2"
           >
-            {sections.map(([id, label]) => (
+            {SECTIONS.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -150,7 +144,6 @@ export function SettingsPage() {
           {section === "appearance" && <AppearanceSection />}
           {section === "send" && <SendSection />}
           {section === "notif" && <NotificationsSection />}
-          {section === "rss" && <RssSection />}
           {section === "capacity" && <CapacitySection />}
           {section === "privacy" && <PrivacySection />}
         </section>
@@ -433,136 +426,6 @@ function NotificationsSection() {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function RssSection() {
-  const spaces = useSpaces();
-  const urlId = useId();
-  const spaceId = useId();
-  const [feeds, setFeeds] = useState<Feed[]>([
-    {
-      id: "smashing",
-      name: "Smashing Magazine",
-      space: "Design",
-      cap: FEED_CAP,
-    },
-    { id: "aeon", name: "Aeon Essays", space: "Things to read", cap: 3 },
-  ]);
-  const [url, setUrl] = useState("");
-  const [target, setTarget] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const spaceNames = (spaces.data ?? [])
-    .filter((space) => !space.shared)
-    .map((space) => space.name);
-  const chosen = target ?? spaceNames[0] ?? "";
-
-  function handleAdd(event: FormEvent) {
-    event.preventDefault();
-    const parsed = FeedUrlSchema.safeParse(url.trim());
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the feed address");
-      return;
-    }
-    if (!chosen) {
-      setError("Create a space first, then route the feed to it");
-      return;
-    }
-    setError(null);
-    setFeeds((current) => [
-      ...current,
-      {
-        id: crypto.randomUUID(),
-        name: feedName(parsed.data),
-        space: chosen,
-        cap: FEED_CAP,
-      },
-    ]);
-    setUrl("");
-  }
-
-  return (
-    <div className="max-w-2xl">
-      <form
-        onSubmit={handleAdd}
-        noValidate
-        aria-label="Add a feed"
-        className="flex flex-wrap items-end gap-2.5"
-      >
-        <div className="min-w-60 flex-1 space-y-1.5">
-          <Label htmlFor={urlId} className="font-semibold">
-            Feed address
-          </Label>
-          <Input
-            id={urlId}
-            value={url}
-            placeholder="https://example.com/feed.xml"
-            onChange={(e) => setUrl(e.target.value)}
-            aria-invalid={error !== null}
-            aria-describedby={error ? `${urlId}-error` : undefined}
-            className={FIELD}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={spaceId} className="font-semibold">
-            Goes to
-          </Label>
-          <select
-            id={spaceId}
-            value={chosen}
-            onChange={(e) => setTarget(e.target.value)}
-            className="bg-muted border-input focus-visible:outline-ring h-11 rounded-xl border px-3 focus-visible:outline-2"
-          >
-            {spaceNames.map((spaceName) => (
-              <option key={spaceName}>{spaceName}</option>
-            ))}
-          </select>
-        </div>
-        <Button type="submit" className={PILL}>
-          Add feed
-        </Button>
-        {error && (
-          <p
-            id={`${urlId}-error`}
-            role="alert"
-            className="text-destructive w-full text-sm"
-          >
-            {error}
-          </p>
-        )}
-      </form>
-      <ul role="list" className="mt-4 flex flex-col gap-2">
-        {feeds.map((feed) => (
-          <li
-            key={feed.id}
-            className="bg-muted flex flex-wrap items-center gap-3 rounded-2xl px-3.5 py-3"
-          >
-            <span className="min-w-52 flex-1">
-              <span className="block font-semibold">{feed.name}</span>
-              <span className="text-muted-foreground text-sm">
-                → {feed.space} · up to {feed.cap} posts at a time
-              </span>
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              aria-label={`Remove ${feed.name}`}
-              onClick={() =>
-                setFeeds((current) => current.filter((f) => f.id !== feed.id))
-              }
-              className={PILL_OUTLINE}
-            >
-              Remove
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {feeds.length === 0 && (
-        <p className="text-muted-foreground mt-4 text-sm">
-          No feeds yet. Posts from a feed arrive in the space you choose.
-        </p>
-      )}
     </div>
   );
 }
