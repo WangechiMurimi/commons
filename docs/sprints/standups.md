@@ -4,7 +4,7 @@ Format: Yesterday / Today / Blockers.
 
 Entries from 2026-12-11 onward were reconstructed on 2026-12-15 from merged PRs and closed issues, because no standup was written on those days. Dates are local time (UTC−5).
 
-## 2026-12-10 - TBD
+## 2026-12-10 - Wangechi
 
 - **Yesterday:** Built the app shell (#26) and reviewed the PRD update against the issues: closed #46, added #81 (DECK-5 list view), and updated #41, #43, #44, #45, #47 and #52.
 - **Today:** Sync the new design canvas and build its screens against Sprint 1 and 2 issues.
