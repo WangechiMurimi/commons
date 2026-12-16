@@ -10,7 +10,9 @@ import type {
 /**
  * The signed-in user's notification switches (NOT-1). They map to
  * notify_expiring, notify_shelf and notify_let_go on the user's own profiles
- * row, so RLS already limits them to the user and no method filters by user.
+ * row. RLS also lets co-members read each other's profiles, so an
+ * implementation must filter by the signed-in user's id and not lean on the
+ * policy for reads.
  */
 export interface NotificationsRepository {
   /** select the three notify_* columns from the user's profile. */
