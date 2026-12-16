@@ -111,6 +111,7 @@ docs/               PRD, ADRs, design spec, sprint docs
 
 - Node 26 (see `.nvmrc`)
 - pnpm (version pinned in `package.json` through `packageManager`; run `corepack enable`)
+- [Gitleaks](https://github.com/gitleaks/gitleaks), required by the pre-commit hook: `winget install Gitleaks.Gitleaks` (Windows) or `brew install gitleaks` (macOS)
 - Optional, for the real backend: [Docker](https://www.docker.com/) and the [Supabase CLI](https://supabase.com/docs/guides/cli)
 
 ### Run with demo data
@@ -136,18 +137,19 @@ Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SU
 
 ## Scripts
 
-| Command             | What it does                              |
-| ------------------- | ----------------------------------------- |
-| `pnpm dev`          | Start the Vite dev server                 |
-| `pnpm build`        | Type-check and build to `dist/`           |
-| `pnpm preview`      | Serve the production build                |
-| `pnpm test`         | Run unit and component tests once         |
-| `pnpm test:watch`   | Run tests in watch mode                   |
-| `pnpm e2e`          | Run Playwright journeys and axe checks    |
-| `pnpm lint`         | Lint with ESLint                          |
-| `pnpm typecheck`    | Type-check with `tsc -b`                  |
-| `pnpm format:check` | Check formatting with Prettier            |
-| `supabase test db`  | Run pgTAP database tests (local Supabase) |
+| Command              | What it does                                   |
+| -------------------- | ---------------------------------------------- |
+| `pnpm dev`           | Start the Vite dev server                      |
+| `pnpm build`         | Type-check and build to `dist/`                |
+| `pnpm preview`       | Serve the production build                     |
+| `pnpm test`          | Run unit and component tests once              |
+| `pnpm test:watch`    | Run tests in watch mode                        |
+| `pnpm test:coverage` | Run tests with a coverage report (70% minimum) |
+| `pnpm e2e`           | Run Playwright journeys and axe checks         |
+| `pnpm lint`          | Lint with ESLint                               |
+| `pnpm typecheck`     | Type-check with `tsc -b`                       |
+| `pnpm format:check`  | Check formatting with Prettier                 |
+| `supabase test db`   | Run pgTAP database tests (local Supabase)      |
 
 ## Testing
 
@@ -186,7 +188,7 @@ Please report a vulnerability privately to the maintainers rather than in a publ
 4. A change is done when `pnpm typecheck && pnpm lint && pnpm test` pass, plus `pnpm e2e` when pages change and `supabase test db` when `supabase/` changes.
 5. Open a pull request against `main` that links the PRD user story it serves. It needs one approval and green CI, and is merged with rebase-and-merge.
 
-Lefthook runs Prettier and ESLint on staged files at commit time. Full conventions are in [AGENTS.md](AGENTS.md).
+Lefthook runs Prettier, ESLint and a Gitleaks secret scan on staged files at commit time. Full conventions are in [AGENTS.md](AGENTS.md).
 
 ## Documentation
 
