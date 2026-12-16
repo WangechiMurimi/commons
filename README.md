@@ -23,7 +23,7 @@ A read-later web app for content from across the social web. Save links as you b
 
 ## Features
 
-- **Capture:** save from the Android share sheet, an iPhone Shortcut, a desktop bookmarklet, or by pasting a link. Pick a space and, if you like, add a note.
+- **Capture:** save from the Android share sheet, a desktop bookmarklet, or by pasting a link. An iPhone Shortcut is coming; its setup page is in Settings. Pick a space and, if you like, add a note.
 - **Spaces:** your own categories, each with a running written note that autosaves.
 - **Card deck:** a space's items one card at a time, most urgent first. Swipe right to read later, left to let go, or tap to open. Every gesture has a button and keyboard equivalent, and a grid view shows the same items.
 - **Lifecycle:** each item has a timer. Finished, released and expired items wait in "Let go" for 30 days, where they can be restored. Unfinished items go to an in-progress shelf of eight.
@@ -49,14 +49,48 @@ Feed subscriptions and push notifications are in progress. Scope and user storie
 
 ## Architecture
 
-```
-Components → TanStack Query hooks → <Feature>Repository interface → in-memory | Supabase
+```mermaid
+flowchart LR
+  subgraph capture["Capture"]
+    share["Android share sheet"]
+    bookmarklet["Bookmarklet or pasted link"]
+    shortcut["iPhone Shortcut"]
+  end
+
+  subgraph spa["React SPA on Netlify"]
+    ui["Pages and components"]
+    hooks["TanStack Query hooks"]
+    repo["Feature repository interface<br/>(Zod-validated)"]
+    memory["In-memory repository<br/>(demo data)"]
+    supaRepo["Supabase repository"]
+    ui --> hooks --> repo
+    repo --> memory
+    repo --> supaRepo
+  end
+
+  subgraph supabase["Supabase"]
+    auth["Auth<br/>(password, Google)"]
+    api["Database API and functions"]
+    edge["Edge Function<br/>save-item"]
+    db[("Postgres<br/>row-level security")]
+    api --> db
+    edge --> db
+  end
+
+  embeds["Embed providers<br/>(sandboxed iframes)"]
+
+  share --> ui
+  bookmarklet --> ui
+  shortcut -.->|"planned: HTTPS + user token"| edge
+  supaRepo --> auth
+  supaRepo --> api
+  ui -.->|"on tap"| embeds
 ```
 
 - Each feature in `src/features/<name>/` owns its Zod schema, repository interface, hooks, pages and colocated tests.
 - Every repository has an in-memory implementation and a Supabase one, and one contract test suite runs against both. Without Supabase settings the app runs on the in-memory demo data.
 - Access control lives in Postgres row-level security (`user_id = auth.uid()`), never only in the client.
-- Server-side work runs in Supabase Edge Functions, such as `save-item`, the authenticated save endpoint used by the iPhone Shortcut.
+- Server-side work runs in Supabase Edge Functions, such as `save-item`, the authenticated save endpoint the iPhone Shortcut will call.
 
 Decisions and their reasons are recorded as [architecture decision records](docs/adr/).
 
