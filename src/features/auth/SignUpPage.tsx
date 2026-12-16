@@ -3,7 +3,8 @@ import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/lib/use-page-title";
-import { AUTH_LINK_CLASS, AuthField, AuthLayout } from "./AuthLayout";
+import { LINK_CLASS } from "@/lib/link-class";
+import { AuthField, AuthLayout } from "./AuthLayout";
 import { SignUpSchema, credentialErrors } from "./auth-schema";
 import type { CredentialErrors } from "./auth-schema";
 import { returnPath } from "./return-path";
@@ -96,7 +97,7 @@ export function SignUpPage() {
 
       <p className="text-muted-foreground text-sm">
         Already have an account?{" "}
-        <Link to="/login" state={location.state} className={AUTH_LINK_CLASS}>
+        <Link to="/login" state={location.state} className={LINK_CLASS}>
           Sign in
         </Link>
       </p>

@@ -3,14 +3,15 @@ import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/lib/use-page-title";
-import { AUTH_LINK_CLASS, AuthField, AuthLayout } from "./AuthLayout";
+import { LINK_CLASS } from "@/lib/link-class";
+import { AuthField, AuthLayout } from "./AuthLayout";
 import { SAME_PASSWORD_ERROR, WEAK_PASSWORD_ERROR } from "./auth-repository";
 import { NewPasswordSchema, credentialErrors } from "./auth-schema";
 import { useUpdatePassword } from "./use-auth";
 import { useRecovery } from "./use-session";
 
 const REQUEST_AGAIN = (
-  <Link to="/forgot-password" className={AUTH_LINK_CLASS}>
+  <Link to="/forgot-password" className={LINK_CLASS}>
     Request a new link
   </Link>
 );

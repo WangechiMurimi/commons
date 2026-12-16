@@ -3,9 +3,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CommonsWordmark } from "./CommonsWordmark";
 
-export const AUTH_LINK_CLASS =
-  "text-link underline underline-offset-4 decoration-link/40 hover:decoration-link rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
-
 /** The two-column frame shared by the sign-in and sign-up pages. */
 export function AuthLayout({
   heading,
