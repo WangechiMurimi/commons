@@ -187,9 +187,9 @@ export function createSupabaseAuthRepository(
       if (current.toLowerCase() === next.toLowerCase()) {
         throw new Error(SAME_EMAIL_ERROR);
       }
-      // With secure email change on, Supabase mails a confirmation link and
-      // changes the address only once it is followed, so the session keeps the
-      // current address until then.
+      // With secure email change on, Supabase mails a link to both the current
+      // and the new address and changes it only once both are followed, so the
+      // session keeps the current address until then.
       const { error } = await client.auth.updateUser(
         { email: next },
         { emailRedirectTo: options.redirectTo },
