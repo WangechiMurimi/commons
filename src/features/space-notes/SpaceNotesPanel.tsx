@@ -1,4 +1,4 @@
-import { ArrowLeftRight, X } from "lucide-react";
+import { ArrowLeftRight, Maximize2, Minimize2, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useAuthRepository } from "@/features/auth/use-auth";
 import { useSession } from "@/features/auth/use-session";
@@ -46,6 +46,7 @@ export function SpaceNotesPanel({
     error: saveError,
   } = useSaveSpaceNote(space.id);
   const fieldId = useId();
+  const [expanded, setExpanded] = useState(false);
   const errorId = useId();
   // Null while the user isn't mid-edit, so the field follows the cache (e.g. text the deck appends).
   const [draft, setDraft] = useState<string | null>(null);
@@ -274,7 +275,26 @@ export function SpaceNotesPanel({
       aria-label="Space notes and in progress"
       className="bg-card text-card-foreground rounded-panel flex min-h-0 flex-col p-5 lg:w-72 lg:shrink-0 lg:overflow-y-auto"
     >
-      <h2 className="font-heading text-title-sm font-normal">Space notes</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-heading text-title-sm font-normal">Space notes</h2>
+        <button
+          type="button"
+          onClick={() => setExpanded((open) => !open)}
+          aria-expanded={expanded}
+          aria-controls={fieldId}
+          aria-label="Expand note"
+          className={cn(
+            "text-muted-foreground hover:text-foreground grid size-11 place-items-center rounded-full",
+            FOCUS,
+          )}
+        >
+          {expanded ? (
+            <Minimize2 aria-hidden="true" className="size-4" />
+          ) : (
+            <Maximize2 aria-hidden="true" className="size-4" />
+          )}
+        </button>
+      </div>
       <hr className="border-border my-3" />
 
       <label htmlFor={fieldId} className="sr-only">
@@ -289,7 +309,8 @@ export function SpaceNotesPanel({
         aria-describedby={error ? errorId : undefined}
         placeholder="A place to put things together"
         className={cn(
-          "bg-muted border-line min-h-40 flex-1 resize-y rounded-lg border px-2.5 py-2",
+          "bg-muted border-line min-h-40 shrink-0 resize-y rounded-lg border px-2.5 py-2",
+          expanded ? "h-note-open" : "h-note",
           error && "border-destructive",
           FOCUS,
         )}

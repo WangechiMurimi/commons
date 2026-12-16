@@ -33,6 +33,9 @@
   --text-title-sm--line-height: 1.15;
   --text-label: 0.75rem;
   --text-label--letter-spacing: 0.125rem;
+  /* The space note's field: about half the page, and nearly all of it when expanded. */
+  --spacing-note: 50dvh;
+  --spacing-note-open: 80dvh;
   --radius-rail: 1.75rem;
   --radius-panel: 1.125rem;
   --radius-chip: 1.25rem;
