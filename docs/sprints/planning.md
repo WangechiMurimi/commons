@@ -19,8 +19,8 @@ Users can sign in, create spaces with a written note, and save a link into a spa
 
 ## Roles (rotate each sprint)
 
-- Product Owner: TBD
-- Scrum Master: TBD
+- Product Owner: Wangechi
+- Scrum Master: Collins
 
 ## Selected issues
 
@@ -70,8 +70,8 @@ Users can work through a space as a card deck ordered by urgency, switch to a li
 
 ## Roles (rotate each sprint)
 
-- Product Owner: TBD
-- Scrum Master: TBD
+- Product Owner: Wangechi
+- Scrum Master: Collins
 
 ## Selected issues
 
@@ -127,8 +127,8 @@ Users can share a space with invited people, subscribe to capped RSS feeds and r
 
 ## Roles (rotate each sprint)
 
-- Product Owner: TBD
-- Scrum Master: TBD
+- Product Owner: Collins
+- Scrum Master: Wangechi
 
 ## Selected issues
 
