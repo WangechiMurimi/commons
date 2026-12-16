@@ -25,7 +25,14 @@ if (!root) throw new Error('index.html is missing <div id="root">');
 
 createRoot(root).render(
   <StrictMode>
-    <AppProviders authRepository={authRepository} {...repositories}>
+    <AppProviders
+      authRepository={authRepository}
+      {...repositories}
+      // Hidden with Supabase until feeds are stored and refreshed server-side:
+      // the repository, the parser (#62) and the refresh job (#64), not the
+      // repository alone (#126).
+      feedsEnabled={supabase === null}
+    >
       <BrowserRouter>
         <App />
       </BrowserRouter>

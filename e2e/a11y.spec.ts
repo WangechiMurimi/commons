@@ -102,3 +102,15 @@ test("has no axe violations on /save with a prefilled link", async ({
   );
   await expectNoViolations(page);
 });
+
+test("has no axe violations on /login with the wordmark finished", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  await expect(page.getByRole("img", { name: "Commons" })).toHaveAttribute(
+    "data-state",
+    "done",
+  );
+  await expectNoViolations(page);
+});

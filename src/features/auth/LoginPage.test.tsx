@@ -34,7 +34,7 @@ export function renderLogin(
 describe("LoginPage content", () => {
   it("shows the brand and a short product introduction", () => {
     renderLogin();
-    expect(screen.getByText("Commons")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Commons" })).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 1, name: "Welcome back" }),
     ).toBeInTheDocument();

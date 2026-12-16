@@ -54,3 +54,31 @@ test("is usable by keyboard alone", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Design" }),
   ).toBeVisible();
 });
+
+test("plays the Commons wordmark once, then rests on the word", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  const wordmark = page.getByRole("img", { name: "Commons" });
+  // "playing" means the glyphs were measured and the ball has a path to follow.
+  await expect(wordmark).toHaveAttribute("data-state", "playing");
+  // The last letter finishes about 4.5 s in.
+  await expect(wordmark).toHaveAttribute("data-state", "done", {
+    timeout: 8_000,
+  });
+  await expect(wordmark.getByText("s", { exact: true })).toHaveCSS(
+    "opacity",
+    "1",
+  );
+});
+
+test("shows the finished wordmark when motion is reduced", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  const wordmark = page.getByRole("img", { name: "Commons" });
+  await expect(wordmark).toHaveAttribute("data-state", "done");
+  await expect(wordmark.getByText("s", { exact: true })).toHaveCSS(
+    "opacity",
+    "1",
+  );
+});
