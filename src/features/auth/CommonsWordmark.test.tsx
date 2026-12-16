@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { CommonsWordmark } from "./CommonsWordmark";
 
 function preferReducedMotion() {
@@ -27,6 +27,11 @@ function stubGlyphMetrics() {
   } as unknown as CanvasRenderingContext2D);
 }
 
+// Measuring waits only on a resolved promise, so one flush of the microtask
+// queue settles it. Polling instead leans on waitFor's 1 s budget, which a busy
+// machine uses up before the first check (#176).
+const settle = () => act(async () => {});
+
 function wordmark() {
   return screen.getByRole("img", { name: "Commons" });
 }
@@ -52,25 +57,22 @@ describe("CommonsWordmark", () => {
     stubGlyphMetrics();
     vi.spyOn(CSS, "supports").mockReturnValue(false);
     render(<CommonsWordmark />);
-    await vi.waitFor(() => {
-      expect(wordmark()).toHaveAttribute("data-state", "done");
-    });
+    await settle();
+    expect(wordmark()).toHaveAttribute("data-state", "done");
   });
 
   it("shows the finished word where glyphs can't be measured", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     render(<CommonsWordmark />);
-    await vi.waitFor(() => {
-      expect(wordmark()).toHaveAttribute("data-state", "done");
-    });
+    await settle();
+    expect(wordmark()).toHaveAttribute("data-state", "done");
   });
 
   it("plays, then rests on the finished word", async () => {
     stubGlyphMetrics();
     render(<CommonsWordmark />);
-    await vi.waitFor(() => {
-      expect(wordmark()).toHaveAttribute("data-state", "playing");
-    });
+    await settle();
+    expect(wordmark()).toHaveAttribute("data-state", "playing");
     fireEvent.animationEnd(screen.getByText("s"));
     expect(wordmark()).toHaveAttribute("data-state", "done");
   });
