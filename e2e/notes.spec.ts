@@ -61,7 +61,9 @@ test("adds a note from an open card, and the open space note shows it", async ({
   ).toBeVisible();
   await main(page).getByRole("button", { name: "Open now" }).click();
 
-  const toggle = main(page).getByRole("button", { name: "Add a note" });
+  const toggle = main(page).getByRole("button", {
+    name: "Add a note to the space note",
+  });
   await expectNoViolations(page);
   await toggle.click();
   const box = main(page).getByRole("textbox", {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,6 +17,9 @@ function failureMessage(failure: unknown) {
 /**
  * An optional "Add a note" action (SPC-4): the text goes into the space note under the
  * item's title and link. Nothing is added until the person says so.
+ *
+ * The + button sits over the top-right corner of the card above it, so the parent wraps
+ * both in a positioned element.
  */
 export function AddNote({
   spaceName,
@@ -98,12 +102,18 @@ export function AddNote({
         ref={toggle}
         type="button"
         variant="outline"
-        className="min-h-11 self-start rounded-full"
+        size="icon"
+        className="group bg-card shadow-raised absolute -top-3 -right-3 size-11 rounded-full"
+        aria-label="Add a note to the space note"
         aria-expanded={open}
         aria-controls={open ? ids.form : undefined}
         onClick={open ? close : openEditor}
       >
-        Add a note
+        {/* Turns into an × while the editor is open, the state aria-expanded announces. */}
+        <Plus
+          aria-hidden="true"
+          className="size-5 transition-transform group-aria-expanded:rotate-45 motion-reduce:transition-none"
+        />
       </Button>
       <p role="status" className="text-muted-foreground min-h-5 text-sm">
         {added && !open ? `Added to the ${spaceName} note` : ""}

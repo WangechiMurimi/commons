@@ -29,7 +29,9 @@ describe("OpenItem notes", () => {
     const { user, onAddToNote } = renderOpen();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.click(
+      screen.getByRole("button", { name: "Add a note to the space note" }),
+    );
     await user.type(
       screen.getByRole("textbox", { name: "Note for the Design note" }),
       "Compare with the card deck idea.",
@@ -49,7 +51,9 @@ describe("OpenItem notes", () => {
         () => new Promise<void>((resolve) => (finishAdding = resolve)),
       ),
     });
-    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.click(
+      screen.getByRole("button", { name: "Add a note to the space note" }),
+    );
     await user.type(screen.getByRole("textbox"), "Sent once");
     await user.click(screen.getByRole("button", { name: "Add to note" }));
 
@@ -77,7 +81,7 @@ describe("OpenItem notes", () => {
       expect(onFinish).toHaveBeenCalledTimes(1);
       // The prompt replaces the Add a note action, so there is one place to write.
       expect(
-        screen.queryByRole("button", { name: "Add a note" }),
+        screen.queryByRole("button", { name: "Add a note to the space note" }),
       ).not.toBeInTheDocument();
 
       await user.type(
@@ -92,7 +96,9 @@ describe("OpenItem notes", () => {
 
     it("carries a note that was typed but not added into the prompt, so Finished doesn't lose it", async () => {
       const view = renderOpen();
-      await view.user.click(screen.getByRole("button", { name: "Add a note" }));
+      await view.user.click(
+        screen.getByRole("button", { name: "Add a note to the space note" }),
+      );
       await view.user.type(
         screen.getByRole("textbox", { name: "Note for the Design note" }),
         "Half written",
