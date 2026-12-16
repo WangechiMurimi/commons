@@ -218,27 +218,28 @@ function NewSpaceForm({
       <h2 id="new-space-heading" className="font-heading text-xl font-normal">
         New space
       </h2>
+      <div className="space-y-1.5">
+        <Label htmlFor="new-space-name" className="font-semibold">
+          Name
+        </Label>
+        <Input
+          id="new-space-name"
+          value={name}
+          placeholder="e.g. Recipes to try"
+          onChange={(e) => setName(e.target.value)}
+          aria-invalid={formError !== null}
+          aria-describedby={formError ? "new-space-error" : undefined}
+          className="bg-muted h-11 rounded-xl px-3.5"
+        />
+      </div>
+      {/* Before Create in the DOM, so keyboard and screen-reader users meet it first. */}
+      <KindPicker value={kind} onChange={setKind} />
       <div className="flex flex-wrap items-end gap-3.5">
-        <div className="min-w-60 flex-1 space-y-1.5">
-          <Label htmlFor="new-space-name" className="font-semibold">
-            Name
-          </Label>
-          <Input
-            id="new-space-name"
-            value={name}
-            placeholder="e.g. Recipes to try"
-            onChange={(e) => setName(e.target.value)}
-            aria-invalid={formError !== null}
-            aria-describedby={formError ? "new-space-error" : undefined}
-            className="bg-muted h-11 rounded-xl px-3.5"
-          />
-        </div>
         <ColourPicker value={colour} onChange={setPicked} />
         <Button type="submit" disabled={createSpace.isPending} className={PILL}>
           Create
         </Button>
       </div>
-      <KindPicker value={kind} onChange={setKind} />
       {formError && (
         <p
           id="new-space-error"
