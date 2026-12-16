@@ -14,5 +14,6 @@ export const ProfileNameSchema = z
   .string()
   .trim()
   .min(1, "Name is required")
-  // Matches the profiles.display_name check in the database migration.
+  // The profiles.display_name limit. max() counts UTF-16 units and the check's
+  // char_length counts code points, so names with emoji reach it a little sooner.
   .max(80, "Keep the name to 80 characters or fewer");
