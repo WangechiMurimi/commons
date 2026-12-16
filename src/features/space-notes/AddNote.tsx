@@ -115,7 +115,7 @@ export function AddNote({
           className="size-5 transition-transform group-aria-expanded:rotate-45 motion-reduce:transition-none"
         />
       </Button>
-      <p role="status" className="text-muted-foreground min-h-5 text-sm">
+      <p role="status" className="text-muted-foreground text-sm">
         {added && !open ? `Added to the ${spaceName} note` : ""}
       </p>
 

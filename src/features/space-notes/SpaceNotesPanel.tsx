@@ -309,7 +309,7 @@ export function SpaceNotesPanel({
         aria-describedby={error ? errorId : undefined}
         placeholder="A place to put things together"
         className={cn(
-          "bg-muted border-line min-h-40 shrink-0 resize-y rounded-lg border px-2.5 py-2",
+          "bg-muted border-line min-h-40 shrink-0 resize-none rounded-lg border px-2.5 py-2",
           expanded ? "h-note-open" : "h-note",
           error && "border-destructive",
           FOCUS,
