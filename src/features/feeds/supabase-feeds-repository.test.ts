@@ -109,6 +109,16 @@ describe("createSupabaseFeedsRepository", () => {
       ).rejects.toBeInstanceOf(FeedsServerError);
     });
 
+    it.each(["javascript:alert(1)", "ftp://a.test/feed.xml"])(
+      "reports a row whose url is %s as a server failure",
+      async (url) => {
+        const { client } = clientReplying(() => json([{ ...row, url }]));
+        await expect(
+          createSupabaseFeedsRepository(client).list(),
+        ).rejects.toBeInstanceOf(FeedsServerError);
+      },
+    );
+
     it("reports a failed request as a server failure", async () => {
       const { client } = clientReplying(() =>
         json({ code: "XX000", message: "boom" }, 500),
