@@ -202,6 +202,23 @@ describe("ManageSpacesPage", () => {
       ).toHaveAccessibleDescription(/its own limit.*invite/i);
     });
 
+    it("is reached before Create when tabbing from the name", async () => {
+      const user = renderPage(createInMemorySpacesRepository());
+      await screen.findByText("No spaces yet.");
+      await user.click(screen.getByLabelText("Name"));
+
+      const create = screen.getByRole("button", { name: "Create" });
+      const visited: Element[] = [];
+      for (let i = 0; i < 12 && document.activeElement !== create; i++) {
+        await user.tab();
+        visited.push(document.activeElement ?? document.body);
+      }
+      expect(document.activeElement).toBe(create);
+      expect(visited).toContain(
+        screen.getByRole("radio", { name: "Personal" }),
+      );
+    });
+
     it("creates a personal space by default", async () => {
       const repo = createInMemorySpacesRepository();
       const user = renderPage(repo);
