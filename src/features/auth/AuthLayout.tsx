@@ -18,7 +18,7 @@ export function AuthLayout({
     <main className="mx-auto grid min-h-dvh max-w-5xl gap-16 px-6 py-12 md:grid-cols-2 md:items-center md:gap-24 md:py-20">
       <section aria-label="About Commons" className="max-w-prose space-y-8">
         <p>
-          <CommonsWordmark className="text-5xl" />
+          <CommonsWordmark className="text-7xl sm:text-8xl" />
         </p>
         <p className="text-3xl leading-snug font-light tracking-tight text-balance md:text-4xl">
           A calmer way to read.
