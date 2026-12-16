@@ -135,6 +135,24 @@ describe("createSupabaseSpacesRepository", () => {
     });
   });
 
+  it("creates a shared space through create_space when asked", async () => {
+    const { client, fetch } = clientReplying(() =>
+      json({ ...row, kind: "shared" }),
+    );
+    await expect(
+      createSupabaseSpacesRepository(client).create({
+        name: "Design",
+        colour: "sage",
+        kind: "shared",
+      }),
+    ).resolves.toEqual({ ...space, shared: true });
+    expect(request(fetch).body).toEqual({
+      space_name: "Design",
+      space_kind: "shared",
+      space_colour: "sage",
+    });
+  });
+
   it("renames by updating only the name of a space that isn't deleted", async () => {
     const { client, fetch } = clientReplying(() =>
       json([{ ...row, name: "Visual design" }]),

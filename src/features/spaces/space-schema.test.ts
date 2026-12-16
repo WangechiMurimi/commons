@@ -45,6 +45,23 @@ describe("NewSpaceSchema", () => {
   });
 });
 
+describe("NewSpaceSchema kind", () => {
+  const base = { name: "Design", colour: "sage" };
+
+  it("is personal unless the space is made shared", () => {
+    expect(NewSpaceSchema.parse(base).kind).toBe("personal");
+    expect(NewSpaceSchema.parse({ ...base, kind: "shared" }).kind).toBe(
+      "shared",
+    );
+  });
+
+  it("rejects any other kind", () => {
+    expect(NewSpaceSchema.safeParse({ ...base, kind: "public" }).success).toBe(
+      false,
+    );
+  });
+});
+
 describe("SpaceSchema", () => {
   it("parses a stored space", () => {
     const row = {

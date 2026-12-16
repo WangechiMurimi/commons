@@ -26,6 +26,35 @@ export function describeSpacesRepositoryContract(
       expect(await repo.list()).toEqual([space]);
     });
 
+    it("creates a personal space unless asked for a shared one", async () => {
+      const space = await repo.create({ name: "Design", colour: "sage" });
+      expect(space.shared).toBeFalsy();
+    });
+
+    it("creates a shared space owned by the creator", async () => {
+      const space = await repo.create({
+        name: "Furniture",
+        colour: "mist",
+        kind: "shared",
+      });
+      expect(space).toMatchObject({
+        name: "Furniture",
+        shared: true,
+        role: "owner",
+      });
+      expect(await repo.list()).toEqual([space]);
+    });
+
+    it("rejects a kind that is neither personal nor shared", async () => {
+      await expect(
+        repo.create({
+          name: "Design",
+          colour: "sage",
+          kind: "public",
+        } as never),
+      ).rejects.toBeInstanceOf(ZodError);
+    });
+
     it("lists spaces oldest first", async () => {
       await repo.create({ name: "Design", colour: "sage" });
       await repo.create({ name: "Little joys", colour: "heather" });

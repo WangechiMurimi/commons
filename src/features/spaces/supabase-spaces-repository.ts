@@ -78,11 +78,10 @@ export function createSupabaseSpacesRepository(
     },
 
     async create(input) {
-      const { name, colour } = NewSpaceSchema.parse(input);
-      // Personal only for now: shared spaces are created with invites (SHR-1).
+      const { name, colour, kind } = NewSpaceSchema.parse(input);
       const { data, error } = await client.rpc("create_space", {
         space_name: name,
-        space_kind: "personal",
+        space_kind: kind,
         space_colour: colour,
       });
       if (error) throw new SpacesServerError();
