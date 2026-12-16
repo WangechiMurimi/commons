@@ -60,7 +60,7 @@ function profileCard() {
 
 async function openSection(name: string) {
   const user = userEvent.setup();
-  await renderAt("/settings");
+  await renderAt("/settings", providers);
   await user.click(
     within(screen.getByRole("navigation", { name: "Settings" })).getByRole(
       "button",
@@ -306,12 +306,249 @@ describe("SettingsPage", () => {
     expect(document.documentElement).toHaveClass("dark");
   });
 
-  it("toggles a notification switch", async () => {
+  it("keeps a notification switch after leaving and reopening the section", async () => {
     const user = await openSection("Notifications");
-    const sw = screen.getByRole("switch", { name: "Waiting in progress" });
+    const sw = await screen.findByRole("switch", {
+      name: "Waiting in progress",
+    });
     expect(sw).toHaveAttribute("aria-checked", "false");
     await user.click(sw);
-    expect(sw).toHaveAttribute("aria-checked", "true");
+    await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
+
+    const nav = within(screen.getByRole("navigation", { name: "Settings" }));
+    await user.click(nav.getByRole("button", { name: "Appearance" }));
+    await user.click(nav.getByRole("button", { name: "Notifications" }));
+    expect(
+      await screen.findByRole("switch", { name: "Waiting in progress" }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("shows a loading state, then the switches", async () => {
+    const repository = createInMemoryNotificationsRepository();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await openSection("Notifications", {
+      notificationsRepository: {
+        ...repository,
+        get: async () => {
+          await gate;
+          return repository.get();
+        },
+      },
+    });
+    expect(
+      screen.getByRole("status", { name: "Loading notification settings" }),
+    ).toHaveTextContent(/^Loading…$/);
+    release();
+    expect(
+      await screen.findByRole("switch", { name: "Waiting in progress" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says when the notification settings can't be loaded", async () => {
+    await openSection("Notifications", {
+      queryClient: new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      }),
+      notificationsRepository: {
+        get: async () => {
+          throw new Error("offline");
+        },
+        update: async () => {
+          throw new Error("offline");
+        },
+      },
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't load your notification settings",
+    );
+  });
+
+  it("says when a switch can't be saved, and keeps the old value", async () => {
+    const repository = createInMemoryNotificationsRepository();
+    const user = await openSection("Notifications", {
+      notificationsRepository: {
+        get: () => repository.get(),
+        update: async () => {
+          throw new Error("offline");
+        },
+      },
+    });
+    const sw = await screen.findByRole("switch", {
+      name: "Waiting in progress",
+    });
+    await user.click(sw);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't save that change",
+    );
+    expect(sw).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("sends one save for a double click, and leaves the other switches usable meanwhile", async () => {
+    const repository = createInMemoryNotificationsRepository();
+    const update = vi.fn(
+      async (patch: Parameters<typeof repository.update>[0]) => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return repository.update(patch);
+      },
+    );
+    const user = await openSection("Notifications", {
+      notificationsRepository: { get: () => repository.get(), update },
+    });
+    const shelf = await screen.findByRole("switch", {
+      name: "Waiting in progress",
+    });
+    const letGo = screen.getByRole("switch", { name: "Leaving Let go" });
+
+    await user.click(shelf);
+    expect(shelf).toHaveAttribute("aria-disabled", "true");
+    expect(letGo).not.toHaveAttribute("aria-disabled");
+    await user.click(shelf);
+    await user.click(letGo);
+
+    await waitFor(() => expect(shelf).toHaveAttribute("aria-checked", "true"));
+    await waitFor(() => expect(letGo).toHaveAttribute("aria-checked", "true"));
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(shelf).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("gives another account its own defaults", async () => {
+    const accounts = [
+      { email: "a@commons.example", password: "commons-demo" },
+      { email: "b@commons.example", password: "commons-demo" },
+    ];
+    const auth = createInMemoryAuthRepository({
+      accounts,
+      signedInAs: "a@commons.example",
+    });
+    const user = await openSection("Notifications", {
+      authRepository: auth,
+    });
+    await user.click(
+      await screen.findByRole("switch", { name: "Waiting in progress" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("switch", { name: "Waiting in progress" }),
+      ).toHaveAttribute("aria-checked", "true"),
+    );
+
+    await auth.signOut();
+    await user.type(await screen.findByLabelText("Email"), "b@commons.example");
+    await user.type(screen.getByLabelText("Password"), "commons-demo");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Profile and settings" }),
+    );
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Settings" })).getByRole(
+        "button",
+        { name: "Notifications" },
+      ),
+    );
+    expect(
+      await screen.findByRole("switch", { name: "Waiting in progress" }),
+    ).toHaveAttribute("aria-checked", "false");
+  });
+
+  describe("push permission", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    function stubPush(permission: NotificationPermission) {
+      const stub = { permission, requestPermission: vi.fn() };
+      stub.requestPermission.mockImplementation(async () => {
+        stub.permission = "granted";
+        return "granted" as const;
+      });
+      vi.stubGlobal("PushManager", class {});
+      vi.stubGlobal("Notification", stub);
+      return stub;
+    }
+
+    const ALLOW = "Allow notifications on this device";
+
+    it("says notifications aren't supported here and explains the disabled opt-in", async () => {
+      await openSection("Notifications");
+      const status = await screen.findByRole("status", {
+        name: "Push permission",
+      });
+      expect(status).toHaveTextContent("This browser can't send push");
+      const button = screen.getByRole("button", { name: ALLOW });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAccessibleDescription(status.textContent);
+      expect(await screen.findByRole("note")).toHaveTextContent(
+        "Alerts won't reach this device",
+      );
+    });
+
+    it("explains how to recover when permission was denied", async () => {
+      stubPush("denied");
+      await openSection("Notifications");
+      const status = await screen.findByRole("status", {
+        name: "Push permission",
+      });
+      expect(status).toHaveTextContent("blocked in your browser settings");
+      expect(
+        screen.getByRole("button", { name: ALLOW }),
+      ).toHaveAccessibleDescription(status.textContent);
+      expect(await screen.findByRole("note")).toHaveTextContent(
+        "Alerts won't reach this device",
+      );
+    });
+
+    it("asks the browser when the user opts in, then says it is allowed", async () => {
+      const stub = stubPush("default");
+      const user = await openSection("Notifications");
+      await user.click(await screen.findByRole("button", { name: ALLOW }));
+      expect(stub.requestPermission).toHaveBeenCalledOnce();
+      expect(
+        await screen.findByRole("button", {
+          name: "Notifications allowed on this device",
+        }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("status", { name: "Push permission" }),
+      ).toHaveTextContent("Allowed on this device");
+      expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    });
+
+    it.each(["Items expiring soon", "Waiting in progress", "Leaving Let go"])(
+      "asks the browser when %s is switched on",
+      async (name) => {
+        const stub = stubPush("default");
+        const user = await openSection("Notifications");
+        const sw = await screen.findByRole("switch", { name });
+        if (sw.getAttribute("aria-checked") === "true") {
+          // On by default: switch it off first, which must not ask.
+          await user.click(sw);
+          await waitFor(() =>
+            expect(sw).toHaveAttribute("aria-checked", "false"),
+          );
+          expect(stub.requestPermission).not.toHaveBeenCalled();
+        }
+        await user.click(sw);
+        await waitFor(() =>
+          expect(stub.requestPermission).toHaveBeenCalledOnce(),
+        );
+      },
+    );
+
+    it("re-reads the permission when the user comes back to the tab", async () => {
+      const stub = stubPush("denied");
+      await openSection("Notifications");
+      expect(
+        await screen.findByRole("status", { name: "Push permission" }),
+      ).toHaveTextContent("blocked");
+      stub.permission = "granted";
+      document.dispatchEvent(new Event("visibilitychange"));
+      await waitFor(() =>
+        expect(
+          screen.getByRole("status", { name: "Push permission" }),
+        ).toHaveTextContent("Allowed on this device"),
+      );
+    });
   });
 
   // Feeds are added on the Feeds page, through FeedsRepository (RSS-1).

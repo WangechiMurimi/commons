@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { AddNote } from "./AddNote";
+import { setupUser } from "@/test/user";
 
 function Harness({ onAdd }: { onAdd: (text: string) => Promise<void> }) {
   const [draft, setDraft] = useState("");
@@ -17,7 +17,7 @@ function Harness({ onAdd }: { onAdd: (text: string) => Promise<void> }) {
 
 function setup(onAdd = vi.fn().mockResolvedValue(undefined)) {
   render(<Harness onAdd={onAdd} />);
-  return { onAdd, user: userEvent.setup() };
+  return { onAdd, user: setupUser() };
 }
 
 const toggle = () => screen.getByRole("button", { name: "Add a note" });

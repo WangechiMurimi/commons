@@ -1,6 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AppProviders } from "@/app/providers";
 import {
@@ -10,6 +9,7 @@ import {
 import type { AuthRepository } from "./auth-repository";
 import type { Session } from "./auth-schema";
 import { LoginPage } from "./LoginPage";
+import { setupUser } from "@/test/user";
 
 const accounts = [{ email: "reader@commons.test", password: "correct-horse" }];
 
@@ -69,7 +69,7 @@ describe("LoginPage content", () => {
   });
 
   it("tabs from email to password before reaching the recovery link", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLogin();
     await user.click(screen.getByLabelText("Email"));
     await user.tab();
@@ -97,7 +97,7 @@ describe("LoginPage content", () => {
 
 describe("LoginPage validation", () => {
   it("announces both errors and focuses the email field on an empty submit", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLogin();
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -112,7 +112,7 @@ describe("LoginPage validation", () => {
   });
 
   it("focuses the password field when only the password is invalid", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLogin();
     await user.type(screen.getByLabelText("Email"), "reader@commons.test");
     await user.type(screen.getByLabelText("Password"), "short");
@@ -126,7 +126,7 @@ describe("LoginPage validation", () => {
   });
 
   it("explains a malformed email", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLogin();
     await user.type(screen.getByLabelText("Email"), "not-an-email");
     await user.type(screen.getByLabelText("Password"), "long-enough-pw");
@@ -139,7 +139,7 @@ describe("LoginPage validation", () => {
 });
 
 async function fillAndSubmit(
-  user: ReturnType<typeof userEvent.setup>,
+  user: ReturnType<typeof setupUser>,
   password = "correct-horse",
 ) {
   await user.type(screen.getByLabelText("Email"), "reader@commons.test");
@@ -149,14 +149,14 @@ async function fillAndSubmit(
 
 describe("LoginPage authentication states", () => {
   it("goes to the home page after a successful sign-in", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLogin();
     await fillAndSubmit(user);
     expect(await screen.findByText("Home")).toBeInTheDocument();
   });
 
   it("shows one generic error for bad credentials and keeps the form", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLogin();
     await fillAndSubmit(user, "wrong-password");
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -166,7 +166,7 @@ describe("LoginPage authentication states", () => {
   });
 
   it("disables the button and marks the form busy while signing in", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     let resolve: (session: Session) => void = () => {};
     renderLogin({
       ...createInMemoryAuthRepository(),
@@ -188,7 +188,7 @@ describe("LoginPage authentication states", () => {
   });
 
   it("signs in with Google", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLogin();
     await user.click(
       screen.getByRole("button", { name: "Continue with Google" }),
@@ -197,7 +197,7 @@ describe("LoginPage authentication states", () => {
   });
 
   it("explains a Google failure without leaving the page", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLogin({
       ...createInMemoryAuthRepository(),
       signInWithGoogle: () => Promise.reject(new Error("popup closed")),
@@ -235,14 +235,14 @@ describe("LoginPage return path", () => {
   }
 
   it("returns to the page the guard sent the user from", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLoginFrom({ from: "/settings" });
     await fillAndSubmit(user);
     expect(await screen.findByText("Settings")).toBeInTheDocument();
   });
 
   it("returns there after Google sign-in too", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLoginFrom({ from: "/settings" });
     await user.click(
       screen.getByRole("button", { name: "Continue with Google" }),
@@ -260,7 +260,7 @@ describe("LoginPage return path", () => {
     ["home for a foreign URL", { from: "//evil.example" }, "/"],
     ["home without a saved page", null, "/"],
   ])("asks Google to come back to %s", async (_, state, expected) => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const repository = createInMemoryAuthRepository({ accounts });
     const google = vi.spyOn(repository, "signInWithGoogle");
     renderLoginFrom(state, repository);
@@ -277,7 +277,7 @@ describe("LoginPage return path", () => {
     ["a URL with a tab between slashes", { from: "/\t/evil.example" }],
     ["a malformed state", { from: 42 }],
   ])("goes home instead of following %s", async (_, state) => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderLoginFrom(state);
     await fillAndSubmit(user);
     expect(await screen.findByText("Home")).toBeInTheDocument();

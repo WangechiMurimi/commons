@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { DEMO_SPACE_IDS } from "@/app/demo-data";
 import { renderAt } from "@/test/render-app";
+import { setupUser } from "@/test/user";
 
 const panel = () => screen.getByRole("complementary", { name: "My spaces" });
 
@@ -20,7 +20,7 @@ describe("MySpacesPanel", () => {
   });
 
   it("filters spaces by search and says when nothing matches", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     await renderAt(`/s/${DEMO_SPACE_IDS.design}`);
     const search = within(panel()).getByRole("searchbox", {
       name: "Search spaces",

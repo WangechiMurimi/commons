@@ -96,6 +96,20 @@ for (const path of ["/", "/let-go", "/save", "/settings"]) {
   });
 }
 
+test("has no axe violations in the Notifications section of /settings", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page
+    .getByRole("navigation", { name: "Settings" })
+    .getByRole("button", { name: "Notifications" })
+    .click();
+  await expect(
+    page.getByRole("switch", { name: "Items expiring soon" }),
+  ).toBeVisible();
+  await expectNoViolations(page);
+});
+
 test("has no axe violations in the dark theme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");

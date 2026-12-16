@@ -11,6 +11,9 @@ import { FeedsRepositoryContext } from "@/features/feeds/use-feeds";
 import { createInMemoryItemsRepository } from "@/features/items/items-repository";
 import type { ItemsRepository } from "@/features/items/items-repository";
 import { ItemsRepositoryContext } from "@/features/items/use-items";
+import { createInMemoryNotificationsRepository } from "@/features/notifications/notifications-repository";
+import type { NotificationsRepository } from "@/features/notifications/notifications-repository";
+import { NotificationsRepositoryContext } from "@/features/notifications/use-notifications";
 import type { OnboardingRepository } from "@/features/onboarding/onboarding-repository";
 import { OnboardingRepositoryContext } from "@/features/onboarding/use-onboarding";
 import { createInMemoryProfileRepository } from "@/features/profile/profile-repository";
@@ -53,6 +56,7 @@ export function AppProviders({
   sharingRepository,
   feedsRepository,
   feedsEnabled = true,
+  notificationsRepository,
   onboardingRepository,
   profileRepository,
   queryClient,
@@ -65,6 +69,7 @@ export function AppProviders({
   sharingRepository?: SharingRepository;
   feedsRepository?: FeedsRepository;
   feedsEnabled?: boolean;
+  notificationsRepository?: NotificationsRepository;
   onboardingRepository?: OnboardingRepository;
   profileRepository?: ProfileRepository;
   queryClient?: QueryClient;
@@ -118,6 +123,14 @@ export function AppProviders({
         }),
   );
 
+  const [defaultNotifications] = useState(() =>
+    notificationsRepository
+      ? null
+      : createInMemoryNotificationsRepository({
+          userId: async () => (await auth.getSession())?.userId ?? null,
+        }),
+  );
+
   const client = queryClient ?? defaultClient;
 
   // Cached queries belong to whoever was signed in, so another account (or a
@@ -164,8 +177,8 @@ export function AppProviders({
                   value={feedsRepository ?? defaultFeeds}
                 >
                   <FeedsEnabledContext.Provider value={feedsEnabled}>
-                    <OnboardingRepositoryContext.Provider
-                      value={onboardingRepository ?? defaultOnboarding}
+                    <NotificationsRepositoryContext.Provider
+                      value={notificationsRepository ?? defaultNotifications}
                     >
                       <ProfileRepositoryContext.Provider
                         value={profileRepository ?? defaultProfile}
